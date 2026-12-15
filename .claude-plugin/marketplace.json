@@ -1,0 +1,14 @@
+{
+  "name": "arcvance",
+  "description": "Arcvance skills for taking a product idea to working code.",
+  "owner": {
+    "name": "Arcvance"
+  },
+  "plugins": [
+    {
+      "name": "arcvance",
+      "source": "./",
+      "description": "Idea to research, honest verdict, BRD, system design, tickets and code, run by one conductor."
+    }
+  ]
+}

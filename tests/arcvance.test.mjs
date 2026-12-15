@@ -1,0 +1,243 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { PHASES } from '../skills/arcvance/scripts/arc.mjs';
+import { REQUIRED, check, render } from '../skills/arcvance/scripts/report.mjs';
+
+const repo = path.resolve(import.meta.dirname, '..');
+const script = path.join(repo, 'skills/arcvance/scripts/arc.mjs');
+const project = () => fs.mkdtempSync(path.join(os.tmpdir(), 'arc-'));
+const arc = (cwd, args, input) => spawnSync('node', [script, ...args], { cwd, input, encoding: 'utf8' });
+const ok = (cwd, ...args) => { const r = arc(cwd, args); assert.equal(r.status, 0, r.stderr); return r.stdout; };
+const fails = (cwd, re, ...args) => { const r = arc(cwd, args); assert.equal(r.status, 1); assert.match(r.stderr, re); };
+const idea = () => {
+  const d = project();
+  ok(d, 'config', 'language', 'Gujarati', 'tracker', 'local');
+  ok(d, 'new', 'movies', 'movie reservation');
+  return d;
+};
+const finish = (d, p) => {
+  fs.writeFileSync(path.join(d, '.arcvance/movies', `${p}.md`), 'x');
+  fs.writeFileSync(path.join(d, '.arcvance/movies', `${p}.html`), 'x');
+  ok(d, 'start', p); ok(d, 'done', p, `${p}.md`, `${p} summary`);
+};
+
+test('a new project asks for setup', () => assert.match(ok(project(), 'status'), /NO_SETUP/));
+
+test('progress and an open question survive a new session', () => {
+  const d = idea();
+  finish(d, 'discover');
+  ok(d, 'start', 'market'); ok(d, 'ask', 'market', 'Which countries?');
+  let s = ok(d, 'status');
+  assert.match(s, /Gujarati/); assert.match(s, /discover: done/); assert.match(s, /next: reverse/);
+  assert.match(s, /OPEN QUESTION \(market\): Which countries\?/);
+  fails(d, /already open/, 'ask', 'market', 'Another?');
+  ok(d, 'answer', 'ભારત');
+  s = ok(d, 'status');
+  assert.doesNotMatch(s, /OPEN QUESTION/); assert.match(s, /Which countries\? => ભારત/);
+});
+
+test('a half-finished phase resumes from its note', () => {
+  const d = idea();
+  fails(d, /not started/, 'note', 'discover', 'x');
+  ok(d, 'start', 'discover');
+  assert.match(ok(d, 'status'), /UNFINISHED discover: started, no note/);
+  ok(d, 'note', 'discover', 'done: 3 apps; left: table');
+  assert.match(ok(d, 'status'), /UNFINISHED discover: done: 3 apps; left: table/);
+  finish(d, 'discover');
+  assert.doesNotMatch(ok(d, 'status'), /UNFINISHED/);
+});
+
+test('a teammate keeps the project choices but is asked their own language', () => {
+  const d = idea();
+  assert.equal(fs.readFileSync(path.join(d, '.arcvance/.gitignore'), 'utf8'), 'me.json\n');
+  fs.rmSync(path.join(d, '.arcvance/me.json')); // what a fresh clone looks like
+  const s = ok(d, 'status');
+  assert.match(s, /NO_LANGUAGE/); assert.match(s, /"tracker":"local"/); assert.match(s, /movies\*/); assert.doesNotMatch(s, /Gujarati/);
+  ok(d, 'config', 'language', 'Hindi');
+  assert.doesNotMatch(ok(d, 'status'), /NO_LANGUAGE/);
+});
+
+test('phases keep their order and wait for approval', () => {
+  const d = idea();
+  fails(d, /finish, approve or skip first/, 'start', 'brd');
+  finish(d, 'discover'); ok(d, 'skip', 'reverse', 'no target'); finish(d, 'market'); finish(d, 'verdict');
+  fails(d, /verdict/, 'start', 'brd');
+  ok(d, 'approve', 'verdict'); ok(d, 'start', 'brd');
+  fails(d, /does not exist/, 'done', 'brd', 'missing.md', 's');
+  fails(d, /not waiting/, 'approve', 'brd');
+});
+
+test('reopening marks later work stale but keeps skips', () => {
+  const d = idea();
+  finish(d, 'discover'); ok(d, 'skip', 'reverse', 'no target'); finish(d, 'market');
+  ok(d, 'reopen', 'discover');
+  const s = ok(d, 'status');
+  assert.match(s, /discover: stale/); assert.match(s, /reverse: skipped/); assert.match(s, /market: stale/);
+});
+
+test('bad names and broken state are refused', () => {
+  const d = idea();
+  fails(d, /kebab/, 'new', '../evil', 'x'); fails(d, /kebab/, 'new', 'usage', 'x'); fails(d, /already exists/, 'new', 'movies', 'x');
+  fails(d, /unknown phase/, 'start', 'nope');
+  fs.writeFileSync(path.join(d, '.arcvance/movies/state.json'), '{bad');
+  fails(d, /not valid JSON/, 'status');
+});
+
+test('tokens: no double count, right phase, unrelated work left out', () => {
+  const d = idea();
+  ok(d, 'start', 'discover');
+  const t = (min) => new Date(Date.now() + min * 60000).toISOString();
+  const line = (id, at, out, content = []) => JSON.stringify({ type: 'assistant', timestamp: at, message: { id, model: 'm', content, usage: { input_tokens: 1, output_tokens: out, cache_read_input_tokens: 10, cache_creation_input_tokens: 5 } } });
+  const file = path.join(d, 's1.jsonl');
+  const run = () => { const r = arc(d, ['hook'], JSON.stringify({ hook_event_name: 'Stop', cwd: d, transcript_path: file })); assert.equal(r.status, 0); };
+  const usage = path.join(d, '.arcvance/usage/s1.json');
+
+  fs.writeFileSync(file, line('z', t(1), 999));
+  run(); assert.ok(!fs.existsSync(usage), 'a session that never used Arcvance is not counted');
+
+  fs.writeFileSync(file, [
+    line('old', t(-60), 999),
+    JSON.stringify({ type: 'user', timestamp: t(1), message: { content: '/arcvance' } }),
+    line('a', t(2), 5, [{ type: 'tool_use', input: { command: 'node arc.mjs status' } }]),
+    line('a', t(2), 100),
+    '{"half',
+  ].join('\n'));
+  const subs = path.join(d, 's1/subagents'); fs.mkdirSync(subs, { recursive: true });
+  fs.writeFileSync(path.join(subs, 'agent-1.jsonl'), [
+    JSON.stringify({ type: 'user', timestamp: t(2), message: { content: 'Read /x/arc-market/SKILL.md' } }), line('b', t(3), 50)].join('\n'));
+  run(); run();
+  const u = JSON.parse(fs.readFileSync(usage));
+  assert.deepEqual(u['movies/discover'].m, { in: 1, out: 100, cacheRead: 10, cacheWrite: 5 });
+  assert.equal(u['movies/market'].m.out, 50);
+  assert.match(ok(d, 'tokens'), /total \| \| 2 \| 150 \| 20 \| 10/);
+});
+
+test('tokens spent during setup are charged to the idea that follows', () => {
+  const d = idea();
+  const before = new Date(Date.now() - 60000).toISOString();
+  const file = path.join(d, 's2.jsonl');
+  fs.writeFileSync(file, JSON.stringify({ type: 'assistant', timestamp: before, message: { id: 'x', model: 'm', content: [{ type: 'tool_use', input: { command: 'node arc.mjs status' } }], usage: { input_tokens: 3, output_tokens: 4 } } }));
+  arc(d, ['hook'], JSON.stringify({ hook_event_name: 'Stop', cwd: d, transcript_path: file }));
+  assert.match(ok(d, 'tokens'), /conductor \| m \| 3 \| 4/);
+});
+
+test('hooks are silent outside Arcvance projects and on bad input', () => {
+  const d = project();
+  for (const input of ['', 'junk', JSON.stringify({ hook_event_name: 'SessionStart', cwd: d })]) {
+    const r = arc(d, ['hook'], input); assert.equal(r.status, 0); assert.equal(r.stdout + r.stderr, '');
+  }
+});
+
+test('every phase has a skill, and only the conductor costs tokens when idle', () => {
+  const dirs = fs.readdirSync(path.join(repo, 'skills')).sort();
+  assert.deepEqual(dirs, ['arcvance', ...[...PHASES, 'setup'].map((p) => `arc-${p}`)].sort());
+  for (const n of dirs) {
+    const text = fs.readFileSync(path.join(repo, 'skills', n, 'SKILL.md'), 'utf8');
+    const [, fm] = text.split('---\n');
+    assert.match(fm, new RegExp(`^name: ${n}$`, 'm'));
+    assert.equal(/disable-model-invocation: true/.test(fm), n !== 'arcvance', n);
+    const limit = n === 'arcvance' ? 8000 : 6000;
+    assert.ok(text.length < limit, `${n} is ${text.length} characters`);
+    if (n === 'arcvance') assert.ok(fm.length < 400, 'conductor description is too long');
+    for (const [, link] of text.matchAll(/\]\((references\/[^)]+)\)/g)) assert.ok(fs.existsSync(path.join(repo, 'skills', n, link)), link);
+  }
+});
+
+test('every phase has an agent with a short description', () => {
+  const dir = path.join(repo, 'agents');
+  assert.deepEqual(fs.readdirSync(dir).sort(), [...PHASES, 'review'].map((p) => `${p}.md`).sort());
+  for (const f of fs.readdirSync(dir)) {
+    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+    assert.ok(text.match(/^description: (.*)$/m)[1].length < 70, f);
+    for (const [, file] of text.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/([^`]+)/g)) assert.ok(fs.existsSync(path.join(repo, file)), file);
+  }
+  assert.doesNotMatch(fs.readFileSync(path.join(dir, 'review.md'), 'utf8'), /^tools:.*(Write|Edit)/m);
+});
+
+test('tickets: order, one at a time, and no finish without review', () => {
+  const d = idea();
+  const dir = path.join(d, '.arcvance/movies/tickets'); fs.mkdirSync(dir);
+  const put = (id, needs, status = 'todo') => fs.writeFileSync(path.join(dir, `0${id}-t.md`), `---\nid: 0${id}\ntitle: T${id}\nstatus: ${status}\nneeds: [${needs}]\nexternal:\n---\nstatus: body text\n`);
+  put(1, ''); put(2, '01'); put(3, '');
+  assert.match(ok(d, 'tickets'), /2 \| todo \(waits for 1\)[\s\S]*next ticket: 1\n/);
+  fails(d, /waits for: 1/, 'ticket', '2', 'doing');
+  fails(d, /not been reviewed/, 'ticket', '1', 'done');
+  ok(d, 'ticket', '1', 'doing');
+  fails(d, /finish or block ticket 1/, 'ticket', '3', 'doing');
+  assert.match(ok(d, 'tickets'), /next ticket: 1 \(already begun/);
+  ok(d, 'ticket', '1', 'review'); ok(d, 'ticket', '1', 'done');
+  assert.match(fs.readFileSync(path.join(dir, '01-t.md'), 'utf8'), /status: done[\s\S]*status: body text/);
+  assert.match(ok(d, 'tickets'), /finished: 1\/3\nnext ticket: 2/);
+  put(1, '2'); fails(d, /circle/, 'tickets');
+  put(1, '9'); fails(d, /does not exist/, 'tickets');
+});
+
+test('discover and market cannot finish without the HTML report', () => {
+  const d = idea();
+  fs.writeFileSync(path.join(d, '.arcvance/movies/01.md'), 'x');
+  ok(d, 'start', 'discover');
+  fails(d, /HTML report is missing/, 'done', 'discover', '01.md', 's');
+  fs.writeFileSync(path.join(d, '.arcvance/movies/01.html'), 'x');
+  fails(d, /give the \.md file/, 'done', 'discover', '01.html', 's');
+  ok(d, 'done', 'discover', '01.md', 's');
+});
+
+const sample = () => JSON.parse(fs.readFileSync(path.join(repo, 'tests/market.sample.json'), 'utf8'));
+test('report: the sample renders with no outside files', () => {
+  const d = sample();
+  assert.deepEqual(check(d), []);
+  const html = render(d);
+  assert.doesNotMatch(html, /<script src|<link|@import|undefined|NaN/);
+  for (const id of Object.keys(REQUIRED.market)) assert.match(html, new RegExp(`id="${id}"`));
+});
+
+test('report: refuses invented, missing or broken data, and escapes text', () => {
+  const broken = (fn) => { const d = sample(); fn(d, (id) => d.charts.find((c) => c.id === id)); return check(d).join('\n'); };
+  assert.match(broken((d, c) => { c('users').rows[0].src = []; }), /a fact needs src/);
+  assert.match(broken((d, c) => { delete c('users').rows[0].basis; }), /basis must be/);
+  assert.match(broken((d, c) => { c('users').rows[0].src = ['zz']; }), /unknown source zz/);
+  assert.match(broken((d, c) => { c('share').rows[0].values = [90, 40, 5]; }), /more than 100%/);
+  assert.match(broken((d) => { d.charts = d.charts.filter((c) => c.id !== 'sale'); }), /chart sale: required/);
+  assert.match(broken((d) => { d.sources[0].url = 'javascript:alert(1)'; }), /must start with http/);
+  const d = sample(); d.title = '<img src=x onerror=alert(1)>'; d.charts[0].rows[0].note = '"><script>';
+  const html = render(d);
+  assert.doesNotMatch(html, /<img|"><script>/);
+});
+
+const GOOD = (id, over = {}) => {
+  const h = { id, title: `"[Booking] Customer can do thing ${id}"`, type: 'feature', priority: 'must', area: 'Booking', milestone: 1, size: 'S', status: 'todo', needs: '[]', connects: '[]', covers: '[F1]', external: '', ...over.head };
+  const rows = over.rows ?? [`| QA-${id}.1 | normal | free | tap a \\| b | held | auto | |`, `| QA-${id}.2 | failure | taken | tap | refused | manual | |`];
+  return `---\n${Object.entries(h).map(([a, b]) => `${a}: ${b}`).join('\n')}\n---\n${['Why', 'What', 'Done when', 'Connected areas', 'How'].map((x) => `## ${x}\ntext\n`).join('\n')}\n## QA testing\n| ID | Type | Start with | Steps | Expected | Run | Result |\n|---|---|---|---|---|---|---|\n${rows.join('\n')}\n\n## Not included\ntext\n`;
+};
+
+test('tickets check: complete tickets pass, weak ones are listed', () => {
+  const d = idea();
+  const dir = path.join(d, '.arcvance/movies/tickets'); fs.mkdirSync(dir);
+  const put = (id, over) => fs.writeFileSync(path.join(dir, `0${id}.md`), GOOD(id, over));
+  put(1);
+  assert.match(ok(d, 'tickets', 'check'), /1 tickets with 2 QA cases: all complete/);
+  fs.writeFileSync(path.join(d, '.arcvance/movies/05-brd.md'), '| F1 | a | must | x |\n| F2 | b | Must | x |\n| F3 | c | could | x |\n');
+  const r = arc(d, ['tickets', 'check']).stderr;
+  assert.match(r, /must requirement F2/); assert.doesNotMatch(r, /F1|F3/);
+  put(1, { head: { covers: '[F1, F2]' } });
+  put(2, { head: { title: 'Fix', needs: '[1]', connects: '[7]', priority: 'high' }, rows: ['| QA-2.1 | normal | a | b | | auto | |'] });
+  const bad = arc(d, ['tickets', 'check']).stderr;
+  for (const re of [/title must look like/, /connects to 7/, /priority must be/, /QA-2\.1: start, steps and expected/, /normal and a failure/, /regression case/]) assert.match(bad, re);
+});
+
+test('a ticket closes only after its QA cases passed', () => {
+  const d = idea();
+  const dir = path.join(d, '.arcvance/movies/tickets'); fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, '01.md'), GOOD(1));
+  ok(d, 'ticket', '1', 'doing'); ok(d, 'ticket', '1', 'review');
+  fails(d, /QA not passed: QA-1\.1 \(auto\), QA-1\.2 \(manual\)/, 'ticket', '1', 'done');
+  assert.match(ok(d, 'qa', '1', 'pass', 'QA-1.1'), /not passed yet: QA-1\.2/);
+  ok(d, 'qa', '1', 'fail', 'QA-1.2'); fails(d, /QA-1\.2/, 'ticket', '1', 'done');
+  fails(d, /no case QA-1\.9/, 'qa', '1', 'pass', 'QA-1.9');
+  ok(d, 'qa', '1', 'pass', 'QA-1.2'); ok(d, 'ticket', '1', 'done');
+  assert.match(fs.readFileSync(path.join(dir, '01.md'), 'utf8'), /tap a \\\| b \| held \| auto \| pass \|/);
+});
