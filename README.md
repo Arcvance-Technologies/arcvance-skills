@@ -1,73 +1,248 @@
 # Arcvance skills
 
-Say what you want to build in one sentence, in English, Hindi, Gujarati or another language. Arcvance studies the best products, checks the market, tells you honestly whether it is worth doing, writes the BRD, designs the system, cuts the tickets and builds them.
+A Claude Code plugin that takes a product idea from one sentence to working, tested code.
 
-You need one command:
+Say what you want to build, in English, Hindi, Gujarati or another language. Arcvance studies the best products, checks the market, tells you honestly whether it is worth doing, writes the requirements, designs the system, creates the tickets and builds them one by one.
+
+You need only one command:
 
 ```
 /arcvance movie reservation
 ```
 
-It asks before each phase, saves everything, and continues where you stopped, even days later. If `/arcvance` is not found, use the full name, `/arcvance:arcvance`.
+It tells you what comes next, asks before each phase, and saves everything, so you can stop at any time and continue later.
+
+**Contents:** [Install](#install) · [Quick start](#quick-start) · [The flow](#the-flow) · [Step by step](#step-by-step) · [How it works inside](#how-it-works-inside) · [Stop and resume](#stop-and-resume) · [What you can say](#what-you-can-say) · [Files it creates](#files-it-creates) · [Tokens](#tokens) · [Limits](#limits) · [Problems](#problems) · [Development](#development)
 
 ## Install
 
+You need [Claude Code](https://code.claude.com/docs) and Node.js. This repository is private, so your GitHub account needs access to it.
+
 ```bash
-claude plugin marketplace add /path/to/arcvance-skills
+claude plugin marketplace add git@github.com:Arcvance-Technologies/arcvance-skills.git
 claude plugin install arcvance@arcvance
 ```
 
-Restart Claude Code afterwards. Needs Node.js. Web search is needed for research. [REA](https://rea.tools) (`npx rea-agents setup`) is needed for deep reverse engineering.
+Restart Claude Code afterwards.
 
-## Skills
+| Optional | Needed for |
+|---|---|
+| Web search in Claude Code | The discover and market phases |
+| [REA](https://rea.tools), set up with `npx rea-agents setup` | Deep reverse engineering of websites, apps and built folders |
+| Your tracker's official tool, such as `gh` or the Jira or Linear connector | Sending tickets to that tracker |
 
-| Skill | What it does | Writes |
+To update later:
+
+```bash
+claude plugin marketplace update arcvance
+claude plugin update arcvance@arcvance
+```
+
+## Quick start
+
+1. Open Claude Code in your project folder. An empty folder is fine.
+2. Run `/arcvance` with your idea, for example `/arcvance movie reservation`.
+3. Answer the short setup: language first, then where tickets go, the document language, and how to explain things.
+4. Say **go** to the phase it proposes, or **skip**, or **stop**.
+5. Read the result, then approve it or ask for a change.
+6. Repeat until the code is built. Run `/arcvance` any time to continue.
+
+If `/arcvance` is not found, use the full name, `/arcvance:arcvance`.
+
+## The flow
+
+```mermaid
+flowchart TD
+  A["You: /arcvance your idea"] --> S["Setup, once per project"]
+  S --> D["1. Discover: top apps and extra features"]
+  D --> R["2. Reverse: how a target works (optional)"]
+  R --> M["3. Market: countries and revenue"]
+  M --> V{"4. Verdict: is it worth building?"}
+  V -->|Build it| B["5. BRD"]
+  V -->|Change it| D
+  V -->|Do not build| X["Stop, or go on knowing the risk"]
+  B --> T["6. Stack"]
+  T --> Y["7. System design"]
+  Y --> G["8. Design"]
+  G --> K["9. Tickets, all at once"]
+  K --> I["10. Implement, ticket by ticket"]
+  I --> Z["Working, tested code"]
+```
+
+Discover, reverse and market don't depend on each other, so they can run in any order. Discover and market can also run side by side. From the verdict on, each phase waits until the ones before it are finished, approved or skipped.
+
+## Step by step
+
+| # | Phase | What happens | Asks you questions | Needs your approval |
+|---|---|---|---|---|
+| 0 | **Setup** | Saves your language, tracker, document language and style | Yes | |
+| 1 | **Discover** | Studies 5 to 8 top apps: journeys, rules, prices, complaints. Compares them and suggests extra features none of them has | | |
+| 2 | **Reverse** | Finds out how one website, app or folder works, with evidence. Skipped when not useful | | |
+| 3 | **Market** | Users, revenue, growth, leaders, payment habits and laws by country, and what is left per sale | | |
+| 4 | **Verdict** | Scores the idea, argues against it, then says: build it, change it, don't build it, or not proven | Yes | Yes |
+| 5 | **BRD** | Writes the requirements, business rules, scope, risks and plan | Yes | Yes |
+| 6 | **Stack** | Chooses the technology: official libraries, current versions and prices | Yes | Yes |
+| 7 | **System** | Designs data, API, failures and security to last for years, with the monthly cost at launch, 10× and 100× | Yes | Yes |
+| 8 | **Design** | Screens, flows, every state and the real words shown. Can make a clickable prototype | Yes | Yes |
+| 9 | **Tickets** | Creates all tickets at once, with QA cases and connected areas | | Yes |
+| 10 | **Implement** | Builds, reviews and tests one ticket at a time | Yes | |
+
+### Inside the tickets phase
+
+Every ticket has the same format:
+
+- a clear title, such as `[Booking] Customer can hold a free seat for 8 minutes`
+- why, what, and a "done when" checklist
+- connected areas: what it touches and what could break
+- how to build it
+- QA testing: normal, failure, edge and regression cases
+- what is not included
+
+The state tool refuses weak tickets: a badly formed title, missing QA cases, or a "must" requirement that no ticket covers. After you approve them, they can be sent to Jira, GitHub, Linear or another tracker in one run. It asks before sending.
+
+### Inside the implement phase
+
+```mermaid
+flowchart LR
+  P["Pick the next ready ticket"] --> C["Developer agent: tests, then code"]
+  C --> W["Reviewer agent: checks code, runs QA"]
+  W -->|Needs fixes| C
+  W -->|Pass| Q{"All QA cases passed?"}
+  Q -->|A person must check| H["You try it and report"]
+  H --> Q
+  Q -->|Yes| F["Ticket done"]
+  F --> P
+```
+
+- A ticket can't start before the ones it waits for.
+- A ticket can't close before its review and all its QA cases pass.
+- After three rounds of fixes without a pass, it stops and explains what is stuck.
+- It commits only if you allowed it. Pushing and deploying always need a separate yes.
+
+## How it works inside
+
+```mermaid
+flowchart LR
+  U["You"] <--> C["Conductor: arcvance"]
+  C <--> ST[("Saved state in .arcvance")]
+  C -->|starts| A["Specialist agent"]
+  A -->|reads| SK["Phase skill and shared rules"]
+  A -->|writes| F["Documents, reports, tickets, code"]
+  A -->|summary and questions| C
+  HK["Hook after each turn"] -->|token counts| ST
+```
+
+1. **The conductor** is the only part you talk to. It reads the saved state, proposes the next phase, asks the questions and reports the results in your language.
+2. **A specialist agent** does each phase in its own space, so long research stays out of your conversation. It returns a short summary.
+3. **The state tool** (`arc.mjs`) saves progress and enforces the order, the approvals and the ticket rules. **The report tool** (`report.mjs`) draws the charts from checked data.
+4. **A hook** records the tokens each phase used.
+
+### Skills and agents
+
+| Phase | Skill | Agent |
 |---|---|---|
-| `arcvance` | The conductor. Knows what is done and what comes next | `state.json` |
-| `arc-setup` | Language, tracker, document language. Once per project | `config.json` |
-| `arc-discover` | Top apps compared, and extra features they all miss | `01-discover.html` with charts, `.md` |
-| `arc-reverse` | How a website, app or folder works, with evidence | `02-reverse-<target>.md` |
-| `arc-market` | Use, revenue and rules by country | `03-market.html` with charts, `.md` |
-| `arc-verdict` | Build it, change it, don't build it, or not proven | `04-verdict.md` |
-| `arc-brd` | Questions, then the requirements document | `05-brd.md` |
-| `arc-stack` | Tech stack, official libraries only | `06-stack.md` |
-| `arc-system` | Architecture made to last, with cost at three sizes | `07-system.md` |
-| `arc-design` | Screens, states and look | `08-design.md` |
-| `arc-tickets` | All tickets at once, each with a clear title, connected areas and QA cases. Local files, Jira, GitHub, Linear or others | `tickets/`, `09-tickets.md` |
-| `arc-implement` | Code, ticket by ticket, tested and reviewed | your code, `10-implement.md` |
+| Conductor | `arcvance` | None, it talks to you |
+| Setup | `arc-setup` | None, only a few questions |
+| Discover | `arc-discover` | `discover`, a product researcher |
+| Reverse | `arc-reverse` | `reverse`, a reverse engineer |
+| Market | `arc-market` | `market`, a market analyst |
+| Verdict | `arc-verdict` | `verdict`, a sceptical investor |
+| BRD | `arc-brd` | `brd`, a business analyst |
+| Stack | `arc-stack` | `stack`, a tech lead |
+| System | `arc-system` | `system`, a system architect |
+| Design | `arc-design` | `design`, a product designer |
+| Tickets | `arc-tickets` | `tickets`, a delivery planner |
+| Implement | `arc-implement` | `implement`, a developer, and `review`, an independent reviewer |
 
-Files are saved in your project under `.arcvance/<idea>/`.
-
-## Agents
-
-Each phase is done by its own specialist, started by the conductor: `discover` (product researcher), `reverse` (reverse engineer), `market` (market analyst), `verdict` (sceptical investor), `brd` (business analyst), `stack` (tech lead), `system` (architect), `design` (designer), `tickets` (delivery planner), `implement` (developer) and `review` (independent reviewer, who can't edit files). Setup needs none, as it is only a few questions. The three research agents run on Sonnet to save cost; the others use your session's model.
-
-## Build tickets
-
-Ask `/arcvance build ticket 3`, or run `/arcvance:arc-implement 3`, `next` or `all`. A ticket can't start before the ones it waits for, and can't be marked done before a review and before every QA case has passed.
+The three research agents (discover, reverse and market) use Sonnet to save cost. The others use your session's model.
 
 ## Stop and resume
 
-Stop at any moment: close the window, run out of time or tokens. Later, run `/arcvance` in the same project folder. It reads the saved state and continues, including a phase that was half finished and a question you had not answered.
+Stop at any moment: close the window, or run out of time or tokens. Later, run `/arcvance` in the same project folder. It shows what is done, asks any question you had not answered, and continues, even in the middle of a phase.
 
-A teammate can resume too. Commit the `.arcvance` folder, they pull it and run `/arcvance`. They are asked only for their own language, which stays on their computer.
+**A teammate can continue too.** Commit the `.arcvance` folder. They pull it and run `/arcvance`. Project decisions stay the same, and they are asked only for their own language, which is kept out of git. Two people should not work on the same idea at the same time.
+
+## What you can say
+
+| Say | What happens |
+|---|---|
+| `/arcvance <idea>` | Starts a new idea |
+| `/arcvance` | Continues where you stopped |
+| `/arcvance what's next?` | Shows the status and the next step |
+| `/arcvance reverse engineer <website or folder>` | Runs the reverse phase on that target |
+| `/arcvance build ticket 3` | Builds that ticket. `next ticket` and `build all tickets` also work |
+| `/arcvance how many tokens?` | Shows tokens by phase |
+| `/arcvance update the BRD: <change>` | Reopens that phase and rechecks the later ones |
+| `/arcvance change language to Hindi` | Changes a setting. The tracker and others work the same way |
+
+## Files it creates
+
+Everything is saved in your project:
+
+```
+.arcvance/
+  config.json              project settings
+  me.json                  your own language and style, kept out of git
+  usage/                   token counts by session
+  movie-reservation/       one folder for each idea
+    state.json             progress, approvals, questions and answers
+    01-discover.html       report with charts, for people
+    01-discover.md         short version, for the later phases
+    02-reverse-<target>.md
+    03-market.html         report with charts, for people
+    03-market.md           short version, for the later phases
+    04-verdict.md
+    05-brd.md
+    06-stack.md
+    07-system.md
+    08-design.md
+    09-tickets.md          list, order and progress, updated automatically
+    tickets/               one file for each ticket
+    10-implement.md        build log
+```
+
+The HTML reports are single files that open in any browser and can be sent to anyone. Sourced numbers link to their source, estimates are striped, and missing data says "not found".
 
 ## Tokens
 
-- When idle, only the conductor's short description and the agents' names are loaded: about 340 tokens per session, measured in December 2026. Everything else is opened when its turn comes.
-- Research runs in a separate worker, so long pages stay out of your conversation.
-- Ask "how many tokens?" to see the count for each phase. A hook measures it from Claude Code's own session log, after each turn. Work in sessions that never used Arcvance is not counted.
+- When idle, only the conductor's short description and the agents' names are loaded: about 340 tokens per session, measured in December 2026.
+- Each skill is opened only when its turn comes.
+- Counts come from Claude Code's own session log after each turn. Sessions that never used Arcvance are not counted.
+- After a long phase, run `/clear` and then `/arcvance`. Your saved progress stays.
 
 ## Limits
 
 - Reverse engineering shows what reaches your device. What happens on a company's servers is marked as a guess.
-- Arcvance does not bypass logins, paywalls or licence checks, and does not copy other people's code or design.
-- The market phase marks missing numbers as `not found`. The verdict is advice, not financial or legal advice.
+- It does not get around logins, paywalls or licence checks, and does not copy other people's code or design.
+- Reliable market numbers don't exist for every country. Missing ones are marked `not found`.
+- The verdict is advice from public information, not financial or legal advice.
+- It stops after building. Release, support and fixes after launch are not covered yet.
+
+## Problems
+
+| Problem | Try |
+|---|---|
+| `/arcvance` is not found | Restart Claude Code, or use `/arcvance:arcvance` |
+| `Repository not found` while installing | Your GitHub account has no access to this repository, or git is using another account |
+| Discover or market finds little | Check that web search is available in Claude Code |
+| Reverse engineering tools are missing | Run `npx rea-agents setup`, then restart Claude Code |
+| A ticket won't close | Some QA cases have not passed. Ask `/arcvance` which ones |
+| A state file "is not valid JSON" | Restore that file from git |
 
 ## Development
 
 ```bash
-npm run check              # tests, no dependencies
+npm run check              # tests, no dependencies to install
 claude plugin validate .
 claude --plugin-dir .      # try it without installing
 ```
+
+```
+.claude-plugin/   plugin and marketplace details
+agents/           one specialist for each phase, plus the reviewer
+hooks/            token counting and the resume reminder
+skills/           the conductor and the phase skills
+tests/            automatic checks
+```
+
+To change how a phase works, edit its `SKILL.md`. To change what is enforced, edit `skills/arcvance/scripts/` and the tests. Raise `version` in `.claude-plugin/plugin.json` with each release, so installed copies update.
