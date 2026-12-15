@@ -20,12 +20,11 @@ Cut the whole plan into tickets in one go, so the team sees everything before wo
 
 ## Write them all
 
-1. Write the index first, with every ticket in it. That is the moment to fix the order, gaps and overlaps.
+1. Plan the whole list first: titles, order, gaps, overlaps.
 2. Then write all the ticket files, several Write calls per message. Don't stop halfway to ask whether to go on.
 3. Follow [references/template.md](references/template.md) exactly. The state tool checks it.
-4. Run `ARC tickets check`, and fix everything it lists.
-
-The index holds: totals by milestone, a table of all tickets (id, title, type, priority, size, needs), a dependency diagram (mermaid), a table showing which tickets cover each requirement, and an area map: for each area, the tickets that touch it.
+4. Write `09-tickets.md` with only what the files don't say: the goal of each milestone, why this order, assumptions, open points.
+5. Run `ARC tickets check`, and fix everything it lists. When all is complete it adds the tables to the index: progress, all tickets, order, requirements covered, areas. Don't write those by hand, and don't state counts in your own text.
 
 ## Publish
 

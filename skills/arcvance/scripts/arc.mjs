@@ -275,6 +275,38 @@ export function checkTickets(folder) {
   return { bad, count: list.length, cases };
 }
 
+const MARK = ['<!-- made from tickets/ by the state tool; edits here are lost -->', '<!-- end of made part -->'];
+
+// The index is built from the ticket files, so the two can never disagree.
+export function writeIndex(folder) {
+  const dir = path.join(folder, 'tickets');
+  const list = readTickets(dir).map((t) => {
+    const text = fs.readFileSync(path.join(dir, t.file), 'utf8');
+    const head = text.split(/^---\s*$/m)[1];
+    const get = (key) => head.match(new RegExp(`^${key}:[ \\t]*(.*)$`, 'm'))?.[1].trim() ?? '';
+    return { ...t, type: get('type'), priority: get('priority'), size: get('size'), area: get('area'), milestone: get('milestone'), connects: get('connects').match(/\d+/g) ?? [], covers: get('covers').match(/[A-Z]+\d+/g) ?? [], qa: qaCases(text) };
+  });
+  const table = (cols, rows) => [`| ${cols.join(' | ')} |`, `|${cols.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
+  const group = (keys) => {
+    const m = new Map();
+    for (const t of list) for (const key of keys(t)) m.set(key, [...(m.get(key) ?? []), t]);
+    return [...m].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }));
+  };
+  const total = (name, ts) => [name, ts.length, ts.filter((t) => t.status === 'done').length, ts.reduce((n, t) => n + t.qa.length, 0), ts.reduce((n, t) => n + t.qa.filter((c) => c.result === 'pass').length, 0)];
+  const milestones = group((t) => [t.milestone || '-']);
+  const made = [MARK[0],
+    '## Progress', table(['Milestone', 'Tickets', 'Done', 'QA cases', 'QA passed'], [...milestones.map(([m, ts]) => total(m, ts)), total('**All**', list)]),
+    '## All tickets', table(['ID', 'Title', 'Type', 'Priority', 'Size', 'Status', 'Needs', 'Connects', 'QA'], list.map((t) => [t.id, `[${t.title.replace(/[[\]|]/g, '\\$&')}](tickets/${t.file})`, t.type, t.priority, t.size, t.status, t.needs.join(', ') || '-', t.connects.join(', ') || '-', `${t.qa.filter((c) => c.result === 'pass').length}/${t.qa.length}`])),
+    '## Order', ['```mermaid', 'graph LR', ...list.map((t) => `  T${t.id}["${t.id} ${t.area.replace(/["[\]]/g, '')}"]`), ...list.flatMap((t) => t.needs.map((n) => `  T${n} --> T${t.id}`)), '```'].join('\n'),
+    '## Requirements covered', table(['Requirement', 'Tickets'], group((t) => t.covers).map(([id, ts]) => [id, ts.map((t) => t.id).join(', ')])),
+    '## Areas', table(['Area', 'Own tickets', 'Connected tickets'], group((t) => [t.area || '-']).map(([a, ts]) => [a, ts.map((t) => t.id).join(', '), [...new Set(ts.flatMap((t) => [...t.needs, ...t.connects.map(Number)]))].filter((n) => !ts.some((t) => t.id === n)).sort((x, y) => x - y).join(', ') || '-'])),
+    MARK[1]].join('\n\n');
+  const file = path.join(folder, '09-tickets.md');
+  const old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '# Tickets\n';
+  const [from, to] = MARK.map((m) => old.indexOf(m));
+  fs.writeFileSync(file, from >= 0 && to > from ? old.slice(0, from) + made + old.slice(to + MARK[1].length) : `${old.trimEnd()}\n\n${made}\n`);
+}
+
 function recordQa(dir, [id, result, ...which]) {
   const t = readTickets(dir).find((x) => x.id === Number(id));
   if (!t || !['pass', 'fail'].includes(result) || !which.length) throw new Error('usage: qa <ticket> <pass|fail> <QA-id> [<QA-id> ...]');
@@ -287,6 +319,7 @@ function recordQa(dir, [id, result, ...which]) {
     text = text.replace(c.line, () => `| ${row.join(' | ')} |`);
   }
   fs.writeFileSync(file, text);
+  writeIndex(path.dirname(dir));
   const left = qaCases(text).filter((c) => c.result !== 'pass');
   console.log(left.length ? `saved; not passed yet: ${left.map((c) => `${c.id} (${c.run})`).join(', ')}` : `saved; all QA cases of ticket ${t.id} passed`);
 }
@@ -318,6 +351,7 @@ function tickets(dir, args) {
     if (left.length) throw new Error(`QA not passed: ${left.map((c) => `${c.id} (${c.run})`).join(', ')}`);
   }
   fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^status:.*$/m, `status: ${to}`));
+  writeIndex(path.dirname(dir));
   console.log(`ticket ${t.id}: ${to}`);
 }
 
@@ -379,6 +413,7 @@ function run(argv) {
     const r = checkTickets(path.join(st.base, slug));
     if (!r.count) throw new Error('no tickets yet');
     if (r.bad.length) throw new Error(`fix these:\n- ${r.bad.join('\n- ')}`);
+    writeIndex(path.join(st.base, slug));
     return console.log(`${r.count} tickets with ${r.cases} QA cases: all complete`);
   }
   if (cmd === 'qa') return recordQa(path.join(st.base, slug, 'tickets'), args);

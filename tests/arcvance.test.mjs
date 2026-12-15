@@ -241,3 +241,17 @@ test('a ticket closes only after its QA cases passed', () => {
   ok(d, 'qa', '1', 'pass', 'QA-1.2'); ok(d, 'ticket', '1', 'done');
   assert.match(fs.readFileSync(path.join(dir, '01.md'), 'utf8'), /tap a \\\| b \| held \| auto \| pass \|/);
 });
+
+test('the ticket index is made from the files and follows progress', () => {
+  const d = idea();
+  const dir = path.join(d, '.arcvance/movies/tickets'); fs.mkdirSync(dir);
+  const index = path.join(d, '.arcvance/movies/09-tickets.md');
+  const read = () => fs.readFileSync(index, 'utf8');
+  fs.writeFileSync(index, '# Plan\n\nMy notes.\n');
+  fs.writeFileSync(path.join(dir, '01.md'), GOOD(1));
+  ok(d, 'tickets', 'check'); ok(d, 'tickets', 'check');
+  assert.match(read(), /My notes\./); assert.equal(read().split('## All tickets').length, 2);
+  assert.match(read(), /\| \*\*All\*\* \| 1 \| 0 \| 2 \| 0 \|/);
+  ok(d, 'ticket', '1', 'doing'); ok(d, 'ticket', '1', 'review'); ok(d, 'qa', '1', 'pass', 'QA-1.1', 'QA-1.2'); ok(d, 'ticket', '1', 'done');
+  assert.match(read(), /\| \*\*All\*\* \| 1 \| 1 \| 2 \| 2 \|/); assert.match(read(), /My notes\./);
+});
