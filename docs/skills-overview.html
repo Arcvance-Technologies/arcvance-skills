@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arcvance skills: what exists and how the flow runs (v0.6.0)</title>
+<style>
+  :root {
+    --bg: #f7f7f4; --card: #ffffff; --ink: #1d1d1b; --muted: #5f5f58; --line: #e2e1da;
+    --accent: #2f5bd3; --accent-soft: #e8eefc; --ask: #8a4b00; --ask-soft: #fdf1e1;
+    --ok: #1f7a4d; --ok-soft: #e3f4ea; --stop: #a3302a; --stop-soft: #fbe7e5; --auto: #5b3fb3; --auto-soft: #efeafb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151514; --card: #1e1e1c; --ink: #ecebe6; --muted: #a3a29a; --line: #33332f;
+      --accent: #7fa0ff; --accent-soft: #1f2a47; --ask: #f2b46a; --ask-soft: #3a2a14;
+      --ok: #6fd3a0; --ok-soft: #163126; --stop: #f0928b; --stop-soft: #3a1c1a; --auto: #b9a6ff; --auto-soft: #2a2245;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 { font-size: 22px; margin: 48px 0 12px; }
+  h3 { font-size: 17px; margin: 0 0 6px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; max-width: 760px; }
+  code { font: 13.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; }
+  nav a { color: var(--accent); text-decoration: none; border: 1px solid var(--line); background: var(--card); padding: 5px 11px; border-radius: 999px; font-size: 14px; }
+  nav a:hover, nav a:focus-visible { border-color: var(--accent); outline: none; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 22px 0; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .stat b { display: block; font-size: 30px; line-height: 1.1; }
+  .stat span { color: var(--muted); font-size: 14px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 16px; font-size: 14px; color: var(--muted); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .t-auto { background: var(--auto-soft); color: var(--auto); }
+  .t-ask { background: var(--ask-soft); color: var(--ask); }
+  .t-ok { background: var(--ok-soft); color: var(--ok); }
+  .t-stop { background: var(--stop-soft); color: var(--stop); }
+  .t-blue { background: var(--accent-soft); color: var(--accent); }
+
+  /* flow */
+  .flow { display: grid; gap: 0; }
+  .gate { display: flex; gap: 12px; align-items: flex-start; background: var(--stop-soft); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .gate strong { color: var(--stop); }
+  .stage { margin-top: 18px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .step { position: relative; display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding: 12px 0; }
+  .step:not(:last-child)::after { content: ""; position: absolute; left: 21px; top: 56px; bottom: -12px; width: 2px; background: var(--line); }
+  .num { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--accent-soft); color: var(--accent); border: 2px solid var(--accent); z-index: 1; }
+  .step .body { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .step .body p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+  .step .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .branch { margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid var(--auto); background: var(--auto-soft); border-radius: 0 8px 8px 0; font-size: 14px; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 14.5px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; background: color-mix(in srgb, var(--card) 85%, var(--line)); }
+  tr:last-child td { border-bottom: 0; }
+  .scroll { overflow-x: auto; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* loop */
+  .loop { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; counter-reset: l; }
+  .loop div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; }
+  .loop div::before { counter-increment: l; content: counter(l); display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--auto); color: #fff; font-size: 12px; font-weight: 700; margin-right: 8px; }
+
+  .bars { display: grid; gap: 8px; }
+  .bar { display: grid; grid-template-columns: 210px 1fr 70px; gap: 10px; align-items: center; font-size: 14px; }
+  .bar i { display: block; height: 14px; border-radius: 4px; background: var(--accent); }
+  .bar i.ref { background: var(--stop); }
+  .bar em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  ul.tight { margin: 6px 0 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 640px) { .bar { grid-template-columns: 120px 1fr 56px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Arcvance skills: what exists and how the flow runs</h1>
+  <p class="lead">Plugin version 0.6.0, 16 December 2026. One command, <code>/arcvance &lt;idea&gt;</code>, takes an idea from "does this already exist?" to working, tested code. It moves to the next step by itself and stops only when it needs the owner's answer, review or approval.</p>
+
+  <nav aria-label="Sections">
+    <a href="#count">Counts</a><a href="#flow">The flow</a><a href="#loop">How it runs itself</a><a href="#owner">Owner and review</a>
+    <a href="#skills">All 16 skills</a><a href="#agents">11 agents</a><a href="#checks">What the script refuses</a><a href="#files">Files</a><a href="#size">Size</a>
+  </nav>
+
+  <section id="count" aria-labelledby="h-count">
+    <h2 id="h-count">Counts</h2>
+    <div class="stats">
+      <div class="stat"><b>16</b><span>skills in total</span></div>
+      <div class="stat"><b>1</b><span>conductor (<code>/arcvance</code>), the only one you need to know</span></div>
+      <div class="stat"><b>11</b><span>flow skills: setup + 10 phases</span></div>
+      <div class="stat"><b>4</b><span>extra skills you call by name</span></div>
+      <div class="stat"><b>11</b><span>specialist agents: 10 phases + 1 reviewer</span></div>
+      <div class="stat"><b>7</b><span>shared guides (questions, rules, UI, reports)</span></div>
+      <div class="stat"><b>2</b><span>scripts: state tool and report maker</span></div>
+      <div class="stat"><b>33</b><span>automated tests, all passing</span></div>
+    </div>
+  </section>
+
+  <section id="flow" aria-labelledby="h-flow">
+    <h2 id="h-flow">The flow, end to end</h2>
+    <div class="legend">
+      <span><span class="tag t-auto">runs by itself</span> starts with no "go?" question</span>
+      <span><span class="tag t-ask">asks you</span> multiple choice, recommended first, "Other" to type anything</span>
+      <span><span class="tag t-ok">you approve</span> Approve / Change something / Stop here</span>
+    </div>
+
+    <div class="flow">
+      <div class="gate" role="note">
+        <span class="tag t-stop">first</span>
+        <div><strong>Who is signed in?</strong> The idea belongs to the person whose git <code>user.email</code> is set when it starts. Only that person can answer, approve, skip or change it. Others can read only. No email set: nothing starts.</div>
+      </div>
+
+      <div class="stage">Setup, once per project</div>
+      <div class="step"><div class="num">0</div><div class="body"><h3>Setup</h3><p>Your language (English, Hindi, Gujarati or any), where tickets go, document language, simple or technical explanations, and who is signed in.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-blue">arc-setup</span></div></div></div>
+
+      <div class="stage">Research: does it exist, how do the best do it, is there money</div>
+      <div class="step"><div class="num">1</div><div class="body"><h3>Discover: does it exist anywhere in the world?</h3><p>Searches in several languages, both app stores, Product Hunt, startup databases and GitHub. Writes <code>Exists: yes / partly / no</code> and the <code>Top rated:</code> product (rating weighted by number of ratings). Then compares 5 to 8 products: journeys, rules, prices, complaints, gaps. HTML report with charts.</p><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-blue">arc-discover</span><span class="tag t-blue">01-discover.html</span></div></div></div>
+      <div class="step"><div class="num">2</div><div class="body"><h3>Reverse: take apart the top-rated product</h3><p>Learns how it really works, with evidence, so our version can be built from scratch. Never gets around logins, paywalls or licences.</p><div class="branch">Exists: no → skipped automatically, with the reason saved.</div><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-blue">arc-reverse</span></div></div></div>
+      <div class="step"><div class="num">3</div><div class="body"><h3>Market: how big, where, how much is left per sale</h3><p>Users, revenue and growth by country, leaders, payment habits and laws. Missing numbers say "not found". HTML report with charts.</p><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-blue">arc-market</span><span class="tag t-blue">03-market.html</span></div></div></div>
+      <div class="step"><div class="num">4</div><div class="body"><h3>Ideas nobody has, and the verdict</h3><p>Turns counted complaints and gaps into 5 to 8 ideas no studied product offers, scored by value, effort and how hard to copy, each with the cheapest test. You pick which go in. Then an honest verdict: build it, change it, don't, or not proven.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">you approve</span><span class="tag t-blue">arc-ideas</span></div></div></div>
+
+      <div class="stage">Decide: product, then tech, then design</div>
+      <div class="step"><div class="num">5</div><div class="body"><h3>Product interview → requirements (BRD)</h3><p>Grill-me style: a tree of decisions, asked in rounds of up to four, each with a recommended answer and the evidence. Questions fit the kind of product (children, payments, marketplace, regulated...). Writes 14 sections and a glossary.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">you approve</span><span class="tag t-blue">arc-brd</span></div></div></div>
+      <div class="step"><div class="num">6</div><div class="body"><h3>Tech stack questions → stack</h3><p>Asks only your constraints (team skills, budget, hosting), checks every choice on official pages, and writes a verification table of versions, licences and prices.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">you approve</span><span class="tag t-blue">arc-stack</span></div></div></div>
+      <div class="step"><div class="num">7</div><div class="body"><h3>System design</h3><p>Data, API, failures and security, designed twice and compared, with monthly cost at launch, 10× and 100×.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">you approve</span><span class="tag t-blue">arc-system</span></div></div></div>
+      <div class="step"><div class="num">8</div><div class="body"><h3>Design questions → screens and prototype</h3><p>Screens, flows, every state and the real words shown, plus a clickable prototype with two or three directions to try.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">you approve</span><span class="tag t-blue">arc-design</span></div></div></div>
+
+      <div class="stage">Build</div>
+      <div class="step"><div class="num">9</div><div class="body"><h3>Tickets, all at once</h3><p>Every ticket with why, what, done-when, connected areas, how, QA cases and what is not included. Weak tickets are refused. Sent to Jira, GitHub, Linear or local files after you approve.</p><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-ok">you approve</span><span class="tag t-blue">arc-tickets</span></div></div></div>
+      <div class="step"><div class="num">10</div><div class="body"><h3>Implement, ticket by ticket</h3><p>A developer agent writes tests then code; an independent reviewer checks it and runs QA. A QA pass needs evidence of what was run. Up to three fix rounds, then it stops and explains. Commits only if you allowed it; pushing and deploying always need a separate yes.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-blue">arc-implement</span></div></div></div>
+    </div>
+  </section>
+
+  <section id="loop" aria-labelledby="h-loop">
+    <h2 id="h-loop">How it runs itself</h2>
+    <p>The conductor never decides from memory. It asks the state tool <code>next</code>, which works the step out from what is saved, does it, and asks again.</p>
+    <div class="loop">
+      <div><code>arc.mjs next</code> reads the saved state</div>
+      <div>Prints one line: <code>NEXT run market</code></div>
+      <div>The conductor does it, saying one line, without asking "go?"</div>
+      <div>Saves progress, answers and the activity trail</div>
+      <div>Back to step 1, until it needs you</div>
+    </div>
+    <div class="scroll" style="margin-top:14px">
+      <table>
+        <thead><tr><th>NEXT says</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td><code>run &lt;phase&gt;</code></td><td>Starts the phase and its agent</td></tr>
+          <tr><td><code>run &lt;phase&gt;: asks first</code></td><td>The agent returns question cards; you answer; then it writes</td></tr>
+          <tr><td><code>run reverse: target &lt;top rated&gt;</code></td><td>Reverse engineers the product discover named</td></tr>
+          <tr><td><code>skip reverse "nothing like it"</code></td><td>Skips automatically when discover found nothing</td></tr>
+          <tr><td><code>continue &lt;phase&gt;</code></td><td>Picks up a half-finished phase from its saved note; never restarts it</td></tr>
+          <tr><td><code>ask</code></td><td>Puts the saved open questions to you again, word for word</td></tr>
+          <tr><td><code>review</code></td><td>The 15-answer review (below)</td></tr>
+          <tr><td><code>approve &lt;phase&gt;</code></td><td>Shows the result and asks Approve / Change something / Stop here</td></tr>
+          <tr><td><code>recheck &lt;phase&gt;</code></td><td>An earlier phase changed: redoes only what that change breaks</td></tr>
+          <tr><td><code>read-only</code></td><td>You are not the owner: you see the status, nothing is asked</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="color:var(--muted);font-size:14px">Prefer to approve each phase before it starts? <code>/arcvance config auto off</code>.</p>
+  </section>
+
+  <section id="owner" aria-labelledby="h-owner">
+    <h2 id="h-owner">Owner, review and answer checks</h2>
+    <div class="grid2">
+      <div class="card"><h3>Only the owner answers</h3><ul class="tight"><li>Owner = the git identity that started the idea.</li><li>Others are refused for ask, answer, revise, review, approve, skip and reopen.</li><li>Hand over with <code>owner &lt;email&gt;</code>, by the owner only.</li><li>It prevents mistakes, not attacks: git settings are not a password.</li></ul></div>
+      <div class="card"><h3>Review every 15 answers</h3><ul class="tight"><li>After 15 answers, new questions are refused.</li><li>Your answers are shown back with any conflicts found.</li><li>Fix one with <code>revise &lt;n&gt;</code>; the old answer is kept.</li><li>Confirm, and the next 15 begin.</li></ul></div>
+      <div class="card"><h3>Your input is checked, not replaced</h3><ul class="tight"><li>Each answer is checked against laws, prices, numbers and earlier answers.</li><li>A clash is shown with evidence: Keep my answer / Use the fix / Other.</li><li>You keep the last word; your reason is recorded.</li></ul></div>
+      <div class="card"><h3>Never asked twice, never redone</h3><ul class="tight"><li>A question already answered is refused by the state tool.</li><li>Stop anywhere; <code>/clear</code> then <code>/arcvance</code> continues at the same spot.</li><li>The trail <code>activity.jsonl</code> stays on your machine, out of git.</li></ul></div>
+    </div>
+  </section>
+
+  <section id="skills" aria-labelledby="h-skills">
+    <h2 id="h-skills">All 16 skills</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>#</th><th>Skill</th><th>Kind</th><th>What it does</th><th>Writes</th><th class="n">Lines</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><code>arcvance</code></td><td><span class="tag t-blue">conductor</span></td><td>The only skill you need. Runs the whole flow from saved state.</td><td>state in <code>.arcvance/</code></td><td class="n">79</td></tr>
+          <tr><td>2</td><td><code>arc-setup</code></td><td>flow</td><td>Language, tracker, document language, style, signed-in identity.</td><td>config.json, me.json</td><td class="n">62</td></tr>
+          <tr><td>3</td><td><code>arc-discover</code></td><td>phase 1</td><td>Does it exist worldwide; top-rated product; comparison and gaps.</td><td>01-discover.md / .html</td><td class="n">48</td></tr>
+          <tr><td>4</td><td><code>arc-reverse</code></td><td>phase 2</td><td>Reverse engineers the top-rated product or a named target.</td><td>02-reverse-&lt;target&gt;.md</td><td class="n">73</td></tr>
+          <tr><td>5</td><td><code>arc-market</code></td><td>phase 3</td><td>Demand, revenue, competition and rules by country.</td><td>03-market.md / .html</td><td class="n">50</td></tr>
+          <tr><td>6</td><td><code>arc-ideas</code></td><td>phase 4</td><td>Ideas no studied product has, scored; then the verdict.</td><td>04-ideas.md</td><td class="n">60</td></tr>
+          <tr><td>7</td><td><code>arc-brd</code></td><td>phase 5</td><td>Product interview, then requirements and glossary.</td><td>05-brd.md, 05-glossary.md, adr/</td><td class="n">70</td></tr>
+          <tr><td>8</td><td><code>arc-stack</code></td><td>phase 6</td><td>Tech stack questions, checked on official pages.</td><td>06-stack.md</td><td class="n">56</td></tr>
+          <tr><td>9</td><td><code>arc-system</code></td><td>phase 7</td><td>System design that lasts, at the lowest cost.</td><td>07-system.md</td><td class="n">69</td></tr>
+          <tr><td>10</td><td><code>arc-design</code></td><td>phase 8</td><td>Design questions, screens, states, prototype.</td><td>08-design.md, prototype/</td><td class="n">61</td></tr>
+          <tr><td>11</td><td><code>arc-tickets</code></td><td>phase 9</td><td>All tickets at once with QA cases.</td><td>09-tickets.md, tickets/</td><td class="n">37</td></tr>
+          <tr><td>12</td><td><code>arc-implement</code></td><td>phase 10</td><td>Builds ticket by ticket with developer and reviewer.</td><td>code, 10-implement.md</td><td class="n">64</td></tr>
+          <tr><td>13</td><td><code>grill</code></td><td><span class="tag t-auto">extra</span></td><td><code>/arcvance:grill</code> Interview me about any plan until we agree.</td><td>notes</td><td class="n">18</td></tr>
+          <tr><td>14</td><td><code>questionnaire</code></td><td><span class="tag t-auto">extra</span></td><td><code>/arcvance:questionnaire</code> A question you can't answer becomes a form for a lawyer, tutor, client or developer.</td><td>questionnaire file</td><td class="n">19</td></tr>
+          <tr><td>15</td><td><code>explain</code></td><td><span class="tag t-auto">extra</span></td><td><code>/arcvance:explain</code> Re-explains the last message in simple words.</td><td>nothing</td><td class="n">18</td></tr>
+          <tr><td>16</td><td><code>retro</code></td><td><span class="tag t-auto">extra</span></td><td><code>/arcvance:retro</code> Looks back at a run and proposes fixes to the skills.</td><td>proposals</td><td class="n">16</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="color:var(--muted);font-size:14px">Every skill except the conductor is hidden from the model until its turn, so an idle session costs only the conductor's short description.</p>
+  </section>
+
+  <section id="agents" aria-labelledby="h-agents">
+    <h2 id="h-agents">11 specialist agents</h2>
+    <p>Each phase runs in its own agent so long research stays out of your conversation; it returns a short summary.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Agent</th><th>Who it acts as</th><th>Model</th></tr></thead>
+        <tbody>
+          <tr><td><code>discover</code></td><td>Product researcher who trusts what apps do, not their marketing</td><td>Sonnet (cheaper)</td></tr>
+          <tr><td><code>reverse</code></td><td>Reverse engineer who proves every claim</td><td>Sonnet (cheaper)</td></tr>
+          <tr><td><code>market</code></td><td>Market analyst; missing numbers say "not found"</td><td>Sonnet (cheaper)</td></tr>
+          <tr><td><code>ideas</code></td><td>Inventor, then a sceptical investor</td><td>your session's model</td></tr>
+          <tr><td><code>brd</code></td><td>Business analyst who interviews</td><td>your session's model</td></tr>
+          <tr><td><code>stack</code></td><td>Tech lead who reads official docs</td><td>your session's model</td></tr>
+          <tr><td><code>system</code></td><td>System architect, cost-aware</td><td>your session's model</td></tr>
+          <tr><td><code>design</code></td><td>Product designer, accessibility first</td><td>your session's model</td></tr>
+          <tr><td><code>tickets</code></td><td>Delivery planner</td><td>your session's model</td></tr>
+          <tr><td><code>implement</code></td><td>Developer: tests first, evidence for every claim</td><td>your session's model</td></tr>
+          <tr><td><code>review</code></td><td>Independent reviewer: spec, then quality; runs the tests itself</td><td>your session's model</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="checks" aria-labelledby="h-checks">
+    <h2 id="h-checks">What the state tool refuses</h2>
+    <p>These rules live in <code>arc.mjs</code> with tests, not in long instructions, so the model cannot forget them.</p>
+    <div class="grid2">
+      <div class="card"><h3>Order and ownership</h3><ul class="tight"><li>A phase before the earlier ones are finished, approved or skipped</li><li>Answers, approvals or changes from anyone but the owner</li><li>Starting an idea when nobody is signed in</li><li>A new question while a review is due</li><li>A question already answered</li></ul></div>
+      <div class="card"><h3>Incomplete work</h3><ul class="tight"><li>Discover without <code>Exists:</code> and <code>Top rated:</code></li><li>Ideas without a "New ideas" section</li><li>Discover or market without the HTML report</li><li>A BRD missing any of 14 sections, an F1 row, an R1 rule or the glossary</li><li>A stack without a verification table</li></ul></div>
+      <div class="card"><h3>Tickets and code</h3><ul class="tight"><li>Badly formed titles, missing sections or QA cases</li><li>A "must" requirement no ticket covers</li><li>A ticket started before the ones it waits for</li><li>A ticket closed before review and all QA passed</li><li>A QA pass with no evidence of what was run</li></ul></div>
+    </div>
+  </section>
+
+  <section id="files" aria-labelledby="h-files">
+    <h2 id="h-files">Files it creates in your project</h2>
+<pre class="card" style="overflow-x:auto;font:13.5px/1.6 ui-monospace,Menlo,Consolas,monospace;margin:0">.arcvance/
+  config.json              project settings (shared)
+  me.json                  your language and style        (out of git)
+  usage/                   token counts by session
+  &lt;idea&gt;/
+    state.json             progress, owner, questions, answers, reviews
+    activity.jsonl         who did what, when              (out of git)
+    01-discover.md / .html exists? top rated, comparison, gaps
+    02-reverse-&lt;target&gt;.md how the top-rated product works
+    03-market.md / .html   market by country
+    04-ideas.md            new ideas, ranked, and the verdict
+    05-brd.md              requirements, 14 sections
+    05-glossary.md         the product's own words
+    adr/                   hard-to-reverse decisions
+    06-stack.md            stack with verification table
+    07-system.md           system design and cost
+    08-design.md           screens, flows, states
+    prototype/index.html   clickable prototype
+    09-tickets.md          ticket list and progress (made automatically)
+    tickets/               one file per ticket
+    10-implement.md        build log</pre>
+  </section>
+
+  <section id="size" aria-labelledby="h-size">
+    <h2 id="h-size">Size: instructions the model has to read</h2>
+    <p>Fewer lines means fewer tokens per run. Counted with <code>wc -l</code> on all skill, agent and guide files.</p>
+    <div class="bars" role="img" aria-label="Arcvance about 1,450 lines of instructions; the reference collection about 10,900 lines of skill files.">
+      <div class="bar"><span>Arcvance 0.6.0 (all)</span><i style="width:13.3%"></i><em>~1,450</em></div>
+      <div class="bar"><span>Reference collection (SKILL.md only)</span><i class="ref" style="width:100%"></i><em>~10,900</em></div>
+    </div>
+    <p style="color:var(--muted);font-size:14px">The reference collection was read for ideas only; nothing from it is copied. The largest Arcvance skill is 79 lines.</p>
+  </section>
+
+  <footer>Made from the repository on 16 December 2026 · Arcvance plugin 0.6.0 · 33 tests passing.</footer>
+</main>
+</body>
+</html>
