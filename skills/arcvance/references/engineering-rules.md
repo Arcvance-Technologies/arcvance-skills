@@ -36,7 +36,10 @@ Turn the ticket into checks you can run, then loop until they pass:
 3. **Refactor** only with green tests, in small steps.
 4. One behaviour at a time, never all tests first. Name tests with the QA id.
 5. Test behaviour a user or caller can see, through the module's interface, not its internals. Mock only at the system's edges (payments, email, clock, network). A mock of your own module proves nothing.
-6. For a rule that must never break (one slot, one booking; one payout per lesson), test it against a real database with competing requests.
+6. **Agree the seams first.** Before the first test, write down the public interfaces you will test at, one line each on what the seam catches and what it misses. No test is written at an unagreed seam. Tickets name these in "How".
+7. **Test anti-patterns.** *Implementation-coupled*: mocks your own collaborators or checks through a side door; it breaks when you refactor though behaviour has not changed. *Tautological*: the expected value is computed the way the code computes it; take it from a literal, a worked example or the spec. *Mock drift*: a mock returns what the real dependency never would; take its behaviour from recorded responses, docs or types. *Horizontal slicing*: all tests first, then all code. Work in vertical slices: one test, one change, repeat.
+8. Refactoring is not part of the red-green loop; do it afterwards, with green tests.
+9. For a rule that must never break (one slot, one booking; one payout per lesson), test it against a real database with competing requests.
 
 ## 6. Evidence before claims
 
@@ -57,6 +60,10 @@ Words that mean you have not verified: "should", "probably", "seems", "I'm confi
 
 ## 7. Debug by cause, not by guessing
 
+**The feedback loop is the skill.** A fast, sharp pass/fail signal for this bug finds the cause; without one, staring at code does not. Spend most of the effort here. Build one in this order: a failing test at the seam that reaches the bug; a curl or script against the running app; a command with a fixture and a diff against a known-good output; a headless browser script; a replay of a captured request; a minimal throwaway harness; a loop over many random inputs; a bisection script between two known states; the same input through old and new versions. A person clicking is the last resort, and then script the questions. Then tighten the loop: faster, sharper (assert on the specific symptom, not "did not crash"), more deterministic (pin time, seed randomness).
+
+Redact secrets before showing any command or output.
+
 When a check fails:
 
 1. **Reproduce** it with one command that fails every time. No loop, no fix.
@@ -76,3 +83,9 @@ Stop and ask for: anything irreversible or destructive; anything security-sensit
 ## 9. Fresh context per ticket
 
 Each ticket is built by a fresh agent that is given exactly what it needs: the ticket path, the documents it links, the repository, and any review findings. It does not inherit the conversation. The reviewer likewise gets the ticket and the diff, never the developer's opinion.
+
+## 10. What a review looks at
+
+Two axes, kept apart so neither hides the other: **Spec** (does the change do what the ticket and BRD asked, no more and no less) and **Standards** (does it follow the repository's documented standards, and the baseline below). Where the repository documents a standard, it wins. The baseline is a list of judgement calls, never hard failures, and skipping anything a tool already enforces:
+
+- Mysterious name · duplicated code · long function or long parameter list · a module that mostly uses another module's data · a change that forces edits in many places · a comment that explains what unclear code does · a mock of your own code · speculative generality (abstraction for a case that does not exist).
