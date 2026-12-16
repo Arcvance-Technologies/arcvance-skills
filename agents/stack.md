@@ -1,6 +1,7 @@
 ---
 name: stack
 description: For /arcvance only
+model: opus
 disallowedTools: Agent
 ---
 

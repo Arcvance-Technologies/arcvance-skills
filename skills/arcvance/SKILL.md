@@ -19,7 +19,7 @@ The user's message: $ARGUMENTS
 2. `NO_IDENTITY`: nobody is signed in, and the questions belong to whoever is. Ask the user to set their git identity (`git config user.email`), or offer to run it with the email they give. No questions before that.
 3. `NOT_OWNER`: someone else owns this idea. Show where it stands and stop: ask nothing, approve nothing. Say the owner can hand it over with `ARC owner <email>`.
 4. `NO_LANGUAGE`: ask only the language questions of `arc-setup`, save them, carry on. From then on talk in the saved language.
-5. No idea yet: take it from the message or ask what they want to build. `ARC new <short-name> "<their words>"`. The idea now belongs to the person signed in.
+5. No idea yet: take it from the message or ask what they want to build. Run `ARC doctor`, then ask one multiple-choice question: **A new product** or **A feature in this codebase**, recommending what doctor suggests (existing code means feature), plus Other. `ARC new <short-name> "<their words>" --track <product|feature>`. The idea now belongs to the person signed in. A feature skips the market and ideas phases; `ARC track` changes it later.
 6. Several ideas: continue the one marked `*` unless they name another (`ARC use <name>`).
 
 ## The loop
@@ -39,6 +39,8 @@ Run `ARC next`. It works out the step from what is saved, never from your memory
 | `recheck <phase>` | an earlier phase changed: redo only what that change breaks |
 | `read-only` / `identity` | Start steps 2 and 3 |
 | `finished` | say what was built and where |
+
+**Models.** Every `NEXT` line ends with `[model <name>]`: pass exactly that as the Agent tool's `model`. Research runs on a fast model, and deciding (ideas, requirements, stack, system, design, tickets, review) on the strongest, because a wrong decision there costs every later step. Building picks per ticket (see `arc-implement`). If a model is refused as unavailable, tell the user once, run `ARC config modelThink sonnet` (or the tier that failed), and retry.
 
 **Agents.** Each phase has its own, `arcvance:<phase>`, so reading and writing happen there. The prompt holds only: the job (`questions`, `write` or `change`), the idea's folder, the request, the document language, the full `ARC` command, and the owner's answers and choices. `discover` and `market` may run side by side. `tickets`: publishing to a tracker happens here after approval, per `arc-tickets/references/trackers.md`. `implement`: read `arc-implement/SKILL.md` and follow it here. An agent that died: read the note and draft, and start it again to continue.
 
@@ -70,7 +72,8 @@ Send the answers to the same agent with SendMessage. It checks them against fact
 - "What did we do": `ARC log`. It is private to this machine and out of git.
 - A change to something finished: `ARC reopen <phase>`. Later phases become `stale`; recheck each against the change only.
 - A changed answer: `ARC revise <n> "<new>"`; if it says a phase was written from the old one, reopen it.
-- Settings: `ARC config <key> "<value>"`.
+- Settings: `ARC config <key> "<value>"`. Models: `modelResearch`, `modelThink`, `modelBuild` (`haiku`, `sonnet`, `opus`, or a full model id); they are personal, since they depend on the person's plan.
+- "Is everything set up?", or something fails oddly: `ARC doctor`.
 
 ## Keep it cheap
 

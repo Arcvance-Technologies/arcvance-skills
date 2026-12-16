@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arcvance skills: what exists and how the flow runs (v0.6.0)</title>
+<title>Arcvance skills: what exists and how the flow runs (v0.7.0)</title>
 <style>
   :root {
     --bg: #f7f7f4; --card: #ffffff; --ink: #1d1d1b; --muted: #5f5f58; --line: #e2e1da;
@@ -44,6 +44,9 @@
   .t-ok { background: var(--ok-soft); color: var(--ok); }
   .t-stop { background: var(--stop-soft); color: var(--stop); }
   .t-blue { background: var(--accent-soft); color: var(--accent); }
+  .t-opus { background: #2b2118; color: #f4c58a; }
+  .t-sonnet { background: #e6f0f7; color: #245b84; }
+  @media (prefers-color-scheme: dark) { .t-sonnet { background: #18293a; color: #8cc4ef; } }
 
   /* flow */
   .flow { display: grid; gap: 0; }
@@ -84,10 +87,10 @@
 <body>
 <main>
   <h1>Arcvance skills: what exists and how the flow runs</h1>
-  <p class="lead">Plugin version 0.6.0, 16 December 2026. One command, <code>/arcvance &lt;idea&gt;</code>, takes an idea from "does this already exist?" to working, tested code. It moves to the next step by itself and stops only when it needs the owner's answer, review or approval.</p>
+  <p class="lead">Plugin version 0.7.0, 16 December 2026. One command, <code>/arcvance &lt;idea&gt;</code>, takes an idea from "does this already exist?" to working, tested code. It moves to the next step by itself and stops only when it needs the owner's answer, review or approval.</p>
 
   <nav aria-label="Sections">
-    <a href="#count">Counts</a><a href="#flow">The flow</a><a href="#loop">How it runs itself</a><a href="#owner">Owner and review</a>
+    <a href="#count">Counts</a><a href="#flow">The flow</a><a href="#loop">How it runs itself</a><a href="#models">Which model</a><a href="#tracks">Product or feature</a><a href="#owner">Owner and review</a>
     <a href="#skills">All 16 skills</a><a href="#agents">11 agents</a><a href="#checks">What the script refuses</a><a href="#files">Files</a><a href="#size">Size</a>
   </nav>
 
@@ -101,7 +104,7 @@
       <div class="stat"><b>11</b><span>specialist agents: 10 phases + 1 reviewer</span></div>
       <div class="stat"><b>7</b><span>shared guides (questions, rules, UI, reports)</span></div>
       <div class="stat"><b>2</b><span>scripts: state tool and report maker</span></div>
-      <div class="stat"><b>33</b><span>automated tests, all passing</span></div>
+      <div class="stat"><b>35</b><span>automated tests, all passing</span></div>
     </div>
   </section>
 
@@ -111,6 +114,7 @@
       <span><span class="tag t-auto">runs by itself</span> starts with no "go?" question</span>
       <span><span class="tag t-ask">asks you</span> multiple choice, recommended first, "Other" to type anything</span>
       <span><span class="tag t-ok">you approve</span> Approve / Change something / Stop here</span>
+      <span><span class="tag t-opus">Opus</span><span class="tag t-sonnet">Sonnet</span> model picked automatically</span>
     </div>
 
     <div class="flow">
@@ -123,20 +127,20 @@
       <div class="step"><div class="num">0</div><div class="body"><h3>Setup</h3><p>Your language (English, Hindi, Gujarati or any), where tickets go, document language, simple or technical explanations, and who is signed in.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-blue">arc-setup</span></div></div></div>
 
       <div class="stage">Research: does it exist, how do the best do it, is there money</div>
-      <div class="step"><div class="num">1</div><div class="body"><h3>Discover: does it exist anywhere in the world?</h3><p>Searches in several languages, both app stores, Product Hunt, startup databases and GitHub. Writes <code>Exists: yes / partly / no</code> and the <code>Top rated:</code> product (rating weighted by number of ratings). Then compares 5 to 8 products: journeys, rules, prices, complaints, gaps. HTML report with charts.</p><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-blue">arc-discover</span><span class="tag t-blue">01-discover.html</span></div></div></div>
-      <div class="step"><div class="num">2</div><div class="body"><h3>Reverse: take apart the top-rated product</h3><p>Learns how it really works, with evidence, so our version can be built from scratch. Never gets around logins, paywalls or licences.</p><div class="branch">Exists: no → skipped automatically, with the reason saved.</div><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-blue">arc-reverse</span></div></div></div>
-      <div class="step"><div class="num">3</div><div class="body"><h3>Market: how big, where, how much is left per sale</h3><p>Users, revenue and growth by country, leaders, payment habits and laws. Missing numbers say "not found". HTML report with charts.</p><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-blue">arc-market</span><span class="tag t-blue">03-market.html</span></div></div></div>
-      <div class="step"><div class="num">4</div><div class="body"><h3>Ideas nobody has, and the verdict</h3><p>Turns counted complaints and gaps into 5 to 8 ideas no studied product offers, scored by value, effort and how hard to copy, each with the cheapest test. You pick which go in. Then an honest verdict: build it, change it, don't, or not proven.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">you approve</span><span class="tag t-blue">arc-ideas</span></div></div></div>
+      <div class="step"><div class="num">1</div><div class="body"><h3>Discover: does it exist anywhere in the world?</h3><p>Searches in several languages, both app stores, Product Hunt, startup databases and GitHub. Writes <code>Exists: yes / partly / no</code> and the <code>Top rated:</code> product (rating weighted by number of ratings). Then compares 5 to 8 products: journeys, rules, prices, complaints, gaps. HTML report with charts.</p><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-sonnet">Sonnet</span><span class="tag t-blue">arc-discover</span><span class="tag t-blue">01-discover.html</span></div></div></div>
+      <div class="step"><div class="num">2</div><div class="body"><h3>Reverse: take apart the top-rated product</h3><p>Learns how it really works, with evidence, so our version can be built from scratch. Never gets around logins, paywalls or licences.</p><div class="branch">Exists: no → skipped automatically, with the reason saved.</div><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-sonnet">Sonnet</span><span class="tag t-blue">arc-reverse</span></div></div></div>
+      <div class="step"><div class="num">3</div><div class="body"><h3>Market: how big, where, how much is left per sale</h3><p>Users, revenue and growth by country, leaders, payment habits and laws. Missing numbers say "not found". HTML report with charts.</p><div class="branch">Feature in an existing codebase → skipped (the market is the product's).</div><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-sonnet">Sonnet</span><span class="tag t-blue">arc-market</span><span class="tag t-blue">03-market.html</span></div></div></div>
+      <div class="step"><div class="num">4</div><div class="body"><h3>Ideas nobody has, and the verdict</h3><p>Turns counted complaints and gaps into 5 to 8 ideas no studied product offers, scored by value, effort and how hard to copy, each with the cheapest test. You pick which go in. Then an honest verdict: build it, change it, don't, or not proven.</p><div class="branch">Feature in an existing codebase → skipped (the product is already decided).</div><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">you approve</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-ideas</span></div></div></div>
 
       <div class="stage">Decide: product, then tech, then design</div>
-      <div class="step"><div class="num">5</div><div class="body"><h3>Product interview → requirements (BRD)</h3><p>Grill-me style: a tree of decisions, asked in rounds of up to four, each with a recommended answer and the evidence. Questions fit the kind of product (children, payments, marketplace, regulated...). Writes 14 sections and a glossary.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">you approve</span><span class="tag t-blue">arc-brd</span></div></div></div>
-      <div class="step"><div class="num">6</div><div class="body"><h3>Tech stack questions → stack</h3><p>Asks only your constraints (team skills, budget, hosting), checks every choice on official pages, and writes a verification table of versions, licences and prices.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">you approve</span><span class="tag t-blue">arc-stack</span></div></div></div>
-      <div class="step"><div class="num">7</div><div class="body"><h3>System design</h3><p>Data, API, failures and security, designed twice and compared, with monthly cost at launch, 10× and 100×.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">you approve</span><span class="tag t-blue">arc-system</span></div></div></div>
-      <div class="step"><div class="num">8</div><div class="body"><h3>Design questions → screens and prototype</h3><p>Screens, flows, every state and the real words shown, plus a clickable prototype with two or three directions to try.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">you approve</span><span class="tag t-blue">arc-design</span></div></div></div>
+      <div class="step"><div class="num">5</div><div class="body"><h3>Product interview → requirements (BRD)</h3><p>Grill-me style: a tree of decisions, asked in rounds of up to four, each with a recommended answer and the evidence. Questions fit the kind of product (children, payments, marketplace, regulated...). Writes 14 sections and a glossary.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">you approve</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-brd</span></div></div></div>
+      <div class="step"><div class="num">6</div><div class="body"><h3>Tech stack questions → stack</h3><p>Asks only your constraints (team skills, budget, hosting), checks every choice on official pages, and writes a verification table of versions, licences and prices.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">you approve</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-stack</span></div></div></div>
+      <div class="step"><div class="num">7</div><div class="body"><h3>System design</h3><p>Data, API, failures and security, designed twice and compared, with monthly cost at launch, 10× and 100×.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">you approve</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-system</span></div></div></div>
+      <div class="step"><div class="num">8</div><div class="body"><h3>Design questions → screens and prototype</h3><p>Screens, flows, every state and the real words shown, plus a clickable prototype with two or three directions to try.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">you approve</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-design</span></div></div></div>
 
       <div class="stage">Build</div>
-      <div class="step"><div class="num">9</div><div class="body"><h3>Tickets, all at once</h3><p>Every ticket with why, what, done-when, connected areas, how, QA cases and what is not included. Weak tickets are refused. Sent to Jira, GitHub, Linear or local files after you approve.</p><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-ok">you approve</span><span class="tag t-blue">arc-tickets</span></div></div></div>
-      <div class="step"><div class="num">10</div><div class="body"><h3>Implement, ticket by ticket</h3><p>A developer agent writes tests then code; an independent reviewer checks it and runs QA. A QA pass needs evidence of what was run. Up to three fix rounds, then it stops and explains. Commits only if you allowed it; pushing and deploying always need a separate yes.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-blue">arc-implement</span></div></div></div>
+      <div class="step"><div class="num">9</div><div class="body"><h3>Tickets, all at once</h3><p>Every ticket with why, what, done-when, connected areas, how, QA cases and what is not included. Weak tickets are refused. Sent to Jira, GitHub, Linear or local files after you approve.</p><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-ok">you approve</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-tickets</span></div></div></div>
+      <div class="step"><div class="num">10</div><div class="body"><h3>Implement, ticket by ticket</h3><p>A developer agent writes tests then code; an independent reviewer checks it and runs QA. A QA pass needs evidence of what was run. Up to three fix rounds, then it stops and explains. Commits only if you allowed it; pushing and deploying always need a separate yes.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-sonnet">Sonnet, Opus when complex</span><span class="tag t-opus">Opus review</span><span class="tag t-blue">arc-implement</span></div></div></div>
     </div>
   </section>
 
@@ -168,6 +172,34 @@
       </table>
     </div>
     <p style="color:var(--muted);font-size:14px">Prefer to approve each phase before it starts? <code>/arcvance config auto off</code>.</p>
+  </section>
+
+  <section id="models" aria-labelledby="h-models">
+    <h2 id="h-models">Which model does what, decided automatically</h2>
+    <p>You pay for deep thinking only where a mistake is expensive. Every <code>NEXT</code> line carries the model, and the conductor passes it to the agent.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Work</th><th>Model</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Discover, reverse engineering, market</td><td><span class="tag t-sonnet">Sonnet</span></td><td>Reading and summarising many pages; fast and cheap is enough</td></tr>
+          <tr><td>Ideas and verdict, requirements interview, tech stack, system, design, tickets</td><td><span class="tag t-opus">Opus</span></td><td>A wrong decision here costs every later step</td></tr>
+          <tr><td>Building a routine ticket</td><td><span class="tag t-sonnet">Sonnet</span></td><td>Clear spec, small blast radius</td></tr>
+          <tr><td>Building a complex ticket</td><td><span class="tag t-opus">Opus</span></td><td>Security, money, data changes, concurrency, personal data, size L, or tied to 3+ tickets</td></tr>
+          <tr><td>A ticket that failed review twice</td><td><span class="tag t-opus">Opus</span></td><td>Rebuilt by a fresh developer on the stronger model</td></tr>
+          <tr><td>Review of every ticket</td><td><span class="tag t-opus">Opus</span></td><td>An independent, sharper second opinion</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="color:var(--muted);font-size:14px">Force one ticket with <code>model: opus</code> in its header. No Opus on your plan: <code>/arcvance config modelThink sonnet</code>. <code>modelResearch</code>, <code>modelThink</code> and <code>modelBuild</code> are personal settings, out of git.</p>
+  </section>
+
+  <section id="tracks" aria-labelledby="h-tracks">
+    <h2 id="h-tracks">New product, or a feature in your codebase</h2>
+    <div class="grid2">
+      <div class="card"><h3>New product <span class="tag t-blue">track product</span></h3><p style="margin:4px 0 0;color:var(--muted)">Empty folder. The whole flow: exists? → reverse → market → ideas → product → stack → system → design → tickets → build.</p></div>
+      <div class="card"><h3>Feature <span class="tag t-blue">track feature</span></h3><p style="margin:4px 0 0;color:var(--muted)">Existing code found (package.json, go.mod, pyproject.toml, Cargo.toml, pom.xml, Gemfile, composer.json, *.csproj...). Market and ideas are skipped; everything else runs.</p></div>
+      <div class="card"><h3>Doctor</h3><p style="margin:4px 0 0;color:var(--muted)"><code>arc.mjs doctor</code> checks Node.js, the git identity, setup and language, shows the models, and suggests the track. Run first, on any machine.</p></div>
+    </div>
   </section>
 
   <section id="owner" aria-labelledby="h-owner">
@@ -215,17 +247,17 @@
       <table>
         <thead><tr><th>Agent</th><th>Who it acts as</th><th>Model</th></tr></thead>
         <tbody>
-          <tr><td><code>discover</code></td><td>Product researcher who trusts what apps do, not their marketing</td><td>Sonnet (cheaper)</td></tr>
-          <tr><td><code>reverse</code></td><td>Reverse engineer who proves every claim</td><td>Sonnet (cheaper)</td></tr>
-          <tr><td><code>market</code></td><td>Market analyst; missing numbers say "not found"</td><td>Sonnet (cheaper)</td></tr>
-          <tr><td><code>ideas</code></td><td>Inventor, then a sceptical investor</td><td>your session's model</td></tr>
-          <tr><td><code>brd</code></td><td>Business analyst who interviews</td><td>your session's model</td></tr>
-          <tr><td><code>stack</code></td><td>Tech lead who reads official docs</td><td>your session's model</td></tr>
-          <tr><td><code>system</code></td><td>System architect, cost-aware</td><td>your session's model</td></tr>
-          <tr><td><code>design</code></td><td>Product designer, accessibility first</td><td>your session's model</td></tr>
-          <tr><td><code>tickets</code></td><td>Delivery planner</td><td>your session's model</td></tr>
-          <tr><td><code>implement</code></td><td>Developer: tests first, evidence for every claim</td><td>your session's model</td></tr>
-          <tr><td><code>review</code></td><td>Independent reviewer: spec, then quality; runs the tests itself</td><td>your session's model</td></tr>
+          <tr><td><code>discover</code></td><td>Product researcher who trusts what apps do, not their marketing</td><td><span class="tag t-sonnet">Sonnet</span></td></tr>
+          <tr><td><code>reverse</code></td><td>Reverse engineer who proves every claim</td><td><span class="tag t-sonnet">Sonnet</span></td></tr>
+          <tr><td><code>market</code></td><td>Market analyst; missing numbers say "not found"</td><td><span class="tag t-sonnet">Sonnet</span></td></tr>
+          <tr><td><code>ideas</code></td><td>Inventor, then a sceptical investor</td><td><span class="tag t-opus">Opus</span></td></tr>
+          <tr><td><code>brd</code></td><td>Business analyst who interviews</td><td><span class="tag t-opus">Opus</span></td></tr>
+          <tr><td><code>stack</code></td><td>Tech lead who reads official docs</td><td><span class="tag t-opus">Opus</span></td></tr>
+          <tr><td><code>system</code></td><td>System architect, cost-aware</td><td><span class="tag t-opus">Opus</span></td></tr>
+          <tr><td><code>design</code></td><td>Product designer, accessibility first</td><td><span class="tag t-opus">Opus</span></td></tr>
+          <tr><td><code>tickets</code></td><td>Delivery planner</td><td><span class="tag t-opus">Opus</span></td></tr>
+          <tr><td><code>implement</code></td><td>Developer: tests first, evidence for every claim</td><td><span class="tag t-sonnet">Sonnet</span>, <span class="tag t-opus">Opus</span> when complex</td></tr>
+          <tr><td><code>review</code></td><td>Independent reviewer: spec, then quality; runs the tests itself</td><td><span class="tag t-opus">Opus</span></td></tr>
         </tbody>
       </table>
     </div>
@@ -269,14 +301,14 @@
   <section id="size" aria-labelledby="h-size">
     <h2 id="h-size">Size: instructions the model has to read</h2>
     <p>Fewer lines means fewer tokens per run. Counted with <code>wc -l</code> on all skill, agent and guide files.</p>
-    <div class="bars" role="img" aria-label="Arcvance about 1,450 lines of instructions; the reference collection about 10,900 lines of skill files.">
-      <div class="bar"><span>Arcvance 0.6.0 (all)</span><i style="width:13.3%"></i><em>~1,450</em></div>
+    <div class="bars" role="img" aria-label="Arcvance about 1,470 lines of instructions; the reference collection about 10,900 lines of skill files.">
+      <div class="bar"><span>Arcvance 0.7.0 (all)</span><i style="width:13.5%"></i><em>~1,470</em></div>
       <div class="bar"><span>Reference collection (SKILL.md only)</span><i class="ref" style="width:100%"></i><em>~10,900</em></div>
     </div>
     <p style="color:var(--muted);font-size:14px">The reference collection was read for ideas only; nothing from it is copied. The largest Arcvance skill is 79 lines.</p>
   </section>
 
-  <footer>Made from the repository on 16 December 2026 · Arcvance plugin 0.6.0 · 33 tests passing.</footer>
+  <footer>Made from the repository on 16 December 2026 · Arcvance plugin 0.7.0 · 35 tests passing.</footer>
 </main>
 </body>
 </html>
