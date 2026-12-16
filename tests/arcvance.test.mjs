@@ -322,3 +322,29 @@ test('every question is multiple choice with a typed way out, and building goes 
   assert.match(read('skills/arc-implement/SKILL.md'), /Step by step is the default/);
   assert.match(read('skills/arc-implement/SKILL.md'), /Never mark such a case passed/);
 });
+
+test('a QA result is written to its own table row, not to a look-alike line elsewhere', () => {
+  const d = idea();
+  const dir = path.join(d, '.arcvance/movies/tickets'); fs.mkdirSync(dir);
+  const file = path.join(dir, '01.md');
+  const row = GOOD(1).split('\n').find((l) => l.startsWith('| QA-1.2'));
+  fs.writeFileSync(file, GOOD(1).replace('## How', `## Connected note\n| Check | ${row.slice(2)}\n\n## How`));
+  ok(d, 'qa', '1', 'pass', 'QA-1.2', '--evidence', 'ran it by hand and saw the result');
+  const text = fs.readFileSync(file, 'utf8');
+  assert.match(text, /^\| QA-1\.2 .*\| manual \| pass \|$/m);
+  assert.match(text, /^\| Check \| QA-1\.2 .*\| manual \| \|$/m);
+});
+
+test('the engineering and UI rules exist and the agents and phases use them', () => {
+  const read = (f) => fs.readFileSync(path.join(repo, f), 'utf8');
+  assert.match(read('skills/arcvance/references/engineering-rules.md'), /No completion claim without fresh evidence/i);
+  assert.match(read('skills/arcvance/references/ui-rules.md'), /Pre-delivery checklist/);
+  for (const a of ['implement', 'review']) assert.match(read(`agents/${a}.md`), /engineering-rules\.md/);
+  assert.match(read('agents/review.md'), /Pass 1, spec/);
+  assert.match(read('skills/arc-design/SKILL.md'), /ui-rules\.md/);
+  assert.match(read('skills/arc-implement/SKILL.md'), /Evidence gate/);
+  assert.match(read('skills/arc-implement/SKILL.md'), /Continuous mode/);
+  assert.match(read('skills/arc-tickets/references/template.md'), /verify: it fails/);
+  assert.match(read('skills/arcvance/references/grilling.md'), /Lay out the approaches/);
+  assert.ok(fs.existsSync(path.join(repo, 'docs/knowledge.md')));
+});

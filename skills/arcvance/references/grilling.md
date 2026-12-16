@@ -8,6 +8,18 @@ A phase that "asks" does not read out a fixed list. It interviews the user until
 - **Decisions**: goals, money, risk appetite, taste, who matters most, what to cut. Only the user can make these. Ask, and wait. Never answer your own question.
 - A fact the user alone holds (their budget, their team's skills, their existing customers) is asked as a decision.
 
+## First: what do you already know?
+
+Before building the tree, check what the request, the earlier files and the repository already answer.
+
+- **Everything that matters is known** (a small, clear change): do not interview. Say what you will do and the defaults you chose, then do it.
+- **Something non-trivial is missing**: interview, but only about that.
+- **Look before you ask.** Read the files and code the user pointed at, and keep reading until you can explain how things work today. Never ask what the project already answers, and never reopen what was decided.
+
+## Lay out the approaches
+
+When a decision is hard to reverse (what to build first, which architecture, which payment model), do not ask an open question. Offer **two or three approaches**, each with what it costs and gives up, and recommend one. This is an ordinary question card whose options are the approaches.
+
 ## The frontier and rounds
 
 1. **Build the tree first.** From the idea, the earlier files and `probes.md`, list every decision this phase needs, and what each one depends on. Do this silently.
