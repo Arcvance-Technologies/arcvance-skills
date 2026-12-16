@@ -539,6 +539,173 @@ function next(st, slug, s, me, m) {
   say(`run ${p}${ASKS.has(p) ? ': asks first' : ''}${model(p)}`);
 }
 
+// ---------- why-chain: from a line of code back to the evidence, and forward to what a change breaks ----------
+// Links already written by the phases: a commit names its ticket (T5), a ticket covers requirements (F4, R2),
+// a requirement's From names the question (Q-brd-3) or idea (idea 1) it came from, and a saved card keeps its why line.
+
+const QID = /\bQ-[a-z]+-\d+\b/gi;
+export const ticketIdsIn = (msg) => [...new Set([...String(msg).matchAll(/\b(?:ticket[ #-]?|T)(\d+)\b/gi)].map((m) => Number(m[1])))];
+
+function git(cwd, args) {
+  try { return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 }).trim(); }
+  catch { return null; }
+}
+
+export function graph(folder, s) {
+  const read = (f) => (fs.existsSync(path.join(folder, f)) ? fs.readFileSync(path.join(folder, f), 'utf8') : '');
+  const reqs = new Map();
+  for (const line of read('05-brd.md').split('\n')) {
+    const row = line.trim().startsWith('|') ? cells(line) : null;
+    if (row && /^[A-Z]+\d+$/.test(row[0]) && row.length >= 3) {
+      reqs.set(row[0], { id: row[0], text: row[1], priority: row[2] ?? '', from: row.at(-1) });
+      continue;
+    }
+    const rule = line.match(/^\s*(?:[-*]\s*)?\**(R\d+)\**[:.)\s]\s*(.+)$/);
+    if (rule && !reqs.has(rule[1])) reqs.set(rule[1], { id: rule[1], text: rule[2], priority: 'rule', from: rule[2] });
+  }
+  const ideas = new Map();
+  const part = read('04-ideas.md').match(/^##\s+.*new ideas.*$([\s\S]*?)(?=^## |(?![\s\S]))/im)?.[1] ?? '';
+  let cur = null;
+  for (const line of part.split('\n')) {
+    const m = line.match(/^\s*(\d+)\.\s+(.+)$/);
+    if (m) { cur = { n: Number(m[1]), text: m[2].replace(/\*\*/g, ''), from: '' }; ideas.set(cur.n, cur); continue; }
+    const f = line.match(/^\s*[-*]\s*\**from\**:?\**\s*(.+)$/i);
+    if (cur && f && !cur.from) cur.from = f[1];
+  }
+  const tickets = new Map();
+  const dir = path.join(folder, 'tickets');
+  if (fs.existsSync(dir)) {
+    for (const file of fs.readdirSync(dir).filter((n) => n.endsWith('.md'))) {
+      const head = fs.readFileSync(path.join(dir, file), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
+      const get = (k) => head.match(new RegExp(`^${k}:[ \\t]*(.*)$`, 'm'))?.[1].trim() ?? '';
+      const id = Number(get('id'));
+      if (id) tickets.set(id, { id, file, title: get('title').replace(/^(['"])(.*)\1$/, '$2'), status: get('status'), covers: get('covers').match(/[A-Z]+\d+/g) ?? [] });
+    }
+  }
+  const answers = (s.answers ?? []).map((a, i) => ({ ...a, n: i + 1, ids: [...new Set((a.question.match(QID) ?? []).map((q) => q.toUpperCase()))], why: a.question.match(/^why:\s*(.+)$/im)?.[1] ?? '' }));
+  return { reqs, ideas, tickets, answers };
+}
+
+// The question itself, not the card's id line.
+const qText = (a) => (a.question.split('\n').find((l) => /^question:|\?/.test(l.trim())) ?? a.question.split('\n')[0]).replace(/^\s*question:\s*/, '');
+
+// Where a requirement came from: answers by question id, ideas by number, and any other source as written.
+function origins(g, from) {
+  const out = [];
+  for (const q of new Set((String(from).match(QID) ?? []).map((x) => x.toUpperCase()))) {
+    const a = g.answers.find((x) => x.ids.includes(q));
+    out.push(a ? { kind: 'answer', a } : { kind: 'text', text: `${q} (not answered yet)` });
+  }
+  for (const m of String(from).matchAll(/\bidea\s*#?(\d+)\b/gi)) {
+    const i = g.ideas.get(Number(m[1]));
+    out.push(i ? { kind: 'idea', i } : { kind: 'text', text: `idea ${m[1]} (not in 04-ideas.md)` });
+  }
+  if (!out.length && from) out.push({ kind: 'text', text: from });
+  return out;
+}
+
+function printReq(g, id, pad) {
+  const r = g.reqs.get(id);
+  if (!r) return console.log(`${pad}└ ${id}: not found in 05-brd.md`);
+  console.log(`${pad}└ ${r.id} ${r.text}${r.priority ? `  (${r.priority})` : ''}`);
+  for (const o of origins(g, r.from)) {
+    if (o.kind === 'answer') {
+      console.log(`${pad}  └ answer ${o.a.n} (${o.a.phase}${o.a.by ? `, ${o.a.by}` : ''}, ${String(o.a.at).slice(0, 10)}): ${qText(o.a)} => ${o.a.answer}`);
+      if (o.a.why) console.log(`${pad}    └ evidence: ${o.a.why}`);
+    } else if (o.kind === 'idea') {
+      console.log(`${pad}  └ idea ${o.i.n}: ${o.i.text}`);
+      if (o.i.from) console.log(`${pad}    └ from: ${o.i.from}`);
+    } else console.log(`${pad}  └ from: ${o.text}`);
+  }
+}
+
+function printTicket(g, id, pad) {
+  const t = g.tickets.get(id);
+  if (!t) return console.log(`${pad}└ ticket ${id}: no file in tickets/`);
+  console.log(`${pad}└ ticket ${t.id} ${t.title} [${t.status}] (tickets/${t.file})`);
+  if (!t.covers.length) console.log(`${pad}  └ covers no requirement: add "covers: [F1]" to its header`);
+  for (const r of t.covers) printReq(g, r, `${pad}  `);
+}
+
+function why(folder, s, cfg, target) {
+  const g = graph(folder, s);
+  if (!target) throw new Error('usage: why <file>[:<line>] | <ticket number> | F1 | R1 | Q-brd-3 | idea 2');
+  if (/^[A-Z]+\d+$/.test(target) && !/^T\d+$/.test(target)) return printReq(g, target, '');
+  if (/^(T|ticket-?)?\d+$/i.test(target) && !fs.existsSync(target)) return printTicket(g, Number(target.match(/\d+/)[0]), '');
+  if (/^idea-?\d+$/i.test(target)) return printReq({ ...g, reqs: new Map([['X', { id: target, text: '', priority: '', from: `idea ${target.match(/\d+/)[0]}` }]]) }, 'X', '');
+  if (/^Q-[a-z]+-\d+$/i.test(target)) {
+    const a = g.answers.find((x) => x.ids.includes(target.toUpperCase()));
+    if (!a) throw new Error(`no answer saved for ${target}`);
+    return console.log(`answer ${a.n} (${a.phase}): ${qText(a)} => ${a.answer}${a.why ? `\n└ evidence: ${a.why}` : ''}`);
+  }
+  const [file, line] = target.split(/:(?=\d+$)/);
+  const abs = path.resolve(file);
+  if (!fs.existsSync(abs)) throw new Error(`${file} does not exist`);
+  const cwd = path.dirname(abs);
+  let commits;
+  if (line) {
+    const sha = git(cwd, ['blame', '-L', `${line},${line}`, '--porcelain', '--', path.basename(abs)])?.split(' ')[0];
+    if (!sha || /^0+$/.test(sha)) return console.log(`${target}\n└ not committed yet: no ticket can be traced until it is`);
+    commits = [sha];
+  } else commits = (git(cwd, ['log', '--format=%H', '--', path.basename(abs)]) ?? '').split('\n').filter(Boolean);
+  if (!commits.length) return console.log(`${target}\n└ no commits touch it`);
+  console.log(target);
+  const seen = new Set();
+  for (const sha of commits) {
+    const [subject, date, who] = (git(cwd, ['show', '-s', '--format=%s%x09%as%x09%an', sha]) ?? '').split('\t');
+    const ids = ticketIdsIn(subject);
+    console.log(`└ commit ${sha.slice(0, 7)} "${subject}" (${date}, ${who})`);
+    if (!ids.length) console.log('  └ names no ticket. Arcvance commits start with "T<id> ", so this one came from elsewhere');
+    for (const id of ids) {
+      if (seen.has(id)) { console.log(`  └ ticket ${id} (shown above)`); continue; }
+      seen.add(id);
+      printTicket(g, id, '  ');
+    }
+  }
+}
+
+// What a change to one answer, idea or requirement reaches: requirements, tickets, and the code their commits touched.
+function impact(folder, s, cfg, root, target) {
+  const g = graph(folder, s);
+  if (!target) throw new Error('usage: impact <answer number> | Q-brd-3 | idea 2 | F1 | R1');
+  let start;
+  let reqIds;
+  if (/^\d+$/.test(target)) {
+    const a = g.answers[Number(target) - 1];
+    if (!a) throw new Error(`no answer ${target}; there are ${g.answers.length}`);
+    start = `answer ${a.n} (${a.phase}): ${qText(a)} => ${a.answer}`;
+    reqIds = [...g.reqs.values()].filter((r) => origins(g, r.from).some((o) => o.kind === 'answer' && o.a.n === a.n)).map((r) => r.id);
+    if (!a.ids.length) console.log('note: this answer\'s card had no Q- id, so only requirements that name it can be found');
+  } else if (/^Q-[a-z]+-\d+$/i.test(target)) {
+    const a = g.answers.find((x) => x.ids.includes(target.toUpperCase()));
+    return impact(folder, s, cfg, root, a ? String(a.n) : (() => { throw new Error(`no answer saved for ${target}`); })());
+  } else if (/^idea-?\s*\d+$/i.test(target)) {
+    const n = Number(target.match(/\d+/)[0]);
+    start = `idea ${n}: ${g.ideas.get(n)?.text ?? 'not in 04-ideas.md'}`;
+    reqIds = [...g.reqs.values()].filter((r) => origins(g, r.from).some((o) => o.kind === 'idea' && o.i.n === n)).map((r) => r.id);
+  } else if (g.reqs.has(target)) {
+    start = `${target} ${g.reqs.get(target).text}`;
+    reqIds = [target];
+  } else throw new Error(`nothing called ${target}`);
+  const tix = [...g.tickets.values()].filter((t) => t.covers.some((c) => reqIds.includes(c)));
+  const code = cfg.codeFolder && fs.existsSync(cfg.codeFolder) ? cfg.codeFolder : root;
+  const files = new Map();
+  const log = git(code, ['log', '--all', '--format=%H%x09%s']) ?? '';
+  for (const [sha, subject] of log.split('\n').filter(Boolean).map((l) => l.split('\t'))) {
+    const hit = ticketIdsIn(subject).filter((id) => tix.some((t) => t.id === id));
+    if (!hit.length) continue;
+    for (const f of (git(code, ['show', '--name-only', '--format=', sha]) ?? '').split('\n').filter(Boolean)) files.set(f, [...new Set([...(files.get(f) ?? []), ...hit])]);
+  }
+  const answerPhase = /^answer/.test(start) ? g.answers[Number(target) - 1]?.phase : null;
+  const written = answerPhase ? PHASES.slice(PHASES.indexOf(answerPhase)).filter((p) => ['done', 'review'].includes(s.phases[p]?.status)) : [];
+  console.log(start);
+  console.log(`requirements: ${reqIds.join(', ') || 'none name it'}`);
+  console.log(`tickets: ${tix.map((t) => `${t.id} ${t.title} [${t.status}]`).join('; ') || 'none'}`);
+  console.log(`code: ${files.size ? [...files].map(([f, ids]) => `${f} (T${ids.join(', T')})`).join(', ') : 'no commits yet'}`);
+  if (written.length) console.log(`phases written after it: ${written.join(', ')}`);
+  if (/^answer/.test(start)) console.log(`to change it: revise ${target} "<new answer>", then reopen ${answerPhase}; recheck only what is listed above`);
+}
+
 // ---------- doctor: is this machine and folder ready? ----------
 
 const CODE_MARKERS = ['package.json', 'pyproject.toml', 'requirements.txt', 'go.mod', 'Cargo.toml', 'pom.xml', 'build.gradle', 'build.gradle.kts', 'Gemfile', 'composer.json', 'pubspec.yaml', 'mix.exs', 'Package.swift', 'CMakeLists.txt'];
@@ -565,7 +732,7 @@ function doctor(dir, st) {
 // ---------- commands ----------
 
 let afterSuccess = null;
-const COMMANDS = 'status, next, doctor, config, new, use, owner, track, start, done, approve, skip, reopen, note, ask, answer, review, revise, log, tokens, tickets, tickets check, ticket, qa';
+const COMMANDS = 'status, next, why, impact, doctor, config, new, use, owner, track, start, done, approve, skip, reopen, note, ask, answer, review, revise, log, tokens, tickets, tickets check, ticket, qa';
 
 function run(argv) {
   const [cmd, ...args] = argv;
@@ -646,6 +813,8 @@ function run(argv) {
     return console.log(`${r.count} tickets with ${r.cases} QA cases: all complete`);
   }
   if (cmd === 'tokens') return printTokens(st, slug);
+  if (cmd === 'why') return why(path.join(st.base, slug), s, cfg, args.join(' ').trim());
+  if (cmd === 'impact') return impact(path.join(st.base, slug), s, cfg, root, args.join(' ').trim());
   if (cmd === 'tickets' && !args.length) return tickets(path.join(st.base, slug, 'tickets'), args, models(cfg));
   if (!COMMANDS.split(', ').includes(cmd)) throw new Error(`commands: ${COMMANDS}`);
 

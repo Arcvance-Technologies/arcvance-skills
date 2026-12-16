@@ -526,3 +526,42 @@ test('the website explains every skill, and nothing that is not a skill', () => 
   const version = JSON.parse(fs.readFileSync(path.join(repo, '.claude-plugin/plugin.json'), 'utf8')).version;
   assert.match(data, new RegExp(`VERSION = '${version.replace(/\./g, '\\.')}'`), 'the site shows the plugin version');
 });
+
+test('why-chain: a line of code traces back to the evidence, and impact traces an answer forward to the code', () => {
+  const d = idea();
+  const f = (name, text) => { fs.mkdirSync(path.dirname(path.join(d, '.arcvance/movies', name)), { recursive: true }); fs.writeFileSync(path.join(d, '.arcvance/movies', name), text); };
+  ok(d, 'start', 'discover');
+  ok(d, 'ask', 'discover', 'id: Q-brd-1\nquestion: Who pays for lessons?\nwhy: Parents pay in most UK tutoring [fact: Sutton Trust 2023]\noptions: parents | students');
+  ok(d, 'answer', 'Parents');
+  f('04-ideas.md', '# Ideas\n## New ideas\n1. **Progress mapped to the exam spec**\n   - **From**: 41 of 120 MyTutor reviews ask for it\n2. Group lessons\n');
+  f('05-brd.md', ['## 6. Requirements', '| ID | Requirement | Priority | Done when | From |', '|---|---|---|---|---|',
+    '| F1 | Parent pays by card before a lesson is confirmed | must | paid lesson shows confirmed | Q-brd-1 |',
+    '| F2 | Parent sees progress against the spec | should | chart per topic | idea 1 |',
+    '## 7. Business rules', '- R1: a refund is automatic if the tutor cancels (Q-brd-1)'].join('\n'));
+  f('tickets/01-pay.md', '---\nid: 1\ntitle: "[Payments] Parent pays for a lesson"\nstatus: done\ncovers: [F1, R1]\n---\n');
+  f('tickets/02-progress.md', '---\nid: 2\ntitle: "[Progress] Parent sees progress"\nstatus: todo\ncovers: [F2]\n---\n');
+
+  const g = (...a) => { const r = spawnSync('git', a, { cwd: d, env: as('asha@example.com'), encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
+  g('init', '-q'); fs.mkdirSync(path.join(d, 'src'));
+  fs.writeFileSync(path.join(d, 'src/pay.js'), 'export const pay = () => 1;\n');
+  g('add', 'src'); g('commit', '-q', '-m', 'T1 [Payments] Parent pays for a lesson');
+  fs.writeFileSync(path.join(d, 'src/readme.txt'), 'x'); g('add', 'src'); g('commit', '-q', '-m', 'tidy up');
+
+  const w = ok(d, 'why', 'src/pay.js:1');
+  assert.match(w, /commit \w{7} "T1 \[Payments\] Parent pays for a lesson"/);
+  assert.match(w, /ticket 1 \[Payments\] Parent pays for a lesson \[done\]/);
+  assert.match(w, /F1 Parent pays by card before a lesson is confirmed {2}\(must\)/);
+  assert.match(w, /answer 1 \(discover, asha@example\.com, \d{4}-\d\d-\d\d\): Who pays for lessons\? => Parents/);
+  assert.match(w, /evidence: Parents pay in most UK tutoring \[fact: Sutton Trust 2023\]/);
+  assert.match(w, /R1 a refund is automatic/);
+  assert.match(ok(d, 'why', 'src/readme.txt:1'), /names no ticket/);
+  assert.match(ok(d, 'why', 'F2'), /idea 1: Progress mapped to the exam spec[\s\S]*from: 41 of 120 MyTutor reviews/);
+  assert.match(ok(d, 'why', 'T2'), /ticket 2 \[Progress\][\s\S]*F2/);
+
+  const i = ok(d, 'impact', '1');
+  assert.match(i, /^answer 1 \(discover\): Who pays for lessons\? => Parents/); assert.match(i, /requirements: F1, R1/); assert.match(i, /tickets: 1 \[Payments\]/); assert.match(i, /code: src\/pay\.js \(T1\)/);
+  assert.match(i, /revise 1 "<new answer>", then reopen discover/);
+  assert.match(ok(d, 'impact', 'Q-brd-1'), /requirements: F1, R1/);
+  assert.match(ok(d, 'impact', 'idea 1'), /requirements: F2\ntickets: 2 \[Progress\][\s\S]*code: no commits yet/);
+  fails(d, /no answer 9/, 'impact', '9');
+});

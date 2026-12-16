@@ -100,3 +100,10 @@ footer{border-top:1px solid var(--line);padding:2.5rem 0;color:var(--muted);font
 .card .tags{margin-top:.4rem}
 .grouphead{margin:2.5rem 0 0}.grouphead p{color:var(--muted);margin:.3rem 0 0}
 @media(prefers-reduced-motion:reduce){.timeline::after{transition:none}.timeline .dot,.timeline .box{transition:none}}
+/* why-chain trees: each level draws in after the one above */
+.tree{font:13.5px/1.7 var(--mono);white-space:pre;overflow-x:auto;margin:0;color:var(--ink)}
+.tree .hl{color:var(--accent)}
+.tree .l{display:inline-block;opacity:0;transform:translateX(-8px);transition:opacity .5s,transform .5s}
+.tree.in .l{opacity:1;transform:none}
+.tree.in .l1{transition-delay:.25s}.tree.in .l2{transition-delay:.55s}.tree.in .l3{transition-delay:.85s}.tree.in .l4{transition-delay:1.15s}.tree.in .l5{transition-delay:1.45s}
+@media(prefers-reduced-motion:reduce){.tree .l{opacity:1;transform:none;transition:none}}

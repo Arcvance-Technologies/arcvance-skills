@@ -130,6 +130,32 @@ Arcvance picks the model for each job, so you pay for deep thinking only where a
 
 A ticket that fails review twice on Sonnet is rebuilt on Opus. `ARC ticket <id> doing` and `ARC next` say which model and why. To force one, put `model: opus` in a ticket's header. No Opus on your plan? `/arcvance config modelThink sonnet`. The three settings, `modelResearch`, `modelThink` and `modelBuild`, are personal: each teammate sets their own.
 
+### Ask why: from any line of code back to the evidence
+
+Every phase writes a link: a commit starts with its ticket (`T5`), a ticket lists the requirements it covers, a requirement names the question or idea it came from, and every saved question keeps the evidence it was asked with. So you can ask:
+
+```
+/arcvance why src/pay.js:42
+src/pay.js:42
+└ commit d4b7d78 "T5 [Payments] Parent pays for a lesson" (2026-12-16, asha)
+  └ ticket 5 [Payments] Parent pays for a lesson [done]
+    └ F4 Parent pays by card before a lesson is confirmed  (must)
+      └ answer 7 (brd, asha@…, 2026-12-16): Who pays for lessons? => Parents
+        └ evidence: Parents pay in most UK tutoring [fact: Sutton Trust 2023]
+```
+
+And forwards, before you change your mind:
+
+```
+/arcvance what if I change answer 7?
+answer 7 (brd): Who pays for lessons? => Parents
+requirements: F4, R2
+tickets: 5 [Payments] Parent pays for a lesson [done]; 7 [Refunds] ...
+code: src/pay.js (T5), src/refund.js (T7)
+```
+
+`why` takes a file, a file and line, a ticket, a requirement (`F3`, `R1`), a question id or an idea. `impact` takes an answer number, a question id, an idea or a requirement. Neither changes anything.
+
 ### New product or a feature in your codebase
 
 The first question is what you are building. `ARC doctor` looks at the folder: an empty folder suggests a **new product** (the whole flow). Existing code (`package.json`, `go.mod`, `pyproject.toml`, `Cargo.toml`, `pom.xml`, `Gemfile`, `composer.json`, `*.csproj` and more) suggests a **feature**: the market and ideas phases are skipped, because the product is already decided. Switch any time with `track product` or `track feature`.

@@ -53,7 +53,7 @@ Version · Date · Status: draft
 ## 14. Questions asked   every question, the options, the recommendation, the answer (copy from the state tool's record)
 ```
 
-- **From** points to where a requirement came from: a discover finding, a market fact, a question id, or the user. A requirement with no origin is cut or asked about.
+- **From** points to where a requirement came from: the question id (`Q-brd-3`), the chosen idea (`idea 2`), or a discover or market finding. A requirement with no origin is cut or asked about. `ARC why` and `ARC impact` follow these ids from code back to evidence, so write them exactly. A rule that came from an answer names its id too: `R2: ... (Q-brd-5)`.
 - **Done when** is something a person can check by using the product.
 - Priorities are must, should, could. If more than about 60% is must, push back and cut.
 - No technology names, except where the user has a real limit, such as an existing system.
