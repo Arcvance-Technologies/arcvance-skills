@@ -18,6 +18,15 @@ A phase that "asks" does not read out a fixed list. It interviews the user until
 
 Four questions fit one AskUserQuestion call, so a bigger frontier becomes two calls in the same round. More than three rounds usually means the tree was not built carefully enough.
 
+## Every question is multiple choice, with a way out
+
+- **Always use the AskUserQuestion tool.** Never ask a decision as plain prose in chat, and never as a free-text-only question.
+- Each question has **2 to 4 real options**, the recommended one first and marked "(Recommended)". The tool adds a last choice, **Other**, where the user types anything. Tell them so in the question text: "Pick one, or choose Other to type your own answer."
+- The options are your best guesses, not a cage. If none fits, the user types their own answer; it counts as the decision exactly as written, so record it word for word.
+- **Typed answers are read, not forced into an option.** If the typed text is an answer, take it and reshape the tree (it may unlock or remove questions). If it is a question, a doubt or "let's talk about this", have the conversation: answer it using what you looked up, then ask the same card again, now with better options. If it is a new idea, restate it in one line, check you understood, and ask it again as a card.
+- Use `multiSelect` only when several options can all be true (for example, which countries). Otherwise one answer.
+- A question with fewer than two sensible options is a fact: look it up instead of asking.
+
 ## A question card
 
 Each question you return to the conductor is one card:
@@ -27,12 +36,13 @@ id:        Q-<phase>-<n>
 question:  one decision, one idea, never compound, in plain words
 why:       one line: what changes in the product if the answer changes
 options:   2 to 4 concrete choices, the recommended one first, each with its consequence
+other:     always allowed (the tool's "Other"): the user types their own answer, or starts a chat about it
 recommend: which option, and the reason in one line
 default:   what you will assume if the user says "you decide"
 needs:     ids of the questions that must be answered first, or none
 ```
 
-- Word each question so "yes" accepts the recommendation.
+- Word each question so "yes" accepts the recommendation, and end the question text with "Or choose Other to type your own."
 - Options are real alternatives with consequences ("Web only: cheapest, no app-store review"), never vague labels.
 - Include an example from the user's own domain, not a cinema or any other stock example.
 - Facts you already found go in the `why` line ("Sutton Trust: 29% of 11 to 17s have had a tutor"), so the user decides with the evidence in front of them.

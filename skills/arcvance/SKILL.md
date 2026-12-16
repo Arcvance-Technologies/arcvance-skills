@@ -47,7 +47,7 @@ Each phase has its own specialist agent, `arcvance:<phase>`. The reading and wri
 
 ## Loop
 
-1. **Propose** the next phase in one or two plain lines: what it does and what they get. Offer: go, skip it, or stop here. A request that already says to go ahead counts as go for the next phase only.
+1. **Propose** the next phase in one or two plain lines: what it does and what they get. Ask it as a multiple-choice question: **Go** (recommended), **Skip it**, **Stop here**; the user can choose Other to say something else. A request that already says to go ahead counts as go for the next phase only.
 2. `ARC start <phase>`.
 3. **Run its agent.** The prompt holds only: the job (`questions`, `write` or `change`), the idea's folder, the request, the document language, the full `ARC` command, and the user's answers and choices.
    - "Asks first": job `questions`, then step 4, then job `write` to the same agent with SendMessage. If that agent is gone, start a new one with the answers from `ARC status`.
@@ -56,13 +56,15 @@ Each phase has its own specialist agent, `arcvance:<phase>`. The reading and wri
    - `implement`: read `arc-implement/SKILL.md` and follow it here. It runs two agents per ticket.
    - An agent that comes back with questions gets its answers the same way. One that died: read the note and its draft, and start it again to continue.
 4. **Questions are a grilling, in rounds.** The agent returns the frontier as question cards (see `references/grilling.md`). Ask them with AskUserQuestion, at most four per call, each with its options, the recommended one first and marked, and its reason as the description. Before asking, run `ARC ask <phase> "<the card, whole, with options and recommendation>"`; after the reply, `ARC answer "<reply>"`. A group asked together is saved as one. This is what lets them leave halfway.
+   - **Every question is multiple choice, in AskUserQuestion**, with 2 to 4 real options and the tool's built-in **Other**, where the user types anything. Say so in the question: "Pick one, or choose Other to type your own." Never ask a decision as plain chat text. See `references/grilling.md` for how typed answers are read.
+   - A typed answer that is a question or a doubt is a chat: answer it, then ask the card again. A typed answer that is a decision is taken word for word and saved.
    - "You decide", or silence on one card, takes that card's `default`; tell the user in one line, and record it as an assumption.
    - Send the answers back to the same agent with `SendMessage`; it recomputes the frontier and returns the next round. Repeat until it returns `frontier empty`. Then job `write`.
    - Facts the agent found go in each card's description, so the user decides with the evidence in front of them. Never put a question to the user that the agent could have looked up.
    - Do not ask a stock list. If a card names a cinema or any example from another domain, drop it.
 5. **Save as you go**: people stop without warning. Answers are saved by `ARC answer`, and agents write their file section by section with notes. After anything else worth keeping, run `ARC note <phase> "<done; left; draft file>"`.
 6. **Finish**: `ARC done <phase> "<file>" "<summary>"`. The file is the `.md`, relative to the idea's folder.
-7. **Report** the result in a few lines, most important finding first, with the file's path. For discover and market, give the `.html` path as the one to read, and offer to open it (`open`, `xdg-open` or `start`). Phases that say "waits for the user to approve" need their clear yes, then `ARC approve <phase>`. Silence or a new question is not a yes.
+7. **Report** the result in a few lines, most important finding first, with the file's path. For discover and market, give the `.html` path as the one to read, and offer to open it (`open`, `xdg-open` or `start`). Phases that say "waits for the user to approve" are asked as a multiple-choice question: **Approve** (recommended), **Change something**, **Stop here**, plus Other for anything else. Only Approve counts as the yes; then `ARC approve <phase>`. Silence or a new question is not a yes.
 8. Go back to 1.
 
 `verdict` says don't build: say so plainly, show what would change the answer, and let them decide. If they go on anyway, approve it and record their reason in the BRD's risks.
