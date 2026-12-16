@@ -20,6 +20,8 @@ Ask everything after this in the language they chose.
 
 ## 2. The rest, in one go
 
+Ask these in one AskUserQuestion call (up to four questions), each multiple choice with the recommended option first. The tool's **Other** lets them type anything that does not fit.
+
 1. **Writing style of the language** (Hindi and Gujarati only): own script, or English letters ("mujhe app banana hai"). Recommend the one they have been typing in.
 2. **Where tickets go**: files in this project (recommended to start, nothing to connect), Jira, GitHub Issues, Linear. "Other" covers GitLab, Trello, Azure DevOps, ClickUp and the rest.
 3. **Language of the documents** (BRD, tickets): English (recommended, since developers and clients usually share them), or the language of the conversation.

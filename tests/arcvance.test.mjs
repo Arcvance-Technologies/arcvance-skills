@@ -310,3 +310,15 @@ test('the questioning guides exist and every asking phase points to them', () =>
   for (const p of ['brd', 'stack', 'design', 'verdict']) assert.match(fs.readFileSync(path.join(repo, `skills/arc-${p}/SKILL.md`), 'utf8'), /grilling\.md/, `${p} must point to grilling.md`);
   assert.match(fs.readFileSync(path.join(repo, 'skills/arc-brd/SKILL.md'), 'utf8'), /probes\.md/);
 });
+
+test('every question is multiple choice with a typed way out, and building goes step by step', () => {
+  const read = (f) => fs.readFileSync(path.join(repo, f), 'utf8');
+  assert.match(read('skills/arcvance/references/grilling.md'), /Every question is multiple choice/);
+  assert.match(read('skills/arcvance/references/grilling.md'), /Other/);
+  assert.match(read('skills/arcvance/SKILL.md'), /Every question is multiple choice, in AskUserQuestion/);
+  assert.match(read('skills/arcvance/SKILL.md'), /\*\*Approve\*\* \(recommended\)/);
+  assert.match(read('skills/arc-setup/SKILL.md'), /\*\*Other\*\*/);
+  assert.match(read('skills/arc-tickets/SKILL.md'), /Build ticket by ticket, asking before each/);
+  assert.match(read('skills/arc-implement/SKILL.md'), /Step by step is the default/);
+  assert.match(read('skills/arc-implement/SKILL.md'), /Never mark such a case passed/);
+});
