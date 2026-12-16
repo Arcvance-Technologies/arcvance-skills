@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Setup
 
-Runs once per project, in under a minute. `ARC` is the conductor's state tool.
+Runs once per project, in under a minute. `ARC` is the conductor's state tool. Run `ARC doctor` first and fix anything `MISSING` that blocks (Node.js, git identity) before asking anything.
 
 ## 1. Language, alone and first
 

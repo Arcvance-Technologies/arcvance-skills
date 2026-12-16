@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { PHASES } from '../skills/arcvance/scripts/arc.mjs';
+import { PHASES, ticketModel, existingCode } from '../skills/arcvance/scripts/arc.mjs';
 import { REQUIRED, check, render } from '../skills/arcvance/scripts/report.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
@@ -169,7 +169,7 @@ test('tickets: order, one at a time, and no finish without review', () => {
   const dir = path.join(d, '.arcvance/movies/tickets'); fs.mkdirSync(dir);
   const put = (id, needs, status = 'todo') => fs.writeFileSync(path.join(dir, `0${id}-t.md`), `---\nid: 0${id}\ntitle: T${id}\nstatus: ${status}\nneeds: [${needs}]\nexternal:\n---\nstatus: body text\n`);
   put(1, ''); put(2, '01'); put(3, '');
-  assert.match(ok(d, 'tickets'), /2 \| todo \(waits for 1\)[\s\S]*next ticket: 1\n/);
+  assert.match(ok(d, 'tickets'), /2 \| todo \(waits for 1\)[\s\S]*next ticket: 1 \[developer model sonnet: routine; reviewer model opus\]\n/);
   fails(d, /waits for: 1/, 'ticket', '2', 'doing');
   fails(d, /not been reviewed/, 'ticket', '1', 'done');
   ok(d, 'ticket', '1', 'doing');
@@ -420,7 +420,7 @@ test('every 15 answers the owner reviews them before the next question', () => {
 
 test('next works out the step from what is saved, and skips reverse when nothing exists', () => {
   const d = idea();
-  assert.match(ok(d, 'next'), /NEXT run discover\n/);
+  assert.match(ok(d, 'next'), /NEXT run discover \[model sonnet\]\n/);
   ok(d, 'start', 'discover');
   assert.match(ok(d, 'next'), /NEXT continue discover/);
   const f = path.join(d, '.arcvance/movies/01-discover.md');
@@ -435,7 +435,7 @@ test('next works out the step from what is saved, and skips reverse when nothing
   fs.writeFileSync(f, 'Exists: yes\nTop rated: Tutorful (https://tutorful.co.uk), 4.9 from 9k reviews');
   assert.match(ok(d, 'next'), /NEXT run reverse: target Tutorful \(https:\/\/tutorful\.co\.uk\)/);
   ok(d, 'skip', 'reverse', 'r'); finish(d, 'market');
-  assert.match(ok(d, 'next'), /NEXT run ideas: asks first/);
+  assert.match(ok(d, 'next'), /NEXT run ideas: asks first \[model opus\]/);
   ok(d, 'start', 'ideas');
   fs.writeFileSync(path.join(d, '.arcvance/movies/04-ideas.md'), 'Build it');
   fails(d, /## New ideas/, 'done', 'ideas', '04-ideas.md', 's');
@@ -472,3 +472,48 @@ test('a state from the older version keeps its verdict and open question', () =>
   ok(d, 'answer', 'a business');
   assert.match(ok(d, 'status'), /owner: asha <asha@example\.com> \(you\)/);
 });
+
+test('thinking work goes to the strong model, routine building to the cheaper one, and the person can change both', () => {
+  const t = (head, what = 'Shows the list.') => `---\nid: 4\ntitle: ${head.title}\narea: ${head.area}\nsize: ${head.size ?? 'S'}\nneeds: ${head.needs ?? ''}\nconnects: ${head.connects ?? ''}\n${head.model ? `model: ${head.model}\n` : ''}---\n## What\n${what}\n## How\nUse the auth middleware and the session helper.\n`;
+  assert.deepEqual(ticketModel(t({ title: '[Lessons] Parent sees upcoming lessons', area: 'Lessons' })), { model: 'sonnet', why: 'routine' });
+  assert.match(ticketModel(t({ title: '[Payments] Parent pays for a lesson', area: 'Payments' })).why, /money/);
+  assert.match(ticketModel(t({ title: '[Lessons] Parent books a slot', area: 'Lessons' }, 'Two parents must never double-book one slot.')).why, /concurrency/);
+  assert.match(ticketModel(t({ title: '[Lessons] Big one', area: 'Lessons', size: 'L' })).why, /size L/);
+  assert.match(ticketModel(t({ title: '[Lessons] Hub', area: 'Lessons', needs: '1, 2', connects: '3' })).why, /touches 3/);
+  assert.equal(ticketModel(t({ title: '[Payments] Pay', area: 'Payments', model: 'sonnet' })).model, 'sonnet');
+  assert.equal(ticketModel(t({ title: '[Payments] Pay', area: 'Payments' }), { research: 'haiku', think: 'sonnet', build: 'haiku' }).model, 'sonnet');
+
+  const d = idea();
+  ok(d, 'config', 'modelThink', 'sonnet', 'modelResearch', 'haiku');
+  assert.match(ok(d, 'next'), /NEXT run discover \[model haiku\]/);
+  assert.match(ok(d, 'status'), /models: research haiku, thinking sonnet, building sonnet/);
+  assert.match(fs.readFileSync(path.join(d, '.arcvance/me.json'), 'utf8'), /modelThink/, 'model choices follow the person, not the project');
+  for (const f of ['brd', 'stack', 'system', 'design', 'ideas', 'tickets', 'review']) assert.match(fs.readFileSync(path.join(repo, `agents/${f}.md`), 'utf8'), /^model: opus$/m, f);
+  for (const f of ['discover', 'reverse', 'market', 'implement']) assert.match(fs.readFileSync(path.join(repo, `agents/${f}.md`), 'utf8'), /^model: sonnet$/m, f);
+});
+
+test('a feature in an existing codebase skips the market and ideas; doctor suggests the track', () => {
+  const d = project();
+  ok(d, 'config', 'language', 'English');
+  fails(d, /--track must be/, 'new', 'x', 'y', '--track', 'nope');
+  assert.match(ok(d, 'new', 'search', 'add search to my app', '--track', 'feature'), /track: feature/);
+  finish2(d, 'search', 'discover', 'Exists: no');
+  assert.match(ok(d, 'next'), /NEXT skip reverse/); ok(d, 'skip', 'reverse', 'nothing');
+  assert.match(ok(d, 'next'), /NEXT skip market "a feature of an existing product/); ok(d, 'skip', 'market', 'feature');
+  assert.match(ok(d, 'next'), /NEXT skip ideas/);
+  assert.match(ok(d, 'track', 'product'), /track: product/);
+  assert.match(ok(d, 'next'), /NEXT run ideas: asks first/, 'switching back runs what was not skipped yet');
+  failsAs('bob@example.com', d, /only asha/, 'track', 'feature');
+  assert.deepEqual(existingCode(d), []);
+  fs.writeFileSync(path.join(d, 'go.mod'), 'module x');
+  assert.deepEqual(existingCode(d), ['go.mod']);
+  const doc = ok(d, 'doctor');
+  assert.match(doc, /^ok +Node\.js/m); assert.match(doc, /signed in as asha/); assert.match(doc, /track feature is suggested/);
+  assert.match(okAs(null, project(), 'doctor'), /MISSING signed in as nobody[\s\S]*MISSING project set up/);
+});
+
+function finish2(d, slug, p, body) {
+  fs.writeFileSync(path.join(d, `.arcvance/${slug}`, `${p}.md`), body);
+  fs.writeFileSync(path.join(d, `.arcvance/${slug}`, `${p}.html`), 'x');
+  ok(d, 'start', p); ok(d, 'done', p, `${p}.md`, 's');
+}

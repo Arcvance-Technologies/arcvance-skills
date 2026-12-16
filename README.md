@@ -42,7 +42,8 @@ claude plugin update arcvance@arcvance
 
 1. Open Claude Code in your project folder. An empty folder is fine.
 2. Run `/arcvance` with your idea, for example `/arcvance movie reservation`.
-3. Answer the short setup: language first, then where tickets go, the document language, and how to explain things.
+3. Answer the short setup: language first, then where tickets go, the document language, and how to explain things. It checks Node.js and your git identity first (`doctor`).
+   Then say whether it is a new product or a feature in this codebase.
 4. It runs the next step by itself. Answer its multiple-choice questions (or choose Other and type your own); every 15 answers it shows them back for a check.
 5. Read each result, then approve it or ask for a change.
 6. Repeat until the code is built. Run `/arcvance` any time to continue.
@@ -110,6 +111,24 @@ Arcvance interviews you instead of reading out a fixed list. For the requirement
 ### Runs on its own
 
 The conductor asks the state tool `next` what to do, works it out from what is saved, and does it: runs the next phase, asks the open questions, holds the review, or asks for approval. It does not ask "shall I go on?" between phases. Turn this off with `/arcvance config auto off`. The trail of what happened (`activity.jsonl`) stays on your machine, out of git.
+
+### Which model does what
+
+Arcvance picks the model for each job, so you pay for deep thinking only where a mistake is expensive.
+
+| Work | Model | Why |
+|---|---|---|
+| Discover, reverse engineering, market research | Sonnet | Reading and summarising many pages: fast and cheap is enough |
+| Ideas and verdict, requirements interview, tech stack, system design, design, tickets | Opus | A wrong decision here costs every later step |
+| Building a routine ticket | Sonnet | Clear spec, small blast radius |
+| Building a complex ticket | Opus | Chosen automatically for security, money, data changes, concurrency, personal data, size L, or a ticket tied to three or more others |
+| Code review of every ticket | Opus | An independent, sharper second opinion |
+
+A ticket that fails review twice on Sonnet is rebuilt on Opus. `ARC ticket <id> doing` and `ARC next` say which model and why. To force one, put `model: opus` in a ticket's header. No Opus on your plan? `/arcvance config modelThink sonnet`. The three settings, `modelResearch`, `modelThink` and `modelBuild`, are personal: each teammate sets their own.
+
+### New product or a feature in your codebase
+
+The first question is what you are building. `ARC doctor` looks at the folder: an empty folder suggests a **new product** (the whole flow). Existing code (`package.json`, `go.mod`, `pyproject.toml`, `Cargo.toml`, `pom.xml`, `Gemfile`, `composer.json`, `*.csproj` and more) suggests a **feature**: the market and ideas phases are skipped, because the product is already decided. Switch any time with `track product` or `track feature`.
 
 ### Inside the tickets phase
 

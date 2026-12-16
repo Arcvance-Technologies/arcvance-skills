@@ -1,6 +1,7 @@
 ---
 name: system
 description: For /arcvance only
+model: opus
 disallowedTools: Agent
 ---
 

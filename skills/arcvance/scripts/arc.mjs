@@ -15,7 +15,55 @@ export const REVIEW_EVERY = 15;
 const SETTLED = new Set(['done', 'skipped']);
 // How one person likes to be spoken to. Kept out of git, so a teammate who resumes is asked their own.
 const WITH_REPORT = new Set(['discover', 'market']);
-const PERSONAL = new Set(['language', 'script', 'style']);
+// Which models a person can use depends on their own plan, so model choices are personal too.
+const PERSONAL = new Set(['language', 'script', 'style', 'modelResearch', 'modelThink', 'modelBuild']);
+
+// ---------- which model does what ----------
+// Reading and summarising the web is cheap work; deciding what to build, how, and whether code is right is not.
+const TIER = {
+  discover: 'research', reverse: 'research', market: 'research',
+  ideas: 'think', brd: 'think', stack: 'think', system: 'think', design: 'think', tickets: 'think',
+  implement: 'build', review: 'think',
+};
+const DEFAULT_MODEL = { research: 'sonnet', think: 'opus', build: 'sonnet' };
+export const models = (cfg) => ({
+  research: cfg.modelResearch || DEFAULT_MODEL.research,
+  think: cfg.modelThink || DEFAULT_MODEL.think,
+  build: cfg.modelBuild || DEFAULT_MODEL.build,
+});
+
+// A ticket is built on the strong model when getting it wrong is costly or it is hard to get right.
+const RISKY = [
+  ['security', /\b(auth\w*|log ?in|sign ?in|password|permission|roles?|access control|encrypt\w*|secur\w*)\b/i],
+  ['money', /\b(pay\w*|billing|invoice|refund|stripe|checkout|price|pricing|wallet|payout|commission)\b/i],
+  ['data change', /\b(migrat\w*|schema change|backfill|delete account|data import|data export)\b/i],
+  ['concurrency', /\b(concurren\w*|race|lock\w*|queue|real-?time|websocket|sync\w*|double[- ]book\w*|idempoten\w*)\b/i],
+  ['personal data', /\b(privacy|gdpr|consent|safeguard\w*|dbs check\w*|personal data)\b/i],
+];
+export function ticketModel(text, m = models({})) {
+  const head = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
+  const get = (key) => head.match(new RegExp(`^${key}:[ \\t]*(.*)$`, 'm'))?.[1].trim() ?? '';
+  const forced = get('model');
+  if (forced) return { model: forced, why: 'set in the ticket' };
+  const why = [];
+  if (get('size') === 'L') why.push('size L');
+  // Title, area and what it does: the How section names tools for every ticket, so it would flag them all.
+  const words = `${get('title')} ${get('area')} ${text.match(/^## What\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? ''}`;
+  for (const [name, re] of RISKY) if (re.test(words)) why.push(name);
+  const links = (get('needs').match(/\d+/g) ?? []).length + (get('connects').match(/\d+/g) ?? []).length;
+  if (links >= 3) why.push(`touches ${links} other tickets`);
+  if (/^- \S+ .* fail: /m.test(text)) why.push('it failed a QA case before');
+  return why.length ? { model: m.think, why: why.join(', ') } : { model: m.build, why: 'routine' };
+}
+
+// ---------- tracks: not every request is a new product ----------
+export const TRACKS = {
+  product: {},
+  feature: {
+    market: 'a feature of an existing product: its market is the product\'s',
+    ideas: 'a feature of an existing product: the product is already decided',
+  },
+};
 
 const readJson = (f, fallback) => {
   if (!fs.existsSync(f)) return fallback;
@@ -395,14 +443,15 @@ function recordQa(dir, rawArgs) {
   console.log(left.length ? `saved; not passed yet: ${left.map((c) => `${c.id} (${c.run})`).join(', ')}` : `saved; all QA cases of ticket ${t.id} passed`);
 }
 
-function tickets(dir, args) {
+function tickets(dir, args, m = models({})) {
   const list = readTickets(dir);
   if (!list.length) throw new Error('no tickets yet');
   if (!args.length) {
     for (const t of list) console.log(`${t.id} | ${t.status}${t.status === 'todo' ? (t.waits.length ? ` (waits for ${t.waits.join(', ')})` : ' (ready)') : ''} | ${t.title} | ${t.file}${t.external ? ` | ${t.external}` : ''}`);
     const open = list.find((t) => ['doing', 'review'].includes(t.status));
     const next = open ?? list.find((t) => t.status === 'todo' && !t.waits.length);
-    console.log(`finished: ${list.filter((t) => t.status === 'done').length}/${list.length}\nnext ticket: ${next ? `${next.id}${open ? ' (already begun, continue it)' : ''}` : 'none'}`);
+    const pick = next && ticketModel(fs.readFileSync(path.join(dir, next.file), 'utf8'), m);
+    console.log(`finished: ${list.filter((t) => t.status === 'done').length}/${list.length}\nnext ticket: ${next ? `${next.id}${open ? ' (already begun, continue it)' : ''} [developer model ${pick.model}: ${pick.why}; reviewer model ${m.think}]` : 'none'}`);
     return;
   }
   const t = list.find((x) => x.id === Number(args[0]));
@@ -423,7 +472,8 @@ function tickets(dir, args) {
   }
   fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^status:.*$/m, `status: ${to}`));
   writeIndex(path.dirname(dir));
-  console.log(`ticket ${t.id}: ${to}`);
+  const pick = ticketModel(fs.readFileSync(file, 'utf8'), m);
+  console.log(`ticket ${t.id}: ${to}${to === 'doing' ? ` [developer model ${pick.model}: ${pick.why}; reviewer model ${m.think}]` : ''}`);
 }
 
 // ---------- discover facts the flow needs ----------
@@ -456,10 +506,11 @@ function printReview(s) {
 }
 
 // One directive for the conductor: what to do now, worked out from what is saved, never from memory.
-function next(st, slug, s, me) {
+function next(st, slug, s, me, m) {
   const folder = path.join(st.base, slug);
+  const model = (p) => ` [model ${m[TIER[p]]}]`;
   console.log(`idea: ${slug}\nrequest: ${s.request}\nowner: ${label(s.owner)}${me && s.owner?.id === me.id ? ' (you)' : ''}\nyou: ${label(me)}`);
-  console.log(`answers: ${s.answers.length}, ${sinceReview(s)} since the last review (review every ${REVIEW_EVERY})`);
+  console.log(`track: ${s.track ?? 'product'}\nanswers: ${s.answers.length}, ${sinceReview(s)} since the last review (review every ${REVIEW_EVERY})`);
   const recent = st.activity(slug, 5);
   if (recent.length) console.log(`recent: ${recent.map((e) => `${e.at.slice(0, 16)} ${e.cmd} ${e.args.join(' ').slice(0, 60)}`).join(' | ')}`);
   const say = (d) => console.log(`NEXT ${d}`);
@@ -472,24 +523,49 @@ function next(st, slug, s, me) {
     return;
   }
   const at = (status) => PHASES.find((p) => s.phases[p]?.status === status);
-  if (at('doing')) return say(`continue ${at('doing')}: ${s.phases[at('doing')].note ?? 'started, no note saved'}`);
+  if (at('doing')) return say(`continue ${at('doing')}: ${s.phases[at('doing')].note ?? 'started, no note saved'}${model(at('doing'))}`);
   if (at('review')) return say(`approve ${at('review')}: ask Approve / Change something / Stop here [${s.phases[at('review')].file}]`);
   if (at('stale')) return say(`recheck ${at('stale')}: an earlier phase changed; redo only what the change breaks`);
   const p = nextPhase(s);
   if (!p) return say('finished: every phase is done');
+  const skip = TRACKS[s.track ?? 'product']?.[p];
+  if (skip) return say(`skip ${p} "${skip}"`);
   if (p === 'reverse') {
     const file = s.phases.discover?.file;
     const facts = file && fs.existsSync(path.join(folder, file)) ? discoverFacts(fs.readFileSync(path.join(folder, file), 'utf8')) : {};
     if (facts.exists === 'no') return say('skip reverse "discover found nothing like it to take apart"');
-    if (facts.top) return say(`run reverse: target ${facts.top}`);
+    if (facts.top) return say(`run reverse: target ${facts.top}${model(p)}`);
   }
-  say(`run ${p}${ASKS.has(p) ? ': asks first' : ''}`);
+  say(`run ${p}${ASKS.has(p) ? ': asks first' : ''}${model(p)}`);
+}
+
+// ---------- doctor: is this machine and folder ready? ----------
+
+const CODE_MARKERS = ['package.json', 'pyproject.toml', 'requirements.txt', 'go.mod', 'Cargo.toml', 'pom.xml', 'build.gradle', 'build.gradle.kts', 'Gemfile', 'composer.json', 'pubspec.yaml', 'mix.exs', 'Package.swift', 'CMakeLists.txt'];
+export function existingCode(dir) {
+  const names = fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+  return names.filter((n) => CODE_MARKERS.includes(n) || /\.(csproj|sln)$/.test(n));
+}
+
+function doctor(dir, st) {
+  const line = (good, what, fix) => console.log(`${good ? 'ok     ' : 'MISSING'} ${what}${good || !fix ? '' : `: ${fix}`}`);
+  const major = Number(process.versions.node.split('.')[0]);
+  line(major >= 18, `Node.js ${process.versions.node}`, 'install Node.js 18 or newer from nodejs.org');
+  const me = whoami(dir);
+  line(Boolean(me), `signed in as ${label(me)}`, 'git config user.name "<name>" and git config user.email "<email>"');
+  const cfg = st.config();
+  line(fs.existsSync(path.join(st.base, 'config.json')), 'project set up', 'run /arcvance; setup takes under a minute');
+  line(Boolean(cfg.language), `language ${cfg.language ?? ''}`.trim(), 'asked the first time you run /arcvance');
+  const m = models(cfg);
+  console.log(`info    models: research ${m.research}, thinking ${m.think}, building ${m.build}. No access to ${m.think}? config modelThink sonnet`);
+  const code = existingCode(dir);
+  console.log(code.length ? `info    existing code found (${code.join(', ')}): a request here is usually a feature, so track feature is suggested` : 'info    no code here yet: track product is suggested');
 }
 
 // ---------- commands ----------
 
 let afterSuccess = null;
-const COMMANDS = 'status, next, config, new, use, owner, start, done, approve, skip, reopen, note, ask, answer, review, revise, log, tokens, tickets, tickets check, ticket, qa';
+const COMMANDS = 'status, next, doctor, config, new, use, owner, track, start, done, approve, skip, reopen, note, ask, answer, review, revise, log, tokens, tickets, tickets check, ticket, qa';
 
 function run(argv) {
   const [cmd, ...args] = argv;
@@ -507,6 +583,7 @@ function run(argv) {
     st.saveConfig(c);
     return console.log('saved');
   }
+  if (cmd === 'doctor') return doctor(root ?? process.cwd(), st);
   if (!root) return console.log('NO_SETUP');
 
   const cfg = st.config();
@@ -515,14 +592,18 @@ function run(argv) {
     const slug = args[0] ?? '';
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug === 'usage') throw new Error('the name must be lowercase-kebab-case');
     if (cmd === 'new') {
+      const t = args.indexOf('--track');
+      const track = t >= 0 ? args[t + 1] : 'product';
+      if (t >= 0) args.splice(t, 2);
+      if (!TRACKS[track]) throw new Error(`--track must be ${Object.keys(TRACKS).join(' or ')}`);
       if (!args[1]) throw new Error('usage: new <name> "<request in the user\'s words>"');
       if (st.state(slug)) throw new Error(`"${slug}" already exists; run: use ${slug}`);
       if (!me) throw new Error('nobody is signed in: set your git identity first (git config user.email "<you>"); the idea belongs to the person who starts it');
-      st.saveState(slug, { request: args[1], created: now(), owner: { ...me, since: now() }, phases: {}, open: [], answers: [], reviewed: 0, events: [{ at: now(), phase: 'conductor' }] });
+      st.saveState(slug, { request: args[1], created: now(), owner: { ...me, since: now() }, track, phases: {}, open: [], answers: [], reviewed: 0, events: [{ at: now(), phase: 'conductor' }] });
     } else if (!st.state(slug)) throw new Error(`no idea named "${slug}"`);
     st.saveConfig({ ...cfg, active: slug });
     afterSuccess = () => st.log(slug, me, cmd, args);
-    return console.log(`active: ${slug}${cmd === 'new' ? `\nowner: ${label(me)}` : ''}`);
+    return console.log(`active: ${slug}${cmd === 'new' ? `\nowner: ${label(me)}\ntrack: ${st.state(slug).track}` : ''}`);
   }
 
   const slug = cfg.active;
@@ -536,6 +617,8 @@ function run(argv) {
     if (!s) return;
     console.log(`folder: ${path.join(st.base, slug)}\nrequest: ${s.request}`);
     console.log(`owner: ${label(s.owner)}${me && s.owner?.id === me.id ? ' (you)' : ''}`);
+    const m = models(cfg);
+    console.log(`track: ${s.track ?? 'product'}\nmodels: research ${m.research}, thinking ${m.think}, building ${m.build} (complex tickets use ${m.think})`);
     if (s.owner && me && s.owner.id !== me.id) console.log(`NOT_OWNER: you are ${label(me)}; you can read this idea, not answer or decide`);
     for (const p of PHASES) {
       const x = s.phases[p];
@@ -550,7 +633,7 @@ function run(argv) {
     return;
   }
   if (!s) throw new Error('no active idea; run: new <name> "<request>"');
-  if (cmd === 'next') return next(st, slug, s, me);
+  if (cmd === 'next') return next(st, slug, s, me, models(cfg));
   if (cmd === 'log') {
     for (const e of st.activity(slug, Number(args[0]) || 20)) console.log(`${e.at} ${e.who} ${e.cmd} ${e.args.join(' | ')}`);
     return;
@@ -563,17 +646,23 @@ function run(argv) {
     return console.log(`${r.count} tickets with ${r.cases} QA cases: all complete`);
   }
   if (cmd === 'tokens') return printTokens(st, slug);
-  if (cmd === 'tickets' && !args.length) return tickets(path.join(st.base, slug, 'tickets'), args);
+  if (cmd === 'tickets' && !args.length) return tickets(path.join(st.base, slug, 'tickets'), args, models(cfg));
   if (!COMMANDS.split(', ').includes(cmd)) throw new Error(`commands: ${COMMANDS}`);
 
   // Everything below changes the idea, so once it succeeds it is written to the owner's trail.
   afterSuccess = () => st.log(slug, me, cmd, args);
   if (cmd === 'qa') return recordQa(path.join(st.base, slug, 'tickets'), args);
-  if (cmd === 'tickets' || cmd === 'ticket') return tickets(path.join(st.base, slug, 'tickets'), args);
+  if (cmd === 'tickets' || cmd === 'ticket') return tickets(path.join(st.base, slug, 'tickets'), args, models(cfg));
 
   // The questionnaire and the decisions belong to the owner alone.
-  if (['owner', 'ask', 'answer', 'revise', 'approve', 'skip', 'reopen'].includes(cmd) || (cmd === 'review' && args[0] === 'done')) guardOwner(s, me, cmd);
+  if (['owner', 'track', 'ask', 'answer', 'revise', 'approve', 'skip', 'reopen'].includes(cmd) || (cmd === 'review' && args[0] === 'done')) guardOwner(s, me, cmd);
 
+  if (cmd === 'track') {
+    if (!TRACKS[args[0]]) throw new Error(`usage: track <${Object.keys(TRACKS).join('|')}>`);
+    s.track = args[0];
+    st.saveState(slug, s);
+    return console.log(`track: ${s.track}${Object.keys(TRACKS[s.track]).length ? ` (skips ${Object.keys(TRACKS[s.track]).join(', ')})` : ''}`);
+  }
   if (cmd === 'owner') {
     const to = String(args[0] ?? '').trim().toLowerCase();
     if (!/^\S+@\S+$/.test(to)) throw new Error('usage: owner <email of the new owner>');

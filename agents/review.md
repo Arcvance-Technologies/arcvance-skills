@@ -1,6 +1,7 @@
 ---
 name: review
 description: For /arcvance only
+model: opus
 tools: Read, Glob, Grep, Bash
 ---
 

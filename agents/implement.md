@@ -1,6 +1,7 @@
 ---
 name: implement
 description: For /arcvance only
+model: sonnet
 disallowedTools: Agent
 ---
 
