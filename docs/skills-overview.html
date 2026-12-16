@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arcvance skills: what exists and how the flow runs (v0.7.0)</title>
+<title>Arcvance skills: what exists and how the flow runs (v0.8.0)</title>
 <style>
   :root {
     --bg: #f7f7f4; --card: #ffffff; --ink: #1d1d1b; --muted: #5f5f58; --line: #e2e1da;
@@ -87,10 +87,10 @@
 <body>
 <main>
   <h1>Arcvance skills: what exists and how the flow runs</h1>
-  <p class="lead">Plugin version 0.7.0, 16 December 2026. One command, <code>/arcvance &lt;idea&gt;</code>, takes an idea from "does this already exist?" to working, tested code. It moves to the next step by itself and stops only when it needs the owner's answer, review or approval.</p>
+  <p class="lead">Plugin version 0.8.0, 16 December 2026. One command, <code>/arcvance &lt;idea&gt;</code>, takes an idea from "does this already exist?" to working, tested code. It moves to the next step by itself and stops only when it needs the owner's answer, review or approval.</p>
 
   <nav aria-label="Sections">
-    <a href="#count">Counts</a><a href="#flow">The flow</a><a href="#loop">How it runs itself</a><a href="#models">Which model</a><a href="#tracks">Product or feature</a><a href="#owner">Owner and review</a>
+    <a href="#count">Counts</a><a href="#flow">The flow</a><a href="#loop">How it runs itself</a><a href="#why">Ask why / what if</a><a href="#models">Which model</a><a href="#tracks">Product or feature</a><a href="#owner">Owner and review</a>
     <a href="#skills">All 16 skills</a><a href="#agents">11 agents</a><a href="#checks">What the script refuses</a><a href="#files">Files</a><a href="#size">Size</a>
   </nav>
 
@@ -104,7 +104,7 @@
       <div class="stat"><b>11</b><span>specialist agents: 10 phases + 1 reviewer</span></div>
       <div class="stat"><b>7</b><span>shared guides (questions, rules, UI, reports)</span></div>
       <div class="stat"><b>2</b><span>scripts: state tool and report maker</span></div>
-      <div class="stat"><b>35</b><span>automated tests, all passing</span></div>
+      <div class="stat"><b>37</b><span>automated tests, all passing</span></div>
     </div>
   </section>
 
@@ -140,7 +140,7 @@
 
       <div class="stage">Build</div>
       <div class="step"><div class="num">9</div><div class="body"><h3>Tickets, all at once</h3><p>Every ticket with why, what, done-when, connected areas, how, QA cases and what is not included. Weak tickets are refused. Sent to Jira, GitHub, Linear or local files after you approve.</p><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-ok">you approve</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-tickets</span></div></div></div>
-      <div class="step"><div class="num">10</div><div class="body"><h3>Implement, ticket by ticket</h3><p>A developer agent writes tests then code; an independent reviewer checks it and runs QA. A QA pass needs evidence of what was run. Up to three fix rounds, then it stops and explains. Commits only if you allowed it; pushing and deploying always need a separate yes.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-sonnet">Sonnet, Opus when complex</span><span class="tag t-opus">Opus review</span><span class="tag t-blue">arc-implement</span></div></div></div>
+      <div class="step"><div class="num">10</div><div class="body"><h3>Implement, ticket by ticket</h3><p>A developer agent writes tests then code; an independent reviewer checks it and runs QA. A QA pass needs evidence of what was run. Up to three fix rounds, then it stops and explains. Commits only if you allowed it, each starting <code>T&lt;id&gt;</code> so <code>why</code> can trace it; pushing and deploying always need a separate yes.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-sonnet">Sonnet, Opus when complex</span><span class="tag t-opus">Opus review</span><span class="tag t-blue">arc-implement</span></div></div></div>
     </div>
   </section>
 
@@ -172,6 +172,43 @@
       </table>
     </div>
     <p style="color:var(--muted);font-size:14px">Prefer to approve each phase before it starts? <code>/arcvance config auto off</code>.</p>
+  </section>
+
+  <section id="why" aria-labelledby="h-why">
+    <h2 id="h-why">New in 0.8.0: ask why, and what if</h2>
+    <p>Every phase leaves a link: a commit starts with its ticket (<code>T5</code>), a ticket lists the requirements it covers, each requirement's <em>From</em> names the question (<code>Q-brd-3</code>) or idea (<code>idea 2</code>) it came from, and each saved question keeps the evidence it was asked with. Two read-only commands follow those links. Neither changes anything.</p>
+    <div class="grid2">
+      <div class="card"><h3><code>why</code>: from code back to the evidence</h3>
+<pre style="margin:8px 0 0;overflow-x:auto;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace">/arcvance why src/pay.js:42
+src/pay.js:42
+└ commit d4b7d78 "T5 [Payments] Parent pays"
+  └ ticket 5 [Payments] Parent pays [done]
+    └ F4 Parent pays by card first  (must)
+      └ answer 7 (brd, asha@…): Who pays? => Parents
+        └ evidence: Sutton Trust 2023 [fact]</pre>
+        <p style="margin:8px 0 0;color:var(--muted);font-size:14px">Starts from a file, a file and line, a ticket, a requirement (<code>F3</code>, <code>R1</code>), a question id or an idea. A requirement from an idea goes on to the competitor complaint behind it.</p></div>
+      <div class="card"><h3><code>impact</code>: what changing an answer reaches</h3>
+<pre style="margin:8px 0 0;overflow-x:auto;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace">/arcvance what if I change answer 7?
+answer 7 (brd): Who pays? => Parents
+requirements: F4, R2
+tickets: 5 [Payments], 7 [Refunds]
+code: src/pay.js (T5), src/refund.js (T7)
+to change it: revise 7, reopen brd;
+recheck only what is listed above</pre>
+        <p style="margin:8px 0 0;color:var(--muted);font-size:14px">Takes an answer number, a question id, an idea or a requirement. The conductor runs it before any <code>revise</code>, so you see the blast radius first.</p></div>
+    </div>
+    <div class="scroll" style="margin-top:14px">
+      <table>
+        <thead><tr><th>Link</th><th>Written by</th><th>Rule</th></tr></thead>
+        <tbody>
+          <tr><td>code → ticket</td><td>implement</td><td>each commit starts <code>T&lt;id&gt; &lt;title&gt;</code>; a commit naming no ticket says so</td></tr>
+          <tr><td>ticket → requirement</td><td>tickets</td><td><code>covers: [F3, R1]</code> in the header</td></tr>
+          <tr><td>requirement → answer or idea</td><td>BRD</td><td>the <em>From</em> column names <code>Q-brd-3</code> or <code>idea 2</code> exactly; rules name their question id</td></tr>
+          <tr><td>answer → evidence</td><td>every interview</td><td>the saved question card keeps its <code>why:</code> line with the facts and sources</td></tr>
+          <tr><td>idea → complaint</td><td>ideas</td><td>each idea's <em>From</em> line names the complaint or gap, with its source</td></tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <section id="models" aria-labelledby="h-models">
@@ -218,7 +255,7 @@
       <table>
         <thead><tr><th>#</th><th>Skill</th><th>Kind</th><th>What it does</th><th>Writes</th><th class="n">Lines</th></tr></thead>
         <tbody>
-          <tr><td>1</td><td><code>arcvance</code></td><td><span class="tag t-blue">conductor</span></td><td>The only skill you need. Runs the whole flow from saved state.</td><td>state in <code>.arcvance/</code></td><td class="n">79</td></tr>
+          <tr><td>1</td><td><code>arcvance</code></td><td><span class="tag t-blue">conductor</span></td><td>The only skill you need. Runs the whole flow from saved state, and answers <code>why</code> and <code>what if</code>.</td><td>state in <code>.arcvance/</code></td><td class="n">83</td></tr>
           <tr><td>2</td><td><code>arc-setup</code></td><td>flow</td><td>Language, tracker, document language, style, signed-in identity.</td><td>config.json, me.json</td><td class="n">62</td></tr>
           <tr><td>3</td><td><code>arc-discover</code></td><td>phase 1</td><td>Does it exist worldwide; top-rated product; comparison and gaps.</td><td>01-discover.md / .html</td><td class="n">48</td></tr>
           <tr><td>4</td><td><code>arc-reverse</code></td><td>phase 2</td><td>Reverse engineers the top-rated product or a named target.</td><td>02-reverse-&lt;target&gt;.md</td><td class="n">73</td></tr>
@@ -302,13 +339,13 @@
     <h2 id="h-size">Size: instructions the model has to read</h2>
     <p>Fewer lines means fewer tokens per run. Counted with <code>wc -l</code> on all skill, agent and guide files.</p>
     <div class="bars" role="img" aria-label="Arcvance about 1,470 lines of instructions; the reference collection about 10,900 lines of skill files.">
-      <div class="bar"><span>Arcvance 0.7.0 (all)</span><i style="width:13.5%"></i><em>~1,470</em></div>
+      <div class="bar"><span>Arcvance 0.8.0 (all)</span><i style="width:13.5%"></i><em>~1,470</em></div>
       <div class="bar"><span>Reference collection (SKILL.md only)</span><i class="ref" style="width:100%"></i><em>~10,900</em></div>
     </div>
     <p style="color:var(--muted);font-size:14px">The reference collection was read for ideas only; nothing from it is copied. The largest Arcvance skill is 79 lines.</p>
   </section>
 
-  <footer>Made from the repository on 16 December 2026 · Arcvance plugin 0.7.0 · 35 tests passing.</footer>
+  <footer>Made from the repository on 16 December 2026 · Arcvance plugin 0.8.0 · 37 tests passing.</footer>
 </main>
 </body>
 </html>
