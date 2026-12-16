@@ -2,7 +2,7 @@
 
 A Claude Code plugin that takes a product idea from one sentence to working, tested code.
 
-Say what you want to build, in English, Hindi, Gujarati or another language. Arcvance studies the best products, checks the market, tells you honestly whether it is worth doing, writes the requirements, designs the system, creates the tickets and builds them one by one.
+Say what you want to build, in English, Hindi, Gujarati or another language. Arcvance checks whether it already exists anywhere in the world, takes apart the top-rated product, sizes the market, invents what nobody offers yet, tells you honestly whether it is worth doing, interviews you until the product is clear, then the tech stack, then the design, creates the tickets and builds them one by one.
 
 You need only one command:
 
@@ -10,7 +10,7 @@ You need only one command:
 /arcvance movie reservation
 ```
 
-It tells you what comes next, asks before each phase, and saves everything, so you can stop at any time and continue later.
+It moves to the next step on its own, stops only when it needs your answer or approval, and saves everything, so you can stop at any time and continue later. Only the person who started the idea answers its questions.
 
 **Contents:** [Install](#install) · [Quick start](#quick-start) · [The flow](#the-flow) · [Step by step](#step-by-step) · [How it works inside](#how-it-works-inside) · [Stop and resume](#stop-and-resume) · [What you can say](#what-you-can-say) · [Files it creates](#files-it-creates) · [Tokens](#tokens) · [Limits](#limits) · [Problems](#problems) · [Development](#development)
 
@@ -43,8 +43,8 @@ claude plugin update arcvance@arcvance
 1. Open Claude Code in your project folder. An empty folder is fine.
 2. Run `/arcvance` with your idea, for example `/arcvance movie reservation`.
 3. Answer the short setup: language first, then where tickets go, the document language, and how to explain things.
-4. Say **go** to the phase it proposes, or **skip**, or **stop**.
-5. Read the result, then approve it or ask for a change.
+4. It runs the next step by itself. Answer its multiple-choice questions (or choose Other and type your own); every 15 answers it shows them back for a check.
+5. Read each result, then approve it or ask for a change.
 6. Repeat until the code is built. Run `/arcvance` any time to continue.
 
 If `/arcvance` is not found, use the full name, `/arcvance:arcvance`.
@@ -54,10 +54,10 @@ If `/arcvance` is not found, use the full name, `/arcvance:arcvance`.
 ```mermaid
 flowchart TD
   A["You: /arcvance your idea"] --> S["Setup, once per project"]
-  S --> D["1. Discover: top apps and extra features"]
-  D --> R["2. Reverse: how a target works (optional)"]
+  S --> D["1. Discover: does it exist anywhere? top-rated product"]
+  D --> R["2. Reverse: take apart the top-rated product (skipped if none)"]
   R --> M["3. Market: countries and revenue"]
-  M --> V{"4. Verdict: is it worth building?"}
+  M --> V{"4. Ideas nobody has, and the verdict"}
   V -->|Build it| B["5. BRD"]
   V -->|Change it| D
   V -->|Do not build| X["Stop, or go on knowing the risk"]
@@ -69,17 +69,17 @@ flowchart TD
   I --> Z["Working, tested code"]
 ```
 
-Discover, reverse and market don't depend on each other, so they can run in any order. Discover and market can also run side by side. From the verdict on, each phase waits until the ones before it are finished, approved or skipped.
+Discover, reverse and market don't depend on each other, so they can run in any order. Discover and market can also run side by side. From the ideas phase on, each phase waits until the ones before it are finished, approved or skipped.
 
 ## Step by step
 
 | # | Phase | What happens | Asks you questions | Needs your approval |
 |---|---|---|---|---|
 | 0 | **Setup** | Saves your language, tracker, document language and style | Yes | |
-| 1 | **Discover** | Studies 5 to 8 top apps: journeys, rules, prices, complaints. Compares them and suggests extra features none of them has | | |
-| 2 | **Reverse** | Finds out how one website, app or folder works, with evidence. Skipped when not useful | | |
+| 1 | **Discover** | Searches the world for the idea, in several languages and app stores: exists, partly, or not found. Names the top-rated product, then compares 5 to 8: journeys, rules, prices, complaints, gaps | | |
+| 2 | **Reverse** | Takes apart the top-rated product (or a target you name) to learn how it really works, with evidence. Skipped automatically when nothing like it exists | | |
 | 3 | **Market** | Users, revenue, growth, leaders, payment habits and laws by country, and what is left per sale | | |
-| 4 | **Verdict** | Scores the idea, argues against it, then says: build it, change it, don't build it, or not proven | Yes | Yes |
+| 4 | **Ideas** | Turns the gaps and complaints into ideas no studied product has, scored by value, effort and how hard to copy. You choose which go in. Then the verdict: build it, change it, don't, or not proven | Yes | Yes |
 | 5 | **BRD** | Interviews you first, in rounds, with questions chosen for your kind of product and a recommended answer for each. Then writes the requirements, business rules, scope, risks, plan and a glossary | Yes | Yes |
 | 6 | **Stack** | Chooses the technology from official docs, with a verification table of versions, licences and prices, and a spike for anything risky | Yes | Yes |
 | 7 | **System** | Designs data, API, failures and security to last for years, with the monthly cost at launch, 10× and 100× | Yes | Yes |
@@ -99,6 +99,17 @@ Discover, reverse and market don't depend on each other, so they can run in any 
 ### How the questions work
 
 Arcvance interviews you instead of reading out a fixed list. For the requirements, stack and design phases the specialist builds a tree of decisions, looks up every fact it can find itself, and asks only the decisions that are yours, a few at a time, each with a recommended answer and the evidence behind it. Your answers open the next round. The questions depend on the product: a children's tutoring marketplace gets safeguarding, consent, vetting and commission questions, not a seat-booking script. Every question, the options, the recommendation and your answer are kept in the BRD. See `skills/arcvance/references/grilling.md` and `probes.md`.
+
+### Who answers, and the 15-answer review
+
+- **Only the owner answers.** The idea belongs to the person signed in when it started (their git `user.email`). Anyone else can read the files and the status, but `arc.mjs` refuses their answers, approvals, skips and changes. The owner can hand it over with `owner <email>`. This stops mistakes, not attackers: git settings are not a password.
+- **Every 15 answers, a review.** Questions stop, the answers so far are shown back with any conflicts found, and you confirm or correct them before the next question.
+- **Your answers are checked, not just stored.** An answer that clashes with a law, a price, the numbers or an earlier answer is pointed out with the evidence and a suggested fix. You keep the last word.
+- **Nothing is asked twice and nothing is redone.** A question already answered is refused, and a finished phase is only reopened for what a change breaks.
+
+### Runs on its own
+
+The conductor asks the state tool `next` what to do, works it out from what is saved, and does it: runs the next phase, asks the open questions, holds the review, or asks for approval. It does not ask "shall I go on?" between phases. Turn this off with `/arcvance config auto off`. The trail of what happened (`activity.jsonl`) stays on your machine, out of git.
 
 ### Inside the tickets phase
 
@@ -159,7 +170,7 @@ flowchart LR
 | Discover | `arc-discover` | `discover`, a product researcher |
 | Reverse | `arc-reverse` | `reverse`, a reverse engineer |
 | Market | `arc-market` | `market`, a market analyst |
-| Verdict | `arc-verdict` | `verdict`, a sceptical investor |
+| Ideas | `arc-ideas` | `ideas`, an inventor and a sceptical investor |
 | BRD | `arc-brd` | `brd`, a business analyst |
 | Stack | `arc-stack` | `stack`, a tech lead |
 | System | `arc-system` | `system`, a system architect |
@@ -173,7 +184,7 @@ The three research agents (discover, reverse and market) use Sonnet to save cost
 
 Stop at any moment: close the window, or run out of time or tokens. Later, run `/arcvance` in the same project folder. It shows what is done, asks any question you had not answered, and continues, even in the middle of a phase.
 
-**A teammate can continue too.** Commit the `.arcvance` folder. They pull it and run `/arcvance`. Project decisions stay the same, and they are asked only for their own language, which is kept out of git. Two people should not work on the same idea at the same time.
+**A teammate can continue too.** Commit the `.arcvance` folder. They pull it and run `/arcvance`. Project decisions stay the same, and they are asked only for their own language, which is kept out of git. Only the idea's owner can answer and approve; a teammate who should take over needs the owner to run `owner <their email>` first.
 
 ## What you can say
 
@@ -197,6 +208,7 @@ Everything is saved in your project:
   config.json              project settings
   me.json                  your own language and style, kept out of git
   usage/                   token counts by session
+  <idea>/activity.jsonl    who did what and when, kept out of git
   movie-reservation/       one folder for each idea
     state.json             progress, approvals, questions and answers
     01-discover.html       report with charts, for people
@@ -204,7 +216,7 @@ Everything is saved in your project:
     02-reverse-<target>.md
     03-market.html         report with charts, for people
     03-market.md           short version, for the later phases
-    04-verdict.md
+    04-ideas.md            new ideas, ranked, and the verdict
     05-brd.md
     05-glossary.md         the product's own words, used by every later phase
     adr/                   short records of hard-to-reverse decisions
@@ -231,7 +243,7 @@ The HTML reports are single files that open in any browser and can be sent to an
 - Reverse engineering shows what reaches your device. What happens on a company's servers is marked as a guess.
 - It does not get around logins, paywalls or licence checks, and does not copy other people's code or design.
 - Reliable market numbers don't exist for every country. Missing ones are marked `not found`.
-- The verdict is advice from public information, not financial or legal advice.
+- The ideas and verdict are advice from public information, not financial or legal advice.
 - It stops after building. Release, support and fixes after launch are not covered yet.
 
 ## Problems

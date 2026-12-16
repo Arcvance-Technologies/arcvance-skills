@@ -1,6 +1,6 @@
 # Probes: what to ask for this kind of product
 
-Questions have to fit the product. A cinema asks about seat holds; a tutoring marketplace does not. Before building the question tree, classify the idea from `00` (the request), discover, market and the verdict, and take the **base probes** plus every **conditional probe** that applies. Say which you chose and why in the first line of your return. If none of the conditional probes fits, say that too.
+Questions have to fit the product. A cinema asks about seat holds; a tutoring marketplace does not. Before building the question tree, classify the idea from `00` (the request), discover, market and `04-ideas.md` (with the ideas the owner chose), and take the **base probes** plus every **conditional probe** that applies. Say which you chose and why in the first line of your return. If none of the conditional probes fits, say that too.
 
 Each probe is a set of decisions to cover, not a script. Turn them into question cards (see `grilling.md`), skip any the earlier files already answered, and add the product's own.
 
@@ -72,6 +72,6 @@ Each probe is a set of decisions to cover, not a script. Turn them into question
 - A user is under age, locked out, impersonated, or asks for their data to be deleted
 - A competitor copies the main feature the week after launch
 
-## Questions from the verdict and market files
+## Questions from the ideas and market files
 
-Every doubt the verdict raised (how it could fail) becomes a decision or an assumption here. Every `not found` in the market file that a decision depends on becomes either a fact to look up now or a question to the user.
+Every chosen idea becomes requirements to pin down. Every doubt the verdict in `04-ideas.md` raised (how it could fail) becomes a decision or an assumption here. Every `not found` in the market file that a decision depends on becomes either a fact to look up now or a question to the user.

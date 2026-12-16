@@ -67,9 +67,28 @@ After the obvious questions, invent two or three concrete scenarios that probe t
 
 When the user uses a fuzzy or overloaded word ("account", "student", "session", "booking"), propose one precise term and ask them to confirm. Write each settled term into `05-glossary.md` immediately, in the project's own words, with no technology in it. Later phases use only glossary terms. If the user's wording contradicts the glossary, say so at once.
 
+## Check every answer, then build on it
+
+The owner's words are the base. Keep them, extend them, and never replace them with your own or redo what is decided. But don't take them blindly: check each answer as it comes, against
+
+- **facts** you found: laws, platform rules, prices, what the competitors already do;
+- **earlier answers** and the glossary: does it contradict something decided?
+- **numbers**: does the budget cover the price, do the counts add up, is the deadline possible?
+- **the goal**: does it serve who the product is for?
+
+When an answer looks wrong, say so in one line, with the evidence, and ask it as a card: **Keep my answer**, **Use the fix** (recommended only when the evidence is strong), **Other**. Never change it silently. If they keep theirs, record it as decided, with their reason, and add the risk where it belongs. When an answer is fine, move on without praise.
+
+## Review every 15 answers
+
+Long interviews drift. When `ARC answer` prints `REVIEW DUE`, stop asking and run `ARC review`. Show the answers since the last review as a short table (number, question, answer), then your checks: conflicts, gaps, anything a later answer changed. Ask: **All correct, continue** (recommended), **Change some**, **Stop here**, plus Other. Each change is `ARC revise <number> "<new answer>"`. Then `ARC review done "<what changed>"`, and carry on with the next round. `ARC ask` refuses new questions until the review is done.
+
+## Who answers
+
+Only the idea's owner: the person signed in (their git identity) when the idea began, or whoever they handed it to with `ARC owner <email>`. `ARC` refuses `ask`, `answer`, `revise`, `review done`, `approve`, `skip` and `reopen` from anyone else. A teammate may read the files and the status, never answer for the owner.
+
 ## Record as you go
 
-- `ARC ask <phase> "<question card, whole>"` before asking and `ARC answer "<reply>"` after, as the conductor already does. Save the card whole, so a new session can ask it again word for word.
+- `ARC ask <phase> "<card>" ["<card>" ...]` before asking (up to four, the ones in one AskUserQuestion call) and `ARC answer "<reply 1>" ["<reply 2>" ...]` after, one reply per card in the same order. Save each card whole, so a new session can ask it again word for word. `ARC ask` refuses a question already answered, so nothing is asked twice.
 - A decision that is hard to reverse, surprising without context and a real trade-off gets a short decision record in `adr/NNNN-<slug>.md`: the choice, the options not taken, the reason, what would reopen it. If any of the three is missing, skip it.
 
 ## Never
