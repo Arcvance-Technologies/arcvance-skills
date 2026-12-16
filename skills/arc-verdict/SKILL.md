@@ -10,7 +10,7 @@ Answer one question truthfully: will this work as a business? Write `04-verdict.
 
 ## Ask what only the user knows
 
-Up to four questions, skipping what is already answered:
+Follow `references/grilling.md`. Up to four questions in one round, each with a recommended option, skipping what is already answered:
 
 1. What is the goal: a business, a client's project, a feature in an existing product, or learning?
 2. Money and time they can put in before it must earn.

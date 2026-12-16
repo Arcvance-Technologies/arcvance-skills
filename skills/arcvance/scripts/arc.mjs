@@ -307,11 +307,32 @@ export function writeIndex(folder) {
   fs.writeFileSync(file, from >= 0 && to > from ? old.slice(0, from) + made + old.slice(to + MARK[1].length) : `${old.trimEnd()}\n\n${made}\n`);
 }
 
-function recordQa(dir, [id, result, ...which]) {
+// The requirements phase is an interview and a document: the file must be complete, and the words settled.
+function checkBrd(folder, file) {
+  const text = fs.readFileSync(path.join(folder, file), 'utf8');
+  const bad = [];
+  for (let n = 1; n <= 14; n++) if (!new RegExp(`^##\\s+${n}\\.`, 'm').test(text)) bad.push(`section ${n} is missing (the 14 sections of arc-brd)`);
+  if (!/^\|\s*F\d+\s*\|/m.test(text)) bad.push('no requirement row with an id like F1');
+  if (!/\bR\d+\b/.test(text)) bad.push('no business rule with an id like R1');
+  if (!/status:\s*(draft|approved)/i.test(text)) bad.push('no "Status: draft" or "Status: approved" line');
+  if (!fs.existsSync(path.join(folder, '05-glossary.md'))) bad.push('05-glossary.md is missing: settle the product\'s words while asking');
+  return bad;
+}
+
+function recordQa(dir, rawArgs) {
+  // A pass is a claim that someone ran the case, so it must say what was run and what was seen.
+  const at = rawArgs.indexOf('--evidence');
+  const evidence = at >= 0 ? String(rawArgs[at + 1] ?? '').trim() : '';
+  const [id, result, ...which] = at >= 0 ? rawArgs.filter((_, i) => i !== at && i !== at + 1) : rawArgs;
   const t = readTickets(dir).find((x) => x.id === Number(id));
-  if (!t || !['pass', 'fail'].includes(result) || !which.length) throw new Error('usage: qa <ticket> <pass|fail> <QA-id> [<QA-id> ...]');
+  if (!t || !['pass', 'fail'].includes(result) || !which.length) throw new Error('usage: qa <ticket> <pass|fail> <QA-id> [<QA-id> ...] --evidence "<what was run and what was seen>"');
+  if (result === 'pass' && evidence.length < 12) throw new Error('a pass needs --evidence "<the command or steps you ran and what you saw>"; a case nobody ran is not a pass');
   const file = path.join(dir, t.file);
   let text = fs.readFileSync(file, 'utf8');
+  if (evidence) {
+    const line = `- ${now().slice(0, 10)} ${which.join(', ')} ${result}: ${evidence.replace(/\s+/g, ' ')}`;
+    text = text.includes('\n## QA evidence\n') ? `${text.trimEnd()}\n${line}\n` : `${text.trimEnd()}\n\n## QA evidence\n${line}\n`;
+  }
   for (const w of which) {
     const c = qaCases(text).find((x) => x.id === w);
     if (!c) throw new Error(`ticket ${t.id} has no case ${w}`);
@@ -449,6 +470,13 @@ function run(argv) {
     if (!a.endsWith('.md')) throw new Error('give the .md file; later phases read that one');
     if (WITH_REPORT.has(phase) && !fs.existsSync(path.join(st.base, slug, a.replace(/\.md$/, '.html')))) {
       throw new Error(`the HTML report is missing; make ${a.replace(/\.md$/, '.html')} with report.mjs`);
+    }
+    if (phase === 'brd') {
+      const bad = checkBrd(path.join(st.base, slug), a);
+      if (bad.length) throw new Error(`the requirements are not ready:\n- ${bad.join('\n- ')}`);
+    }
+    if (phase === 'stack' && !/^##\s+.*Verification/mi.test(fs.readFileSync(path.join(st.base, slug, a), 'utf8'))) {
+      throw new Error('the stack file needs a "## Verification" table: each package, version, licence, price, official URL, date read, verified or unverified');
     }
     if (phase === 'tickets') {
       const r = checkTickets(path.join(st.base, slug));

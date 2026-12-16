@@ -80,12 +80,16 @@ Discover, reverse and market don't depend on each other, so they can run in any 
 | 2 | **Reverse** | Finds out how one website, app or folder works, with evidence. Skipped when not useful | | |
 | 3 | **Market** | Users, revenue, growth, leaders, payment habits and laws by country, and what is left per sale | | |
 | 4 | **Verdict** | Scores the idea, argues against it, then says: build it, change it, don't build it, or not proven | Yes | Yes |
-| 5 | **BRD** | Writes the requirements, business rules, scope, risks and plan | Yes | Yes |
-| 6 | **Stack** | Chooses the technology: official libraries, current versions and prices | Yes | Yes |
+| 5 | **BRD** | Interviews you first, in rounds, with questions chosen for your kind of product and a recommended answer for each. Then writes the requirements, business rules, scope, risks, plan and a glossary | Yes | Yes |
+| 6 | **Stack** | Chooses the technology from official docs, with a verification table of versions, licences and prices, and a spike for anything risky | Yes | Yes |
 | 7 | **System** | Designs data, API, failures and security to last for years, with the monthly cost at launch, 10× and 100× | Yes | Yes |
-| 8 | **Design** | Screens, flows, every state and the real words shown. Can make a clickable prototype | Yes | Yes |
+| 8 | **Design** | Screens, flows, every state and the real words shown, with a clickable prototype of two or three directions to try | Yes | Yes |
 | 9 | **Tickets** | Creates all tickets at once, with QA cases and connected areas | | Yes |
 | 10 | **Implement** | Builds, reviews and tests one ticket at a time | Yes | |
+
+### How the questions work
+
+Arcvance interviews you instead of reading out a fixed list. For the requirements, stack and design phases the specialist builds a tree of decisions, looks up every fact it can find itself, and asks only the decisions that are yours, a few at a time, each with a recommended answer and the evidence behind it. Your answers open the next round. The questions depend on the product: a children's tutoring marketplace gets safeguarding, consent, vetting and commission questions, not a seat-booking script. Every question, the options, the recommendation and your answer are kept in the BRD. See `skills/arcvance/references/grilling.md` and `probes.md`.
 
 ### Inside the tickets phase
 
@@ -98,7 +102,7 @@ Every ticket has the same format:
 - QA testing: normal, failure, edge and regression cases
 - what is not included
 
-The state tool refuses weak tickets: a badly formed title, missing QA cases, or a "must" requirement that no ticket covers. After you approve them, they can be sent to Jira, GitHub, Linear or another tracker in one run. It asks before sending.
+The state tool refuses weak tickets: a badly formed title, missing QA cases, or a "must" requirement that no ticket covers. It also refuses an incomplete BRD, a stack without a verification table, and a QA pass with no evidence of what was run. After you approve them, they can be sent to Jira, GitHub, Linear or another tracker in one run. It asks before sending.
 
 ### Inside the implement phase
 
@@ -193,9 +197,12 @@ Everything is saved in your project:
     03-market.md           short version, for the later phases
     04-verdict.md
     05-brd.md
+    05-glossary.md         the product's own words, used by every later phase
+    adr/                   short records of hard-to-reverse decisions
     06-stack.md
     07-system.md
     08-design.md
+    prototype/index.html   throwaway clickable prototype
     09-tickets.md          list, order and progress, updated automatically
     tickets/               one file for each ticket
     10-implement.md        build log

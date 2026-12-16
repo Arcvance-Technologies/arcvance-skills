@@ -6,32 +6,56 @@ disable-model-invocation: true
 
 # Design
 
-Decide what people see and do, precisely enough to build without guessing. Write `08-design.md`. Sources: `05-brd.md` sections 3 to 8, the API in `07-system.md`, and the journeys in `01-discover.md`.
+Decide what people see and do, precisely enough to build without guessing, and let them try it before it is built. Write `08-design.md`. Sources: `05-brd.md`, `05-glossary.md`, the choices in `06-stack.md`, the API in `07-system.md` and the journeys in `01-discover.md`.
 
-## Ask
+Read `references/grilling.md` in the arcvance skill folder before asking.
 
-1. Is there a brand already: logo, colours, font, an existing product to match?
-2. Two or three products whose feel they like, and what exactly they like.
-3. How should it feel: choose between two or three concrete directions you describe.
-4. Where are people when they use it: on a phone in a queue, at a desk, at a counter?
+## 1. Decide what question the design must answer
 
-## Design
+A design is a set of answers. Name the open questions first, and pick the right tool for each:
+
+| Question | Tool |
+|---|---|
+| What should it look and feel like? | A throwaway **UI prototype** with two or three directions in one file |
+| Does this flow or rule feel right? (a booking, a marking rule, a hold timer) | A throwaway **logic prototype**: a single HTML file with the state shown after every action |
+| Which words, structure, order? | Write the real copy and the screen map, and test it in the prototype |
+
+If the user is away and the question is unclear, choose the branch that fits the main journey and state the assumption at the top.
+
+## 2. Ask: the design tree
+
+Run job `questions` as `grilling.md` says. Look up first: the brand files in the repository, the chosen UI kit's docs, the accessibility rules that apply (WCAG 2.2 AA unless the BRD says otherwise). Then ask, with a recommended option each:
+
+- Is there a brand already: logo, colours, font, an existing product to match?
+- Two or three products whose feel they like, and exactly what they like (never copy their look).
+- Who is on the screen, how old, with what help (a parent beside the child, a tutor on a laptop, a person in a queue), and on which device?
+- How should it feel? Offer two or three concrete directions you describe in a line each.
+- The one action each main screen must make easy, taken from the journeys, to be confirmed.
+- Tone of the words: how formal, which language level, what is never said (for children and money, this matters).
+- What this product must never look like.
+
+## 3. Design
 
 1. **Screen map**: every screen, which journey step it serves, and how people move between them (mermaid). A screen that serves no journey goes.
 2. **Each screen**: its one main action, what it shows in order of importance, and where the data comes from.
-3. **Every state**: loading, empty, error, success, no permission, slow or lost network, plus the domain's own, such as the seat that was just taken and the hold that ran out. Write the real words shown.
-4. **Look**: colours, type, spacing and corners as exact values, for light and dark if needed. Keep text contrast at 4.5:1 or better.
+3. **Every state**: loading, empty, error, success, no permission, slow or lost network, plus the domain's own states from the BRD rules. Write the real words shown, in glossary terms.
+4. **Look**: colours, type, spacing and corners as exact values, for light and dark if needed. Text contrast 4.5:1 or better.
 5. **Components**: use the chosen framework's official or recommended kit. List what is used as is, what is changed, and what is custom.
-6. **For everyone**: keyboard use, screen reader names, touch targets, text that grows. Never show meaning by colour alone, which matters on a seat map. Leave room for longer words in other languages, and check that the font supports them.
+6. **For everyone**: keyboard use, screen reader names, touch targets, text that grows, and meaning never by colour alone. Leave room for longer words in other languages. For children's products: reading level, no dark patterns, no pressure timers unless a rule requires one.
 
 Follow the platform's own guidelines. Take ideas from other products, never their look.
 
-## Show it
+## 4. Prototype it
 
-Offer a clickable HTML prototype of the main journey with made-up data, saved as `prototype/index.html` in the idea's folder. It is thrown away later, so keep it to one file. Words alone rarely get an honest opinion.
+Build `prototype/index.html` in the idea's folder, one file, made-up data, no persistence, clearly marked "PROTOTYPE: throw away".
 
-## File
+- **UI question**: two or three directions of the main journey, switchable with a visible control, each differing in structure and feel, not only colour. Name the directions.
+- **Logic question**: the state model with buttons for every action, and the full state printed after each one.
+- Open it, click through the main journey and one failure path yourself, and check it prints no errors. Show it to the user and ask which direction to keep and what is wrong with it.
+- The prototype is never the product. Fold the validated decision into `08-design.md`, and say in the file which parts the prototype settled. Keep the file only as a reference.
 
-Direction in three lines · Screen map · Screens with states and text · Look · Components · Accessibility · Open points.
+## 5. File
 
-Check that every must requirement has a screen or a reason not to. Then ask for approval.
+Direction in three lines · What the prototype settled and what it did not · Screen map · Screens with states and text · Look · Components · Accessibility · Open points.
+
+Check that every must requirement has a screen or a reason not to, and that every word shown is a glossary word. Then ask for approval.

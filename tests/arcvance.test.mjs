@@ -235,10 +235,10 @@ test('a ticket closes only after its QA cases passed', () => {
   fs.writeFileSync(path.join(dir, '01.md'), GOOD(1));
   ok(d, 'ticket', '1', 'doing'); ok(d, 'ticket', '1', 'review');
   fails(d, /QA not passed: QA-1\.1 \(auto\), QA-1\.2 \(manual\)/, 'ticket', '1', 'done');
-  assert.match(ok(d, 'qa', '1', 'pass', 'QA-1.1'), /not passed yet: QA-1\.2/);
+  assert.match(ok(d, 'qa', '1', 'pass', 'QA-1.1', '--evidence', 'npm test: 12 passed, hold shown'), /not passed yet: QA-1\.2/);
   ok(d, 'qa', '1', 'fail', 'QA-1.2'); fails(d, /QA-1\.2/, 'ticket', '1', 'done');
-  fails(d, /no case QA-1\.9/, 'qa', '1', 'pass', 'QA-1.9');
-  ok(d, 'qa', '1', 'pass', 'QA-1.2'); ok(d, 'ticket', '1', 'done');
+  fails(d, /no case QA-1\.9/, 'qa', '1', 'pass', 'QA-1.9', '--evidence', 'npm test passed');
+  ok(d, 'qa', '1', 'pass', 'QA-1.2', '--evidence', 'manual: tapped twice on a phone, one hold'); ok(d, 'ticket', '1', 'done');
   assert.match(fs.readFileSync(path.join(dir, '01.md'), 'utf8'), /tap a \\\| b \| held \| auto \| pass \|/);
 });
 
@@ -252,6 +252,61 @@ test('the ticket index is made from the files and follows progress', () => {
   ok(d, 'tickets', 'check'); ok(d, 'tickets', 'check');
   assert.match(read(), /My notes\./); assert.equal(read().split('## All tickets').length, 2);
   assert.match(read(), /\| \*\*All\*\* \| 1 \| 0 \| 2 \| 0 \|/);
-  ok(d, 'ticket', '1', 'doing'); ok(d, 'ticket', '1', 'review'); ok(d, 'qa', '1', 'pass', 'QA-1.1', 'QA-1.2'); ok(d, 'ticket', '1', 'done');
+  ok(d, 'ticket', '1', 'doing'); ok(d, 'ticket', '1', 'review'); ok(d, 'qa', '1', 'pass', 'QA-1.1', 'QA-1.2', '--evidence', 'ran both cases, results as expected'); ok(d, 'ticket', '1', 'done');
   assert.match(read(), /\| \*\*All\*\* \| 1 \| 1 \| 2 \| 2 \|/); assert.match(read(), /My notes\./);
+});
+
+test('a QA pass needs evidence of what was run, and keeps it', () => {
+  const d = idea();
+  const dir = path.join(d, '.arcvance/movies/tickets'); fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, '01.md'), GOOD(1));
+  fails(d, /needs --evidence/, 'qa', '1', 'pass', 'QA-1.1');
+  fails(d, /needs --evidence/, 'qa', '1', 'pass', 'QA-1.1', '--evidence', 'ok');
+  ok(d, 'qa', '1', 'fail', 'QA-1.2');
+  ok(d, 'qa', '1', 'pass', 'QA-1.1', '--evidence', 'curl /health returned 200 on staging');
+  const text = fs.readFileSync(path.join(dir, '01.md'), 'utf8');
+  assert.match(text, /## QA evidence/);
+  assert.match(text, /QA-1\.1 pass: curl \/health returned 200 on staging/);
+  assert.equal(text.split('## QA evidence').length, 2);
+});
+
+const BRD = (extra = '') => [
+  '# Tutors: Business Requirements', 'Version 1 · Status: draft',
+  ...Array.from({ length: 14 }, (_, i) => `## ${i + 1}. Section ${i + 1}`),
+  '| ID | Requirement | Priority | Done when | From |', '|---|---|---|---|---|', '| F1 | Parent books | must | booked | user |',
+  'R1 A lesson is 60 minutes.', extra].join('\n');
+
+test('the requirements phase needs a complete file and a glossary', () => {
+  const d = idea();
+  for (const p of ['discover', 'reverse', 'market']) finish(d, p);
+  finish(d, 'verdict'); ok(d, 'approve', 'verdict'); ok(d, 'start', 'brd');
+  const f = path.join(d, '.arcvance/movies/05-brd.md');
+  fs.writeFileSync(f, 'only a few words');
+  fails(d, /section 1 is missing[\s\S]*no requirement row[\s\S]*05-glossary\.md is missing/, 'done', 'brd', '05-brd.md', 's');
+  fs.writeFileSync(f, BRD());
+  fails(d, /05-glossary\.md is missing/, 'done', 'brd', '05-brd.md', 's');
+  fs.writeFileSync(path.join(d, '.arcvance/movies/05-glossary.md'), '**Lesson**: 60 minutes with one tutor.');
+  assert.match(ok(d, 'done', 'brd', '05-brd.md', 's'), /waits for the user/);
+});
+
+test('the stack file must carry a verification table', () => {
+  const d = idea();
+  for (const p of ['discover', 'reverse', 'market']) finish(d, p);
+  finish(d, 'verdict'); ok(d, 'approve', 'verdict');
+  fs.writeFileSync(path.join(d, '.arcvance/movies/05-glossary.md'), 'x');
+  fs.writeFileSync(path.join(d, '.arcvance/movies/05-brd.md'), BRD());
+  ok(d, 'start', 'brd'); ok(d, 'done', 'brd', '05-brd.md', 's'); ok(d, 'approve', 'brd'); ok(d, 'start', 'stack');
+  const f = path.join(d, '.arcvance/movies/06-stack.md');
+  fs.writeFileSync(f, '# Stack\nNext.js');
+  fails(d, /## Verification/, 'done', 'stack', '06-stack.md', 's');
+  fs.writeFileSync(f, '# Stack\n## Verification\n| Next.js | 15 | MIT | free | https://nextjs.org | 2026-12-16 | verified |');
+  assert.match(ok(d, 'done', 'stack', '06-stack.md', 's'), /waits for the user/);
+});
+
+test('the questioning guides exist and every asking phase points to them', () => {
+  const ref = (f) => fs.readFileSync(path.join(repo, 'skills/arcvance/references', f), 'utf8');
+  assert.match(ref('grilling.md'), /frontier/); assert.match(ref('grilling.md'), /recommend/i);
+  assert.match(ref('probes.md'), /Two-sided marketplace/); assert.match(ref('probes.md'), /Children or young people/);
+  for (const p of ['brd', 'stack', 'design', 'verdict']) assert.match(fs.readFileSync(path.join(repo, `skills/arc-${p}/SKILL.md`), 'utf8'), /grilling\.md/, `${p} must point to grilling.md`);
+  assert.match(fs.readFileSync(path.join(repo, 'skills/arc-brd/SKILL.md'), 'utf8'), /probes\.md/);
 });
