@@ -517,3 +517,12 @@ function finish2(d, slug, p, body) {
   fs.writeFileSync(path.join(d, `.arcvance/${slug}`, `${p}.html`), 'x');
   ok(d, 'start', p); ok(d, 'done', p, `${p}.md`, 's');
 }
+
+test('the website explains every skill, and nothing that is not a skill', () => {
+  const data = fs.readFileSync(path.join(repo, 'site/src/data/skills.ts'), 'utf8');
+  const onSite = [...data.matchAll(/slug: '([a-z-]+)'/g)].map((m) => m[1]).sort();
+  const real = fs.readdirSync(path.join(repo, 'skills')).map((n) => n.replace(/^arc-/, '')).sort();
+  assert.deepEqual(onSite, real);
+  const version = JSON.parse(fs.readFileSync(path.join(repo, '.claude-plugin/plugin.json'), 'utf8')).version;
+  assert.match(data, new RegExp(`VERSION = '${version.replace(/\./g, '\\.')}'`), 'the site shows the plugin version');
+});

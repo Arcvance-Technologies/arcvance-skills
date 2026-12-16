@@ -12,7 +12,11 @@ You need only one command:
 
 It moves to the next step on its own, stops only when it needs your answer or approval, and saves everything, so you can stop at any time and continue later. Only the person who started the idea answers its questions.
 
-**Contents:** [Install](#install) · [Quick start](#quick-start) · [The flow](#the-flow) · [Step by step](#step-by-step) · [How it works inside](#how-it-works-inside) · [Stop and resume](#stop-and-resume) · [What you can say](#what-you-can-say) · [Files it creates](#files-it-creates) · [Tokens](#tokens) · [Limits](#limits) · [Problems](#problems) · [Development](#development)
+**Contents:** [Website](#website) · [Install](#install) · [Quick start](#quick-start) · [The flow](#the-flow) · [Step by step](#step-by-step) · [How it works inside](#how-it-works-inside) · [Stop and resume](#stop-and-resume) · [What you can say](#what-you-can-say) · [Files it creates](#files-it-creates) · [Tokens](#tokens) · [Limits](#limits) · [Problems](#problems) · [Development](#development)
+
+## Website
+
+The plugin's website is in [`site/`](site/): every skill explained step by step, the flow, and the models, built with Astro. `cd site && npm ci && npm run dev` to preview. A test fails if a skill is added without a page.
 
 ## Install
 

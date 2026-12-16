@@ -1,0 +1,165 @@
+---
+import Base from '../layouts/Base.astro';
+import SkillArt from '../components/SkillArt.astro';
+import { skills, groups, VERSION } from '../data/skills';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const flow = skills.filter((s) => s.group === 'flow');
+const stages: Record<string, string> = {
+  setup: 'Once per project', discover: 'Research: does it exist, who does it best, is there money',
+  ideas: 'Invent and judge', brd: 'Decide: the product, then the tech, then the design', tickets: 'Build',
+};
+const modelTag = (m: string) => m.startsWith('Opus') ? 'opus' : m.startsWith('Sonnet') ? 'sonnet' : '';
+const faqs = [
+  ['Can I stop halfway?', 'Yes. Everything is saved in the .arcvance folder of your project. Run /arcvance again, even after /clear or on another day, and it continues at the same spot, even mid-interview.'],
+  ['Who can answer the questions?', 'Only the owner: the person whose git identity started the idea. A teammate can read the files and status, but their answers and approvals are refused until the owner hands it over. This prevents mistakes; it is not a password.'],
+  ['Which models does it use?', 'Sonnet for research and routine tickets, Opus for ideas, requirements, stack, system, design, tickets, complex tickets and every review. Without Opus on your plan, one setting switches it.'],
+  ['Does it work on my existing codebase?', 'Yes. If it finds code (package.json, go.mod, pyproject.toml, Cargo.toml, pom.xml, Gemfile, *.csproj and more) it suggests the feature track, which skips the market and ideas phases.'],
+  ['Does it push or deploy by itself?', 'No. It commits only if you allowed it. Pushing, merging and deploying always need a separate yes.'],
+  ['Can it get around logins or paywalls?', 'No. It does not bypass logins, paywalls or licence checks, and does not copy other people’s code or design.'],
+  ['Which languages can I talk in?', 'Any. English, Hindi and Gujarati are offered first; documents can be in a different language from the chat.'],
+];
+const ld = [
+  { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Arcvance', applicationCategory: 'DeveloperApplication', operatingSystem: 'macOS, Windows, Linux', description: 'A Claude Code plugin that checks whether an idea exists, takes apart the top-rated product, sizes the market, invents what nobody offers, interviews you for the product, stack and design, then writes tickets and builds them with review and QA.', softwareVersion: VERSION, publisher: { '@type': 'Organization', name: 'Arcvance Technologies' } },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+];
+---
+<Base title="Arcvance: from one sentence to working, tested code" description="A Claude Code plugin: checks if your idea exists worldwide, reverse engineers the top-rated product, sizes the market, invents what nobody offers, interviews you, then builds ticket by ticket with review and QA." jsonLd={ld}>
+  <div class="hero"><div class="wrap grid">
+    <div>
+      <span class="pill">Claude Code plugin · v{VERSION} · 16 skills</span>
+      <h1>Say the idea.<br />Get tested code.</h1>
+      <p class="lead">Arcvance checks whether your idea already exists anywhere in the world, takes apart the best one, sizes the market and invents what nobody offers. Then it interviews you until the product, the tech and the design are clear, and builds it ticket by ticket, reviewed and tested.</p>
+      <div class="cmd"><code>/arcvance tutoring marketplace for GCSE</code><button>Copy</button></div>
+      <a class="btn" href="#install">Get started</a><a class="btn ghost" href={base + '/skills/'}>Explore all 16 skills</a>
+    </div>
+    <div class="term" aria-hidden="true">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <p><span class="hl">›</span> /arcvance tutoring marketplace for GCSE</p>
+      <p>Exists: yes · Top rated: MyTutor 4.8 ★ <span class="ok">✓</span></p>
+      <p>Reverse: booking + payout flow mapped <span class="ok">✓</span></p>
+      <p>Market: UK sized, £8 left per £35 lesson <span class="ok">✓</span></p>
+      <p>Ideas: 6 new · Verdict: <span class="hl">Change it</span></p>
+      <p>Interview: 15 answers → review <span class="ok">✓</span> · BRD approved</p>
+      <p>Ticket 5 [Payments] on <span class="hl">Opus</span> · review <span class="ok">PASS</span></p>
+    </div>
+  </div></div>
+
+  <section id="how"><div class="wrap">
+    <h2 class="reveal">How it works</h2>
+    <p class="reveal">You run one command. The conductor asks the state tool what comes next, does it, and asks again. It never decides from memory, so a cleared chat, a new day or a teammate all continue at the same spot.</p>
+    <ol class="loop">
+      <li class="reveal"><strong>Reads the saved state</strong><br /><small>.arcvance/&lt;idea&gt;/state.json</small></li>
+      <li class="reveal"><strong>Gets one NEXT line</strong><br /><small>run brd: asks first [model opus]</small></li>
+      <li class="reveal"><strong>Does it</strong><br /><small>no “shall I go on?” in between</small></li>
+      <li class="reveal"><strong>Saves everything</strong><br /><small>answers, files, activity trail</small></li>
+      <li class="reveal"><strong>Repeats</strong><br /><small>until it needs your answer or yes</small></li>
+    </ol>
+    <div class="stats">
+      <div class="reveal zoom"><b>16</b><span>skills</span></div>
+      <div class="reveal zoom"><b>11</b><span>specialist agents</span></div>
+      <div class="reveal zoom"><b>15</b><span>answers between reviews</span></div>
+      <div class="reveal zoom"><b>1</b><span>owner answers the questions</span></div>
+      <div class="reveal zoom"><b>0</b><span>questions asked twice</span></div>
+    </div>
+  </div></section>
+
+  <section id="flow"><div class="wrap">
+    <h2 class="reveal">The flow, end to end</h2>
+    <p class="reveal">Scroll down: each step lights up as you reach it. <span class="tag auto">runs by itself</span><span class="tag ask">asks you</span><span class="tag ok">you approve</span><span class="tag opus">Opus</span><span class="tag sonnet">Sonnet</span></p>
+    <ol class="timeline" data-fill>
+      <li class="gate reveal" data-step style="--c:#f0928b">
+        <span class="dot">🔒</span>
+        <div class="box"><h3>Who is signed in?</h3><p>The idea belongs to the person whose git identity starts it. Only they answer, approve, skip or change it. Others can read.</p></div>
+      </li>
+      {flow.map((s) => (
+        <>
+          {stages[s.slug] && <li class="stage reveal">{stages[s.slug]}</li>}
+          <li class="reveal from-left" data-step style={`--c:${s.color}`}>
+            <span class="dot">{s.n}</span>
+            <div class="box">
+              <h3><a href={`${base}/skills/${s.slug}/`}>{s.name}</a></h3>
+              <p>{s.tagline}</p>
+              {s.skipped && <div class="branch">{s.skipped}</div>}
+              <div class="tags">
+                <span class={`tag ${s.runs === 'by itself' ? 'auto' : 'ask'}`}>{s.runs === 'by itself' ? 'runs by itself' : 'asks you'}</span>
+                {s.approval && <span class="tag ok">you approve</span>}
+                {modelTag(s.model) && <span class={`tag ${modelTag(s.model)}`}>{s.model}</span>}
+              </div>
+            </div>
+          </li>
+        </>
+      ))}
+    </ol>
+  </div></section>
+
+  <section id="models"><div class="wrap">
+    <h2 class="reveal">The right model for each job</h2>
+    <p class="reveal">You pay for deep thinking only where a mistake is expensive. Every step carries its model, picked automatically.</p>
+    <table class="reveal">
+      <thead><tr><th>Work</th><th>Model</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Discover, reverse engineering, market</td><td><span class="tag sonnet">Sonnet</span></td><td>Reading and summarising many pages</td></tr>
+        <tr><td>Ideas, product interview, stack, system, design, tickets</td><td><span class="tag opus">Opus</span></td><td>A wrong decision costs every later step</td></tr>
+        <tr><td>Building a routine ticket</td><td><span class="tag sonnet">Sonnet</span></td><td>Clear spec, small blast radius</td></tr>
+        <tr><td>Building a complex ticket</td><td><span class="tag opus">Opus</span></td><td>Security, money, data changes, concurrency, personal data, size L, or tied to 3+ tickets</td></tr>
+        <tr><td>A ticket that failed review twice</td><td><span class="tag opus">Opus</span></td><td>Rebuilt by a fresh developer on the stronger model</td></tr>
+        <tr><td>Review of every ticket</td><td><span class="tag opus">Opus</span></td><td>An independent, sharper second opinion</td></tr>
+      </tbody>
+    </table>
+    <p class="reveal" style="margin-top:1rem;color:var(--muted)">No Opus on your plan? <code>/arcvance config modelThink sonnet</code>. Model settings are personal, so each teammate sets their own.</p>
+  </div></section>
+
+  <section id="questions"><div class="wrap">
+    <h2 class="reveal">Questions that respect your time</h2>
+    <div class="grid3">
+      <div class="panel reveal"><h3>Multiple choice, always</h3><p>2 to 4 real options, the recommended one first with the evidence, and Other to type anything. A typed question becomes a conversation, then the card is asked again.</p></div>
+      <div class="panel reveal"><h3>Review every 15 answers</h3><p>Questions pause. Your answers are shown back with any clash found; correct any of them, confirm, and the next 15 begin.</p></div>
+      <div class="panel reveal"><h3>Checked, not just stored</h3><p>Each answer is checked against laws, prices, numbers and earlier answers. A problem comes back with the evidence and a fix. You keep the last word.</p></div>
+      <div class="panel reveal"><h3>Never asked twice</h3><p>The state tool refuses a question already answered, and a finished phase is only reopened for what a change breaks.</p></div>
+      <div class="panel reveal"><h3>Only the owner answers</h3><p>The signed-in person who started the idea. Hand it over with one command.</p></div>
+      <div class="panel reveal"><h3>New product or feature</h3><p>Existing code? It suggests the feature track and skips the market and ideas phases.</p></div>
+    </div>
+  </div></section>
+
+  <section id="skills"><div class="wrap">
+    <h2 class="reveal">Every skill, in brief</h2>
+    <p class="reveal">Open one to see step by step how it works, what it reads and writes, and what it refuses.</p>
+    {groups.map((g) => (
+      <>
+        <div class="grouphead reveal"><h3>{g.title}</h3><p>{g.text}</p></div>
+        <div class="cards">
+          {skills.filter((s) => s.group === g.id).map((s) => (
+            <a class="card reveal zoom" href={`${base}/skills/${s.slug}/`} style={`--c:${s.color}`}>
+              <SkillArt n={s.n} color={s.color} />
+              <div><small>{s.role}</small><h3>{s.name}</h3><p>{s.tagline}</p></div>
+            </a>
+          ))}
+        </div>
+      </>
+    ))}
+  </div></section>
+
+  <section><div class="wrap">
+    <h2 class="reveal">Honest by design</h2>
+    <p class="reveal">Every claim that matters is labelled, so you know what to trust. Bad news goes near the top.</p>
+    <table class="reveal"><thead><tr><th>Label</th><th>Meaning</th></tr></thead><tbody>
+      <tr><td><code>[fact]</code></td><td>A source says it, with a link and the date read.</td></tr>
+      <tr><td><code>[seen]</code></td><td>Observed in the product or its files.</td></tr>
+      <tr><td><code>[guess]</code></td><td>Reasoned out, and from what.</td></tr>
+      <tr><td><code>not found</code></td><td>Looked and found nothing. No number from memory.</td></tr>
+    </tbody></table>
+  </div></section>
+
+  <section id="install"><div class="wrap reveal">
+    <h2>Install</h2>
+    <p>You need <a href="https://code.claude.com/docs">Claude Code</a>, Node.js 18 or newer, and a git identity. The plugin repository is private, so your GitHub account needs access.</p>
+    <div class="cmd"><code>claude plugin marketplace add git@github.com:Arcvance-Technologies/arcvance-skills.git</code><button>Copy</button></div>
+    <div class="cmd"><code>claude plugin install arcvance@arcvance</code><button>Copy</button></div>
+    <p>Restart Claude Code, open your project folder and run <code>/arcvance your idea</code>. If it is not found, use <code>/arcvance:arcvance</code>.</p>
+  </div></section>
+
+  <section id="faq"><div class="wrap">
+    <h2 class="reveal">Any questions?</h2>
+    {faqs.map(([q, a]) => <details class="reveal"><summary>{q}</summary><p>{a}</p></details>)}
+  </div></section>
+</Base>
