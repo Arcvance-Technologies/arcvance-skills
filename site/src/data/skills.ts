@@ -9,7 +9,7 @@ export interface Skill {
   steps: Step[]; dialog: Line[]; refused: string[]; guards: string[]; skipped?: string;
 }
 
-export const VERSION = '0.7.0';
+export const VERSION = '0.8.0';
 
 export const skills: Skill[] = [
   {
@@ -25,6 +25,7 @@ export const skills: Skill[] = [
       { t: 'Does that step, without asking “go?”', d: 'Starts the phase agent on the named model, puts its questions to you, saves your answers, and records the result.' },
       { t: 'Stops only for you', d: 'An answer, the review every 15 answers, or an approval. Everything else runs on.' },
       { t: 'Repeats until the code is built', d: 'After each phase it says everything is saved: /clear and /arcvance continue exactly here.' },
+      { t: 'Answers “why?” at any time', d: 'why src/pay.js:42 walks from the commit to its ticket, requirement, your answer and the evidence. impact 7 shows every requirement, ticket and file an answer reaches before you change it.' },
     ],
     dialog: [
       { who: 'you', text: '/arcvance tutoring marketplace for GCSE' },

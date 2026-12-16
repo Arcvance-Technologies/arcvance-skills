@@ -71,7 +71,8 @@ Send the answers to the same agent with SendMessage. It checks them against fact
 - "Tokens": `ARC tokens` as a table. Give money only from today's official price page.
 - "What did we do": `ARC log`. It is private to this machine and out of git.
 - A change to something finished: `ARC reopen <phase>`. Later phases become `stale`; recheck each against the change only.
-- A changed answer: `ARC revise <n> "<new>"`; if it says a phase was written from the old one, reopen it.
+- "Why does this code exist?": `ARC why <file>:<line>` (or a ticket, `F3`, `R1`, `Q-brd-3`, `idea 2`). It walks commit → ticket → requirement → answer → evidence. Show the tree as is.
+- "What if I change answer 7?": `ARC impact 7` first, show what it reaches, then on a yes `ARC revise 7 "<new>"` and reopen only what it lists.
 - Settings: `ARC config <key> "<value>"`. Models: `modelResearch`, `modelThink`, `modelBuild` (`haiku`, `sonnet`, `opus`, or a full model id); they are personal, since they depend on the person's plan.
 - "Is everything set up?", or something fails oddly: `ARC doctor`.
 

@@ -14,6 +14,7 @@ const faqs = [
   ['Who can answer the questions?', 'Only the owner: the person whose git identity started the idea. A teammate can read the files and status, but their answers and approvals are refused until the owner hands it over. This prevents mistakes; it is not a password.'],
   ['Which models does it use?', 'Sonnet for research and routine tickets, Opus for ideas, requirements, stack, system, design, tickets, complex tickets and every review. Without Opus on your plan, one setting switches it.'],
   ['Does it work on my existing codebase?', 'Yes. If it finds code (package.json, go.mod, pyproject.toml, Cargo.toml, pom.xml, Gemfile, *.csproj and more) it suggests the feature track, which skips the market and ideas phases.'],
+  ['Why does this code exist?', 'Ask /arcvance why src/file.js:42. It walks from the commit to its ticket, the requirement, your answer and the evidence behind it. Ask what if I change answer 7? to see every requirement, ticket and file it reaches, before anything changes.'],
   ['Does it push or deploy by itself?', 'No. It commits only if you allowed it. Pushing, merging and deploying always need a separate yes.'],
   ['Can it get around logins or paywalls?', 'No. It does not bypass logins, paywalls or licence checks, and does not copy other people’s code or design.'],
   ['Which languages can I talk in?', 'Any. English, Hindi and Gujarati are offered first; documents can be in a different language from the chat.'],
@@ -107,6 +108,27 @@ const ld = [
       </tbody>
     </table>
     <p class="reveal" style="margin-top:1rem;color:var(--muted)">No Opus on your plan? <code>/arcvance config modelThink sonnet</code>. Model settings are personal, so each teammate sets their own.</p>
+  </div></section>
+
+  <section id="why"><div class="wrap">
+    <h2 class="reveal">Ask why. Any line, all the way back.</h2>
+    <p class="reveal">Every phase leaves a link: the commit names its ticket, the ticket its requirements, each requirement the question or idea it came from, and each question the evidence it was asked with. So any line of code can explain itself, and any answer can show what it would break before you change it.</p>
+    <div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+      <pre class="panel reveal from-left tree"><span class="hl">›</span> /arcvance why src/pay.js:42
+src/pay.js:42
+<span class="l l1">└ commit d4b7d78 "T5 [Payments] Parent pays"</span>
+<span class="l l2">  └ ticket 5  [Payments] Parent pays  [done]</span>
+<span class="l l3">    └ F4  Parent pays by card first  (must)</span>
+<span class="l l4">      └ answer 7: Who pays? => Parents</span>
+<span class="l l5">        └ evidence: Sutton Trust 2023 [fact]</span></pre>
+      <pre class="panel reveal from-right tree"><span class="hl">›</span> /arcvance what if I change answer 7?
+answer 7 (brd): Who pays? => Parents
+<span class="l l1">requirements: F4, R2</span>
+<span class="l l2">tickets: 5 [Payments], 7 [Refunds]</span>
+<span class="l l3">code: src/pay.js (T5), src/refund.js (T7)</span>
+<span class="l l4">to change it: revise 7, reopen brd,</span>
+<span class="l l5">recheck only what is listed above</span></pre>
+    </div>
   </div></section>
 
   <section id="questions"><div class="wrap">
