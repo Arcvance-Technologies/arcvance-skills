@@ -3,10 +3,15 @@
 // No dependencies. Everything lives in <project>/.arcvance/.
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
-export const PHASES = ['discover', 'reverse', 'market', 'verdict', 'brd', 'stack', 'system', 'design', 'tickets', 'implement'];
+export const PHASES = ['discover', 'reverse', 'market', 'ideas', 'brd', 'stack', 'system', 'design', 'tickets', 'implement'];
 // These phases wait for the person's approval before the next one may start.
-const GATED = new Set(['verdict', 'brd', 'stack', 'system', 'design', 'tickets']);
+const GATED = new Set(['ideas', 'brd', 'stack', 'system', 'design', 'tickets']);
+// Phases whose agent interviews the owner before writing.
+const ASKS = new Set(['ideas', 'brd', 'stack', 'system', 'design', 'implement']);
+// Answers between two reviews: the owner checks them before the next question.
+export const REVIEW_EVERY = 15;
 const SETTLED = new Set(['done', 'skipped']);
 // How one person likes to be spoken to. Kept out of git, so a teammate who resumes is asked their own.
 const WITH_REPORT = new Set(['discover', 'market']);
@@ -44,14 +49,53 @@ function store(root) {
       const pick = (mine) => Object.fromEntries(Object.entries(c).filter(([key]) => PERSONAL.has(key) === mine));
       writeJson(cfgFile, pick(false));
       writeJson(meFile, pick(true));
-      fs.writeFileSync(path.join(base, '.gitignore'), 'me.json\n');
+      fs.writeFileSync(path.join(base, '.gitignore'), GITIGNORE);
     },
     ideas: () => fs.existsSync(base)
       ? fs.readdirSync(base).filter((n) => fs.existsSync(stateFile(n))).sort() : [],
-    state: (slug) => readJson(stateFile(slug), null),
+    state: (slug) => upgrade(readJson(stateFile(slug), null)),
     saveState: (slug, s) => writeJson(stateFile(slug), s),
+    // The owner's trail: what was asked, answered, run and decided, and when. Personal, so never committed.
+    log: (slug, who, cmd, args) => {
+      if (!slug || !fs.existsSync(path.join(base, slug))) return;
+      const line = { at: now(), who: who?.id ?? '-', cmd, args: args.map((a) => String(a).slice(0, 300)) };
+      fs.appendFileSync(path.join(base, slug, 'activity.jsonl'), `${JSON.stringify(line)}\n`);
+    },
+    activity: (slug, n) => {
+      const f = path.join(base, slug, 'activity.jsonl');
+      return fs.existsSync(f) ? parseLines(f).slice(-n) : [];
+    },
   };
 }
+
+const GITIGNORE = 'me.json\n*/activity.jsonl\n';
+
+// States written by older versions: the verdict became the ideas phase, and one open question became a list.
+function upgrade(s) {
+  if (!s) return s;
+  if (s.phases.verdict && !s.phases.ideas) s.phases.ideas = s.phases.verdict;
+  delete s.phases.verdict;
+  for (const e of s.events ?? []) if (e.phase === 'verdict') e.phase = 'ideas';
+  for (const a of s.answers ?? []) if (a.phase === 'verdict') a.phase = 'ideas';
+  s.open ??= s.question ? [{ ...s.question, phase: s.question.phase === 'verdict' ? 'ideas' : s.question.phase }] : [];
+  delete s.question;
+  // Answers given before reviews existed count as reviewed, so an old idea is not stopped for a review at once.
+  s.reviewed ??= s.answers?.length ?? 0;
+  return s;
+}
+
+// Who is signed in: the git identity of this machine. It stops the wrong person answering by mistake;
+// it is not a password, and anyone can change their git settings.
+export function whoami(root) {
+  const git = (key) => {
+    try { return execFileSync('git', ['config', key], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
+    catch { return ''; }
+  };
+  const id = git('user.email').toLowerCase();
+  return id ? { id, name: git('user.name') || id } : null;
+}
+const label = (p) => (p ? `${p.name} <${p.id}>` : 'nobody yet (the first to answer or decide becomes the owner)');
+const firstLine = (t) => String(t).trim().split('\n')[0].replace(/\s+/g, ' ').toLowerCase();
 
 const nextPhase = (s) => PHASES.find((p) => !SETTLED.has(s.phases[p]?.status));
 
@@ -121,7 +165,7 @@ export function measure(transcript, timeline) {
       const type = fs.existsSync(metaFile) ? readJson(metaFile, {}).agentType ?? '' : '';
       const prompt = JSON.stringify(sub.find((l) => l.type === 'user')?.message ?? '');
       const name = type.match(/^arcvance:([a-z]+)$/)?.[1] ?? prompt.match(/(?:arc-([a-z]+)\/SKILL|agents\/([a-z]+))\.md/)?.slice(1).find(Boolean);
-      const phase = name === 'review' ? 'implement' : name;
+      const phase = name === 'review' ? 'implement' : name === 'verdict' ? 'ideas' : name;
       count(messages(sub), PHASES.includes(phase) ? phase : undefined);
     }
   }
@@ -139,7 +183,7 @@ function hook() {
       const slug = st.config().active;
       const s = slug && st.state(slug);
       const next = s && nextPhase(s);
-      if (next) console.log(`Arcvance: "${slug}" is unfinished, next phase ${next}. If the user wants to continue it, use the arcvance skill.`);
+      if (next) console.log(`Arcvance: "${slug}" is unfinished, next phase ${next}${s.reviewDue ? ', a 15-answer review is due' : ''}${s.open?.length ? `, ${s.open.length} question(s) open` : ''}. If the user wants to continue it, use the arcvance skill.`);
       return;
     }
     const file = input.transcript_path;
@@ -382,7 +426,70 @@ function tickets(dir, args) {
   console.log(`ticket ${t.id}: ${to}`);
 }
 
+// ---------- discover facts the flow needs ----------
+
+// Discover answers "does this exist anywhere?" in two lines, so the next step can be chosen without reading the file.
+export function discoverFacts(text) {
+  const exists = text.match(/^\**exists:?\**:?\s*(yes|partly|no)\b/im)?.[1].toLowerCase() ?? null;
+  const top = text.match(/^\**top rated:?\**:?\s*(.+)$/im)?.[1].trim() ?? null;
+  return { exists, top };
+}
+
+// ---------- the owner's questions ----------
+
+function guardOwner(s, me, cmd) {
+  if (!me) throw new Error('nobody is signed in: set your git identity first (git config user.email "<you>"), so only you answer your questions');
+  if (!s.owner) { s.owner = { ...me, since: now() }; return; }
+  if (s.owner.id !== me.id) {
+    throw new Error(`only ${label(s.owner)} answers and decides for this idea; you are signed in as ${label(me)}. You can read it (status, next). The owner can hand it over with: owner <email>  (refused: ${cmd})`);
+  }
+}
+
+function sinceReview(s) { return s.answers.length - s.reviewed; }
+
+function printReview(s) {
+  const from = s.reviewed;
+  const list = s.answers.slice(from);
+  if (!list.length) return console.log('nothing answered since the last review');
+  console.log(`answers ${from + 1} to ${s.answers.length} (fix one with: revise <number> "<new answer>")`);
+  list.forEach((a, i) => console.log(`${from + i + 1}. (${a.phase}) ${a.question.split('\n')[0]} => ${a.answer}${a.was ? `  [was: ${a.was.at(-1)}]` : ''}`));
+}
+
+// One directive for the conductor: what to do now, worked out from what is saved, never from memory.
+function next(st, slug, s, me) {
+  const folder = path.join(st.base, slug);
+  console.log(`idea: ${slug}\nrequest: ${s.request}\nowner: ${label(s.owner)}${me && s.owner?.id === me.id ? ' (you)' : ''}\nyou: ${label(me)}`);
+  console.log(`answers: ${s.answers.length}, ${sinceReview(s)} since the last review (review every ${REVIEW_EVERY})`);
+  const recent = st.activity(slug, 5);
+  if (recent.length) console.log(`recent: ${recent.map((e) => `${e.at.slice(0, 16)} ${e.cmd} ${e.args.join(' ').slice(0, 60)}`).join(' | ')}`);
+  const say = (d) => console.log(`NEXT ${d}`);
+  if (!me) return say('identity: nobody is signed in. Ask the user to set git config user.email, then run next again.');
+  if (s.owner && s.owner.id !== me.id) return say(`read-only: ${label(s.owner)} owns this idea. Show where it stands; ask nothing and change nothing.`);
+  if (s.reviewDue) return say(`review: ${sinceReview(s)} answers since the last review. Run review, check them, ask the owner to confirm, then review done.`);
+  if (s.open.length) {
+    say(`ask: ${s.open.length} open question(s) of ${s.open[0].phase}; put them again, then answer`);
+    s.open.forEach((q, i) => console.log(`OPEN QUESTION ${i + 1} (${q.phase}): ${q.text}`));
+    return;
+  }
+  const at = (status) => PHASES.find((p) => s.phases[p]?.status === status);
+  if (at('doing')) return say(`continue ${at('doing')}: ${s.phases[at('doing')].note ?? 'started, no note saved'}`);
+  if (at('review')) return say(`approve ${at('review')}: ask Approve / Change something / Stop here [${s.phases[at('review')].file}]`);
+  if (at('stale')) return say(`recheck ${at('stale')}: an earlier phase changed; redo only what the change breaks`);
+  const p = nextPhase(s);
+  if (!p) return say('finished: every phase is done');
+  if (p === 'reverse') {
+    const file = s.phases.discover?.file;
+    const facts = file && fs.existsSync(path.join(folder, file)) ? discoverFacts(fs.readFileSync(path.join(folder, file), 'utf8')) : {};
+    if (facts.exists === 'no') return say('skip reverse "discover found nothing like it to take apart"');
+    if (facts.top) return say(`run reverse: target ${facts.top}`);
+  }
+  say(`run ${p}${ASKS.has(p) ? ': asks first' : ''}`);
+}
+
 // ---------- commands ----------
+
+let afterSuccess = null;
+const COMMANDS = 'status, next, config, new, use, owner, start, done, approve, skip, reopen, note, ask, answer, review, revise, log, tokens, tickets, tickets check, ticket, qa';
 
 function run(argv) {
   const [cmd, ...args] = argv;
@@ -403,16 +510,19 @@ function run(argv) {
   if (!root) return console.log('NO_SETUP');
 
   const cfg = st.config();
+  const me = whoami(root);
   if (cmd === 'new' || cmd === 'use') {
     const slug = args[0] ?? '';
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug === 'usage') throw new Error('the name must be lowercase-kebab-case');
     if (cmd === 'new') {
       if (!args[1]) throw new Error('usage: new <name> "<request in the user\'s words>"');
       if (st.state(slug)) throw new Error(`"${slug}" already exists; run: use ${slug}`);
-      st.saveState(slug, { request: args[1], created: now(), phases: {}, question: null, answers: [], events: [{ at: now(), phase: 'conductor' }] });
+      if (!me) throw new Error('nobody is signed in: set your git identity first (git config user.email "<you>"); the idea belongs to the person who starts it');
+      st.saveState(slug, { request: args[1], created: now(), owner: { ...me, since: now() }, phases: {}, open: [], answers: [], reviewed: 0, events: [{ at: now(), phase: 'conductor' }] });
     } else if (!st.state(slug)) throw new Error(`no idea named "${slug}"`);
     st.saveConfig({ ...cfg, active: slug });
-    return console.log(`active: ${slug}`);
+    afterSuccess = () => st.log(slug, me, cmd, args);
+    return console.log(`active: ${slug}${cmd === 'new' ? `\nowner: ${label(me)}` : ''}`);
   }
 
   const slug = cfg.active;
@@ -420,22 +530,31 @@ function run(argv) {
   if (cmd === 'status') {
     const { active, ...prefs } = cfg;
     if (!cfg.language) console.log('NO_LANGUAGE');
+    if (!me) console.log('NO_IDENTITY');
     console.log(`prefs: ${JSON.stringify(prefs)}`);
     console.log(`ideas: ${st.ideas().map((i) => (i === active ? `${i}*` : i)).join(', ') || 'none'}`);
     if (!s) return;
     console.log(`folder: ${path.join(st.base, slug)}\nrequest: ${s.request}`);
+    console.log(`owner: ${label(s.owner)}${me && s.owner?.id === me.id ? ' (you)' : ''}`);
+    if (s.owner && me && s.owner.id !== me.id) console.log(`NOT_OWNER: you are ${label(me)}; you can read this idea, not answer or decide`);
     for (const p of PHASES) {
       const x = s.phases[p];
       if (x) console.log(`${p}: ${x.status}${x.file ? ` [${x.file}]` : ''}${x.summary ? ` ${x.summary}` : ''}`);
     }
     for (const p of PHASES) if (s.phases[p]?.status === 'doing') console.log(`UNFINISHED ${p}: ${s.phases[p].note ?? 'started, no note saved'}`);
     console.log(`next: ${nextPhase(s) ?? 'all phases finished'}`);
-    if (s.question) console.log(`OPEN QUESTION (${s.question.phase}): ${s.question.text}`);
+    if (s.reviewDue) console.log(`REVIEW DUE: ${sinceReview(s)} answers since the last review`);
+    s.open.forEach((q) => console.log(`OPEN QUESTION (${q.phase}): ${q.text}`));
     const recent = s.answers.filter((a) => !SETTLED.has(s.phases[a.phase]?.status));
     for (const a of recent) console.log(`answered (${a.phase}): ${a.question} => ${a.answer}`);
     return;
   }
   if (!s) throw new Error('no active idea; run: new <name> "<request>"');
+  if (cmd === 'next') return next(st, slug, s, me);
+  if (cmd === 'log') {
+    for (const e of st.activity(slug, Number(args[0]) || 20)) console.log(`${e.at} ${e.who} ${e.cmd} ${e.args.join(' | ')}`);
+    return;
+  }
   if (cmd === 'tickets' && args[0] === 'check') {
     const r = checkTickets(path.join(st.base, slug));
     if (!r.count) throw new Error('no tickets yet');
@@ -443,22 +562,62 @@ function run(argv) {
     writeIndex(path.join(st.base, slug));
     return console.log(`${r.count} tickets with ${r.cases} QA cases: all complete`);
   }
+  if (cmd === 'tokens') return printTokens(st, slug);
+  if (cmd === 'tickets' && !args.length) return tickets(path.join(st.base, slug, 'tickets'), args);
+  if (!COMMANDS.split(', ').includes(cmd)) throw new Error(`commands: ${COMMANDS}`);
+
+  // Everything below changes the idea, so once it succeeds it is written to the owner's trail.
+  afterSuccess = () => st.log(slug, me, cmd, args);
   if (cmd === 'qa') return recordQa(path.join(st.base, slug, 'tickets'), args);
   if (cmd === 'tickets' || cmd === 'ticket') return tickets(path.join(st.base, slug, 'tickets'), args);
-  if (cmd === 'tokens') return printTokens(st, slug);
-  if (cmd === 'answer') {
-    if (!s.question) throw new Error('no open question');
-    if (!args[0]) throw new Error('usage: answer "<reply>"');
-    s.answers.push({ phase: s.question.phase, question: s.question.text, answer: args[0], at: now() });
-    s.question = null;
+
+  // The questionnaire and the decisions belong to the owner alone.
+  if (['owner', 'ask', 'answer', 'revise', 'approve', 'skip', 'reopen'].includes(cmd) || (cmd === 'review' && args[0] === 'done')) guardOwner(s, me, cmd);
+
+  if (cmd === 'owner') {
+    const to = String(args[0] ?? '').trim().toLowerCase();
+    if (!/^\S+@\S+$/.test(to)) throw new Error('usage: owner <email of the new owner>');
+    s.owner = { id: to, name: args[1] || to, since: now(), from: s.owner.id };
     st.saveState(slug, s);
-    return console.log('saved');
+    return console.log(`owner: ${label(s.owner)}; from now on only they answer and decide`);
+  }
+  if (cmd === 'answer') {
+    if (!s.open.length) throw new Error('no open question');
+    if (args.length !== s.open.length || args.some((x) => !String(x).trim())) {
+      throw new Error(`give one reply per open question, in order: ${s.open.length} open, ${args.length} given`);
+    }
+    s.open.forEach((q, i) => s.answers.push({ phase: q.phase, question: q.text, answer: args[i], at: now(), by: me.id }));
+    s.open = [];
+    let out = 'saved';
+    if (sinceReview(s) >= REVIEW_EVERY) {
+      s.reviewDue = true;
+      out += `\nREVIEW DUE: ${sinceReview(s)} answers since the last review. Run review, check them with the owner, then review done, before any new question.`;
+    } else out += ` (${REVIEW_EVERY - sinceReview(s)} more until the next review)`;
+    st.saveState(slug, s);
+    return console.log(out);
+  }
+  if (cmd === 'review') {
+    if (args[0] !== 'done') return printReview(s);
+    if (s.open.length) throw new Error('answer the open questions first');
+    s.reviewed = s.answers.length;
+    s.reviewDue = false;
+    s.reviews = [...(s.reviews ?? []), { at: now(), upTo: s.reviewed, by: me.id, note: args[1] ?? '' }];
+    st.saveState(slug, s);
+    return console.log(`review saved; next review after ${REVIEW_EVERY} more answers`);
+  }
+  if (cmd === 'revise') {
+    const n = Number(args[0]);
+    const a = s.answers[n - 1];
+    if (!a || !args[1]) throw new Error(`usage: revise <number 1-${s.answers.length}> "<new answer>"`);
+    a.was = [...(a.was ?? []), a.answer];
+    a.answer = args[1];
+    a.revised = now();
+    st.saveState(slug, s);
+    const done = SETTLED.has(s.phases[a.phase]?.status) || s.phases[a.phase]?.status === 'review';
+    return console.log(`answer ${n} changed${done ? `; ${a.phase} was already written from the old answer: reopen ${a.phase} to update it` : ''}`);
   }
 
   const [phase, a, b] = args;
-  if (!['start', 'done', 'approve', 'skip', 'reopen', 'ask', 'note'].includes(cmd)) {
-    throw new Error('commands: status, config, new, use, start, done, approve, skip, reopen, note, ask, answer, tokens, tickets, tickets check, ticket, qa');
-  }
   if (!PHASES.includes(phase)) throw new Error(`unknown phase "${phase}". Phases: ${PHASES.join(', ')}`);
   const cur = s.phases[phase] ?? {};
   let out = '';
@@ -474,14 +633,23 @@ function run(argv) {
     if (cur.status !== 'doing') throw new Error(`${phase} was not started`);
     if (!fs.existsSync(path.join(st.base, slug, a))) throw new Error(`${a} does not exist in the idea's folder`);
     if (!a.endsWith('.md')) throw new Error('give the .md file; later phases read that one');
+    const text = fs.readFileSync(path.join(st.base, slug, a), 'utf8');
     if (WITH_REPORT.has(phase) && !fs.existsSync(path.join(st.base, slug, a.replace(/\.md$/, '.html')))) {
       throw new Error(`the HTML report is missing; make ${a.replace(/\.md$/, '.html')} with report.mjs`);
+    }
+    if (phase === 'discover') {
+      const f = discoverFacts(text);
+      if (!f.exists) throw new Error('discover must say whether it exists, on a line of its own: "Exists: yes", "Exists: partly" or "Exists: no"');
+      if (f.exists !== 'no' && !f.top) throw new Error('discover found it exists, so name the best-rated one on a line of its own: "Top rated: <name> (<url>), <rating> from <count> ratings"');
+    }
+    if (phase === 'ideas' && !/^##\s+.*(new ideas|ideas nobody)/im.test(text)) {
+      throw new Error('the ideas file needs a "## New ideas" section: what no product we studied does, with evidence, value and effort');
     }
     if (phase === 'brd') {
       const bad = checkBrd(path.join(st.base, slug), a);
       if (bad.length) throw new Error(`the requirements are not ready:\n- ${bad.join('\n- ')}`);
     }
-    if (phase === 'stack' && !/^##\s+.*Verification/mi.test(fs.readFileSync(path.join(st.base, slug, a), 'utf8'))) {
+    if (phase === 'stack' && !/^##\s+.*Verification/mi.test(text)) {
       throw new Error('the stack file needs a "## Verification" table: each package, version, licence, price, official URL, date read, verified or unverified');
     }
     if (phase === 'tickets') {
@@ -497,7 +665,7 @@ function run(argv) {
     if (GATED.has(phase)) out = ' (waits for the user to approve)';
   } else if (cmd === 'approve') {
     if (cur.status !== 'review') throw new Error(`${phase} is not waiting for approval`);
-    s.phases[phase] = { ...cur, status: 'done', approved: now() };
+    s.phases[phase] = { ...cur, status: 'done', approved: now(), by: me.id };
   } else if (cmd === 'skip') {
     if (!a) throw new Error('usage: skip <phase> "<reason>"');
     s.phases[phase] = { status: 'skipped', summary: a, at: now() };
@@ -514,14 +682,21 @@ function run(argv) {
     if (cur.status !== 'doing') throw new Error(`${phase} was not started`);
     cur.note = a;
   } else if (cmd === 'ask') {
-    if (!a) throw new Error('usage: ask <phase> "<question>"');
-    if (s.question) throw new Error(`a question is already open: ${s.question.text}`);
-    s.question = { phase, text: a, at: now() };
+    const cards = args.slice(1).map((x) => String(x).trim()).filter(Boolean);
+    if (!cards.length) throw new Error('usage: ask <phase> "<question card>" ["<card>" ...]');
+    if (cards.length > 4) throw new Error('at most four questions at a time');
+    if (s.reviewDue) throw new Error(`a review is due first: ${sinceReview(s)} answers to check (run review)`);
+    if (s.open.length) throw new Error(`a question is already open: ${s.open[0].text}`);
+    for (const c of cards) {
+      const old = s.answers.find((x) => firstLine(x.question) === firstLine(c));
+      if (old) throw new Error(`already answered, never ask again: ${old.question.split('\n')[0]} => ${old.answer}`);
+    }
+    s.open = cards.map((text) => ({ phase, text, at: now() }));
   }
   st.saveState(slug, s);
   console.log(`${cmd} ${phase}: saved${out}`);
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url))) {
-  try { run(process.argv.slice(2)); } catch (e) { console.error(`error: ${e.message}`); process.exitCode = 1; }
+  try { run(process.argv.slice(2)); afterSuccess?.(); } catch (e) { console.error(`error: ${e.message}`); process.exitCode = 1; }
 }

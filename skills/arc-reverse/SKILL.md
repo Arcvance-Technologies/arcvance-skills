@@ -10,7 +10,7 @@ Learn how a real website, app or folder works, prove it, and write it so our own
 
 ## 1. Fix the question and the target
 
-One target, and one to three exact questions: "What happens between picking a seat and paying?", not "analyse the app". Without questions, take them from the unknowns in `01-discover.md`.
+One target, and one to three exact questions: "What happens between picking a seat and paying?", not "analyse the app". The target is the one your prompt names; without one, the `Top rated:` product in `01-discover.md`. Without questions, take them from the unknowns in `01-discover.md`, and add: what makes users rate it highest, and what they complain about most.
 
 ## 2. Check the limits
 

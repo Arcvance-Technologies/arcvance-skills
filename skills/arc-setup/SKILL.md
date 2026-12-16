@@ -37,14 +37,23 @@ For anything but local files:
 
 Not connected yet is fine: save the choice with `trackerReady` as `no`. Tickets are always written locally first, so nothing is blocked.
 
-## 4. Extras
+## 4. Who is signed in
+
+The questions of an idea belong to one person: whoever is signed in when it starts. Run `git config user.email` and `git config user.name`.
+
+- Both set: say in one line "Questions will be answered as <name> <email>; only you can answer them."
+- Missing: ask, as multiple choice, **Set it now** (recommended: they give their name and email, and you run `git config user.name "<name>"` and `git config user.email "<email>"`) or **I will set it myself**. Without it, `ARC new` refuses to start an idea.
+
+This keeps a teammate from answering by mistake. It is not a password; say so if asked.
+
+## 5. Extras
 
 Check these quietly and mention only what is missing, with what it is for. Install nothing without a yes.
 
 - Web search: needed by discover and market.
 - REA tools (`mcp__rea__*`, or the `rea` command): needed for deep reverse engineering. Official setup: `npx rea-agents setup`.
 
-## 5. Save
+## 6. Save
 
 ```
 ARC config language "<language>" script "<native|roman>" docs "<language>" tracker "<local|jira|github|linear|...>" trackerTarget "<repository or project key, or none>" trackerReady "<yes|no>" style "<simple|technical>"

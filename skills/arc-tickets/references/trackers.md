@@ -16,6 +16,6 @@ The local files stay the master copy. Publishing only copies them out.
 | GitLab | `glab issue create` | Linked issues if the plan has them, otherwise text |
 | Jira, Linear, others | The vendor's official connected tool, found with ToolSearch | The tracker's own "blocks" link |
 
-Check a command's options with `--help` before the first use. Write `@names` in backticks so nobody gets notified by accident. Keep secrets, private research and the verdict out of tickets.
+Check a command's options with `--help` before the first use. Write `@names` in backticks so nobody gets notified by accident. Keep secrets, private research and the ideas file's verdict out of tickets.
 
 When work moves, update the local file first, then the tracker. If they disagree, show the user both.
