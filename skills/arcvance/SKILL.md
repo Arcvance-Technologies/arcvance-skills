@@ -36,10 +36,10 @@ Each phase has its own specialist agent, `arcvance:<phase>`. The reading and wri
 | reverse | How a chosen website, app or folder really works | no |
 | market | Use and revenue by country. HTML report with charts | no |
 | verdict | Build it, change it, or don't, with honest reasons | yes |
-| brd | The requirements document | yes |
-| stack | The tech stack | yes |
+| brd | The requirements: an interview first, then the document and a glossary | yes |
+| stack | The tech stack, each choice checked on official pages | yes |
 | system | A design that lasts, at the lowest cost | yes |
-| design | Screens, flows and states | yes |
+| design | Screens, flows and states, with a clickable prototype to try | yes |
 | tickets | Every ticket at once, with QA cases and connected areas, in their tracker | no |
 | implement | Working, reviewed code, ticket by ticket | yes |
 
@@ -55,7 +55,11 @@ Each phase has its own specialist agent, `arcvance:<phase>`. The reading and wri
    - `tickets`: after approval, publishing to a tracker is done here, following `arc-tickets/references/trackers.md`.
    - `implement`: read `arc-implement/SKILL.md` and follow it here. It runs two agents per ticket.
    - An agent that comes back with questions gets its answers the same way. One that died: read the note and its draft, and start it again to continue.
-4. **Questions**: ask with AskUserQuestion, best answer first, marked recommended, one line on why. Before asking, run `ARC ask <phase> "<question>"`; after the reply, `ARC answer "<reply>"`. Save each question whole, with its choices, so a new session can ask it word for word. A group asked together is saved as one. This is what lets them leave halfway.
+4. **Questions are a grilling, in rounds.** The agent returns the frontier as question cards (see `references/grilling.md`). Ask them with AskUserQuestion, at most four per call, each with its options, the recommended one first and marked, and its reason as the description. Before asking, run `ARC ask <phase> "<the card, whole, with options and recommendation>"`; after the reply, `ARC answer "<reply>"`. A group asked together is saved as one. This is what lets them leave halfway.
+   - "You decide", or silence on one card, takes that card's `default`; tell the user in one line, and record it as an assumption.
+   - Send the answers back to the same agent with `SendMessage`; it recomputes the frontier and returns the next round. Repeat until it returns `frontier empty`. Then job `write`.
+   - Facts the agent found go in each card's description, so the user decides with the evidence in front of them. Never put a question to the user that the agent could have looked up.
+   - Do not ask a stock list. If a card names a cinema or any example from another domain, drop it.
 5. **Save as you go**: people stop without warning. Answers are saved by `ARC answer`, and agents write their file section by section with notes. After anything else worth keeping, run `ARC note <phase> "<done; left; draft file>"`.
 6. **Finish**: `ARC done <phase> "<file>" "<summary>"`. The file is the `.md`, relative to the idea's folder.
 7. **Report** the result in a few lines, most important finding first, with the file's path. For discover and market, give the `.html` path as the one to read, and offer to open it (`open`, `xdg-open` or `start`). Phases that say "waits for the user to approve" need their clear yes, then `ARC approve <phase>`. Silence or a new question is not a yes.

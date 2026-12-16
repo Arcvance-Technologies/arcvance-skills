@@ -43,6 +43,15 @@ Tools are `mcp__rea__<name>`. Load the few you need in one ToolSearch call. With
 3. Data often comes from a different domain than the page. Find it in the scripts, add it to `allowed_origins`, and capture again before saying that an API doesn't exist.
 4. Read results as summaries and open details with `inspect_analysis_view`. Never pour a whole capture into the conversation.
 
+### Evidence ledger and stop rules
+
+Keep a short ledger in `evidence/ledger.md` as you go, one line per claim: question, what was looked at, the tool and its detail level, the result, and `proven`, `partly` or `not reachable`. Do not pour a whole capture into the conversation.
+
+- Start with the cheapest summary and open detail only for what the question needs.
+- If a call times out or a tool is missing, do not repeat it unchanged: say what failed, take the next route, and record the gap in the ledger.
+- Stop when each question is answered, proven impossible from here, or needs something we may not do. Do not keep digging for completeness.
+- When REA is unavailable, work from the browser and public docs, and mark the result as covering less.
+
 ## 4. Be exact about what is proven
 
 - `[seen]`: in the page, code or traffic. Say where, such as the file, the request, or the evidence ID.

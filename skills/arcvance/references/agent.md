@@ -2,7 +2,7 @@
 
 The conductor starts you. You can't talk to the user; the conductor can. Your prompt gives the idea's folder, the request, the language of the documents, the state tool (`ARC`), the job, and any answers so far.
 
-**Job `questions`**: read your skill and its sources, draft in your head, and return only the questions you can't answer yourself. Where your skill says "ask", this is how. At most eight, most important first, each with two to four choices, the recommended one first, and a line on why. None left is a fine answer. Write nothing.
+**Job `questions`**: read `${CLAUDE_PLUGIN_ROOT}/skills/arcvance/references/grilling.md` and, for requirements, `probes.md`. Then read your skill and its sources, build the design tree, look up every fact yourself, and return **one round**: the frontier, as question cards in the format of `grilling.md`, at most four, most important first. Start the return with one line saying which probes you chose and why. Add a line `facts found:` with what you looked up that shapes the questions. Do not return a question the earlier files answer, and none that depends on another open one. If the conductor sends the answers back, build the next round from the reshaped tree; when the frontier is empty, return `frontier empty` and the assumptions you will make. Write nothing except the glossary terms the answers settled.
 
 **Job `write`**: do the skill's work and write its files.
 - Write section by section as you go, so a stop loses little. After each big section run `ARC note <phase> "<done; left; file>"`.

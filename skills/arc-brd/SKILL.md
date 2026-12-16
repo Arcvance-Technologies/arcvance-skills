@@ -4,26 +4,33 @@ description: Plan an idea and write its Business Requirements Document after ask
 disable-model-invocation: true
 ---
 
-# BRD
+# Requirements (BRD)
 
-Write the document everyone agrees on before any technology is chosen. Write `05-brd.md`. Sources: the files before it, and the user's answers.
+Gather requirements properly, then write the document everyone agrees on before any technology is chosen. Write `05-brd.md` and `05-glossary.md`. Sources: the files before it, and the user's answers. This phase is an interview first and a document second.
 
-## Ask
+Read `references/grilling.md` (how to ask) and `references/probes.md` (what to ask for this kind of product) in the arcvance skill folder before anything else.
 
-Draft silently first, then ask only where the draft has a hole that changes the product. Usual holes, most important first:
+## 1. Classify and read
 
-1. Who uses it, and which of them matters most at launch? Think of every side: customer, partner, staff, admin.
-2. Which extra features from discover go in the first version? Recommend one or two, not all.
-3. First country, languages and currencies.
-4. Where it runs: web, Android, iPhone, counter device.
-5. The business rules of this domain. For reservations: how long a seat is held, cancellation and refund, limits per person, group booking, what happens on a double payment.
-6. Who supplies the content or stock, and how it gets in.
-7. Deadline and budget.
-8. What would make them call it a success after three months.
+1. Read the request, discover, market and the verdict. Note every doubt the verdict raised and every `not found` a decision depends on.
+2. Choose the probes: the base probes plus each conditional probe the idea triggers. Say which, and why, in your first line. A child-facing marketplace gets the marketplace, children, payments and content probes, not a booking-seat script.
+3. Look up every fact the probes need that you can find: the rules in the target country (official regulator pages), typical prices, what competitors do. Write each as `[fact]` with its link, or `not found`.
 
-Ask in rounds of up to four and stop when the remaining gaps have safe defaults. Record those as assumptions.
+## 2. Build the tree, then ask in rounds
 
-## Write
+Build the design tree silently. Then run job `questions` as `grilling.md` describes: the frontier first, at most four question cards per call, each with a recommended option, its reason and its default. Typical first round: who matters most, the one success number, the first version's edge, and the money model. Typical later rounds: the rules that follow from those answers, and the scenarios.
+
+Do not ask about a technology. Do not ask what you can look up. Do not pad.
+
+Stop when the frontier is empty. A decision the user leaves to you takes your recommendation and is listed under assumptions with an owner.
+
+## 3. Glossary and decisions
+
+While asking, settle the product's words in `05-glossary.md`: one line per term, no technology, plus "not to be confused with" where two words are close (account and user, lesson and session). Use only these words from here on.
+
+Any decision that is hard to reverse, surprising without context and a real trade-off becomes `adr/NNNN-<slug>.md`.
+
+## 4. Write
 
 ```markdown
 # <Name>: Business Requirements
@@ -31,7 +38,7 @@ Version · Date · Status: draft
 
 ## 1. Summary            what, for whom, why, in half a page
 ## 2. Goals              each with a number and a date
-## 3. Users              each with what they need most
+## 3. Users              each with what they need most; who matters most at launch
 ## 4. Scope              first version / later / not doing, each with a reason
 ## 5. Journeys           J1, J2...: numbered steps, then what happens when it goes wrong
 ## 6. Requirements
@@ -39,17 +46,25 @@ Version · Date · Status: draft
 ## 7. Business rules     R1, R2...: exact numbers, no "reasonable time"
 ## 8. Quality            speed, availability, users at once, privacy, accessibility, languages
 ## 9. Money              how it earns, prices, fees, refunds
-## 10. Laws and data     personal data held, why, how long
+## 10. Laws and data     personal data held, why, how long, who may see it, the rules that apply with links
 ## 11. Plan              milestones, smallest useful version first
 ## 12. Risks             including the verdict's doubts, each with an answer
 ## 13. Assumptions and open questions   each with an owner
+## 14. Questions asked   every question, the options, the recommendation, the answer (copy from the state tool's record)
 ```
 
-- **From** points to where a requirement came from: a discover finding, a market fact, or the user. A requirement with no origin is cut or asked about.
+- **From** points to where a requirement came from: a discover finding, a market fact, a question id, or the user. A requirement with no origin is cut or asked about.
 - **Done when** is something a person can check by using the product.
 - Priorities are must, should, could. If more than about 60% is must, push back and cut.
 - No technology names, except where the user has a real limit, such as an existing system.
+- Section 14 makes the interview auditable: a reader can see what was asked and what was assumed.
 
-## Check, then hand over
+## 5. Check, then hand over
 
-Does every journey have its failure path? Does every must have a check? Does anything contradict? Fix, then show the user the scope, the rules and the open questions rather than the whole file, and ask for approval. Once approved, set the status to approved. A later change raises the version and adds a line on what changed.
+- Does every journey have its failure path? Does every must have a check? Does anything contradict the glossary or another rule?
+- Does every probe you chose show up as a requirement, a rule or an assumption? A probe with no trace was skipped: go back.
+- Does every doubt in the verdict appear under risks, each with an answer?
+
+Fix, then show the user the scope, the rules, the assumptions and the open questions rather than the whole file, and ask for approval. Once approved, set the status to approved. A later change raises the version and adds a line on what changed.
+
+The state tool refuses `done brd` unless the 14 sections, at least one F and one R id, the status line and `05-glossary.md` exist.
