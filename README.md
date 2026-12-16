@@ -16,7 +16,7 @@ It moves to the next step on its own, stops only when it needs your answer or ap
 
 ## Website
 
-The plugin's website is in [`site/`](site/): every skill explained step by step, the flow, and the models, built with Astro. `cd site && pnpm install && pnpm dev` to preview. A test fails if a skill is added without a page.
+The plugin's website lives in its own repository, [arcvance-skills-site](https://github.com/Arcvance-Technologies/arcvance-skills-site): every skill explained step by step, the flow, the models and the why-chain, built with Astro and pnpm. When a skill changes here, update `src/data/skills.ts` there.
 
 ## Install
 
