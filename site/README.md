@@ -5,11 +5,11 @@ The public page for the Arcvance plugin: the flow, the models, and every skill e
 The content lives in `src/data/skills.ts`. Update it whenever a skill in `../skills/` changes.
 
 ```bash
-npm ci
-npm run dev        # http://localhost:4321/arcvance-skills/
-npm run build      # writes dist/
+pnpm install
+pnpm dev        # http://localhost:4321/arcvance-skills/
+pnpm build      # writes dist/
 ```
 
-Set `SITE_URL` and `BASE_PATH` when deploying to a real domain, for example `SITE_URL=https://skills.example.com BASE_PATH=/ npm run build`.
+Set `SITE_URL` and `BASE_PATH` when deploying to a real domain, for example `SITE_URL=https://skills.example.com BASE_PATH=/ pnpm build`.
 
 Animations respect the reader's "reduce motion" setting.
