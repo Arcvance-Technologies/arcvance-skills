@@ -87,6 +87,15 @@ Discover, reverse and market don't depend on each other, so they can run in any 
 | 9 | **Tickets** | Creates all tickets at once, with QA cases and connected areas | | Yes |
 | 10 | **Implement** | Builds, reviews and tests one ticket at a time | Yes | |
 
+### Extra skills you can call on their own
+
+| Command | Use it to |
+|---|---|
+| `/arcvance:grill <topic>` | Be interviewed about any plan or decision until you and Claude agree, outside the phases |
+| `/arcvance:questionnaire <topic>` | Turn a question you cannot answer into a document for a lawyer, tutor, client or developer |
+| `/arcvance:explain` | Say "that did not land": the last message is explained again in simple words with your project's terms |
+| `/arcvance:retro` | Review a run and get proposed fixes to the skills and checks, with evidence |
+
 ### How the questions work
 
 Arcvance interviews you instead of reading out a fixed list. For the requirements, stack and design phases the specialist builds a tree of decisions, looks up every fact it can find itself, and asks only the decisions that are yours, a few at a time, each with a recommended answer and the evidence behind it. Your answers open the next round. The questions depend on the product: a children's tutoring marketplace gets safeguarding, consent, vetting and commission questions, not a seat-booking script. Every question, the options, the recommendation and your answer are kept in the BRD. See `skills/arcvance/references/grilling.md` and `probes.md`.

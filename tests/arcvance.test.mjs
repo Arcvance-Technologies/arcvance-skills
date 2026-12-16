@@ -134,7 +134,8 @@ test('hooks are silent outside Arcvance projects and on bad input', () => {
 
 test('every phase has a skill, and only the conductor costs tokens when idle', () => {
   const dirs = fs.readdirSync(path.join(repo, 'skills')).sort();
-  assert.deepEqual(dirs, ['arcvance', ...[...PHASES, 'setup'].map((p) => `arc-${p}`)].sort());
+  // Phase skills, the conductor, and four standalone skills the user calls by name (all hidden from the model, so no idle cost).
+  assert.deepEqual(dirs, ['arcvance', 'explain', 'grill', 'questionnaire', 'retro', ...[...PHASES, 'setup'].map((p) => `arc-${p}`)].sort());
   for (const n of dirs) {
     const text = fs.readFileSync(path.join(repo, 'skills', n, 'SKILL.md'), 'utf8');
     const [, fm] = text.split('---\n');
@@ -347,4 +348,22 @@ test('the engineering and UI rules exist and the agents and phases use them', ()
   assert.match(read('skills/arc-tickets/references/template.md'), /verify: it fails/);
   assert.match(read('skills/arcvance/references/grilling.md'), /Lay out the approaches/);
   assert.ok(fs.existsSync(path.join(repo, 'docs/knowledge.md')));
+});
+
+test('standalone skills exist, are user-invoked and short, and every skill stays small', () => {
+  for (const s of ['grill', 'questionnaire', 'explain', 'retro']) {
+    const text = fs.readFileSync(path.join(repo, `skills/${s}/SKILL.md`), 'utf8');
+    assert.match(text, new RegExp(`^---\\nname: ${s}\\n`), `${s} needs frontmatter`);
+    assert.match(text, /disable-model-invocation: true/);
+    assert.ok(text.split('\n').length < 40, `${s} is too long`);
+  }
+  assert.match(fs.readFileSync(path.join(repo, 'skills/grill/SKILL.md'), 'utf8'), /grilling\.md/);
+  // Sprawl guard: a skill file that grows past this should push reference material into references/.
+  for (const dir of fs.readdirSync(path.join(repo, 'skills'))) {
+    const f = path.join(repo, 'skills', dir, 'SKILL.md');
+    if (fs.existsSync(f)) assert.ok(fs.readFileSync(f, 'utf8').split('\n').length <= 120, `${dir}/SKILL.md is over 120 lines: move reference material to references/`);
+    const d = fs.readFileSync(f, 'utf8').match(/^description:\s*(.+)$/m)?.[1] ?? '';
+    assert.ok(d.length <= 420, `${dir} description is too long: it costs context every turn`);
+  }
+  assert.match(fs.readFileSync(path.join(repo, 'skills/arcvance/references/engineering-rules.md'), 'utf8'), /Tautological/);
 });
