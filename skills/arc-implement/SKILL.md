@@ -36,6 +36,14 @@ Unless the user chose `all`, work one ticket at a time with a gate each side:
 - **After** a ticket, show what works now, how to try it, the QA results and any case still open. Ask: **Next ticket** (recommended), **Change something in this one**, **Stop here**, plus Other.
 - A ticket that is `blocked` or has a case that cannot run yet (it needs a deploy, a real device, another account) is shown with exactly what is missing. Ask what to do: **Do the missing step first** (recommended, if it is a ticket), **Move that case to a later ticket**, **Leave it blocked and continue with the next ready ticket**, plus Other. Never mark such a case passed.
 
+## Evidence gate
+
+Never say a ticket works, or write "done", until the command that proves it has run in this turn and you have read its output and exit code. The reviewer's `PASS` and the developer's report are claims, not evidence: run the ticket's `auto` cases yourself once before closing. Keep the proof (command and result) in the `--evidence` of `ARC qa`.
+
+## Continuous mode (only if the user chose `all`)
+
+Work through ready tickets without asking between them, with a fresh developer agent and a fresh reviewer each time. Do not stall on small questions: decide, and write a ruling in `10-implement.md`: `Ruling: <what> — <why> — <cost if wrong>`. Stop only for: something irreversible or destructive; anything security-sensitive; a side effect outside the code folder (push, merge, publish, deploy, spending); three failed review rounds; a plan so broken every path is a guess.
+
 ## Each ticket
 
 1. Say which ticket and what will work afterwards. `ARC ticket <id> doing`.

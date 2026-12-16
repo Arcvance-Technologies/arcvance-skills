@@ -32,7 +32,10 @@ Behaviour, screens, states and the exact words shown. Link the sections of the B
 | Payment (5) | Reads the hold's end time | Paying after the hold ended | QA-4.5 |
 
 ## How
-Files or modules, tables and API, the official package with its docs link, automatic tests to write.
+Files or modules and what each is responsible for, the exact names and signatures that other tickets rely on, tables and API, the official package with its docs link, and the checks as steps, each with a result you can read:
+1. Write the test for QA-4.1 → verify: it fails because the hold does not exist yet
+2. Write the least code that passes → verify: the test passes
+3. Run the whole suite and the build → verify: exit 0
 
 ## QA testing
 | ID | Type | Start with | Steps | Expected | Run | Result |

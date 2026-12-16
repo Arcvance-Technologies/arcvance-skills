@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Decide what people see and do, precisely enough to build without guessing, and let them try it before it is built. Write `08-design.md`. Sources: `05-brd.md`, `05-glossary.md`, the choices in `06-stack.md`, the API in `07-system.md` and the journeys in `01-discover.md`.
 
-Read `references/grilling.md` in the arcvance skill folder before asking.
+Read `references/grilling.md` (how to ask) and `references/ui-rules.md` (the priority ladder, tokens and the pre-delivery checklist) in the arcvance skill folder before you start.
 
 ## 1. Decide what question the design must answer
 
@@ -39,7 +39,7 @@ Run job `questions` as `grilling.md` says. Look up first: the brand files in the
 1. **Screen map**: every screen, which journey step it serves, and how people move between them (mermaid). A screen that serves no journey goes.
 2. **Each screen**: its one main action, what it shows in order of importance, and where the data comes from.
 3. **Every state**: loading, empty, error, success, no permission, slow or lost network, plus the domain's own states from the BRD rules. Write the real words shown, in glossary terms.
-4. **Look**: colours, type, spacing and corners as exact values, for light and dark if needed. Text contrast 4.5:1 or better.
+4. **Look**: colours, type, spacing and corners as exact values in three token layers (primitive, semantic, component) from `ui-rules.md`, for light and dark if needed. Text contrast 4.5:1 or better.
 5. **Components**: use the chosen framework's official or recommended kit. List what is used as is, what is changed, and what is custom.
 6. **For everyone**: keyboard use, screen reader names, touch targets, text that grows, and meaning never by colour alone. Leave room for longer words in other languages. For children's products: reading level, no dark patterns, no pressure timers unless a rule requires one.
 
@@ -58,4 +58,4 @@ Build `prototype/index.html` in the idea's folder, one file, made-up data, no pe
 
 Direction in three lines · What the prototype settled and what it did not · Screen map · Screens with states and text · Look · Components · Accessibility · Open points.
 
-Check that every must requirement has a screen or a reason not to, and that every word shown is a glossary word. Then ask for approval.
+Run the pre-delivery checklist in `ui-rules.md` on the prototype and say which lines failed. Check that every must requirement has a screen or a reason not to, and that every word shown is a glossary word. Then ask for approval.

@@ -236,6 +236,10 @@ The HTML reports are single files that open in any browser and can be sent to an
 | A ticket won't close | Some QA cases have not passed. Ask `/arcvance` which ones |
 | A state file "is not valid JSON" | Restore that file from git |
 
+## Influences
+
+The skills were shaped by reviewing widely used skill collections: Matt Pocock's skills, Superpowers, the Karpathy-derived coding guidelines, UI/UX Pro Max and REA. The ideas, and where each landed, are in [docs/knowledge.md](docs/knowledge.md). Please check each project's own licence before reusing its text.
+
 ## Development
 
 ```bash

@@ -337,7 +337,13 @@ function recordQa(dir, rawArgs) {
     const c = qaCases(text).find((x) => x.id === w);
     if (!c) throw new Error(`ticket ${t.id} has no case ${w}`);
     const row = [c.id, c.type, c.start, c.steps, c.expected, c.run, result];
-    text = text.replace(c.line, () => `| ${row.join(' | ')} |`);
+    // Replace the case's own line inside the QA table, never a look-alike elsewhere in the file.
+    const lines = text.split('\n');
+    const from = lines.findIndex((l) => /^## QA testing\s*$/.test(l));
+    const at = lines.findIndex((l, i) => i > from && l === c.line);
+    if (from < 0 || at < 0) throw new Error(`could not find ${w} in the QA testing table of ticket ${t.id}`);
+    lines[at] = `| ${row.join(' | ')} |`;
+    text = lines.join('\n');
   }
   fs.writeFileSync(file, text);
   writeIndex(path.dirname(dir));
