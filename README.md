@@ -20,27 +20,19 @@ The plugin's website lives in its own repository, [arcvance-skills-site](https:/
 
 ## Install
 
-You need [Claude Code](https://code.claude.com/docs) and Node.js. This repository is private, so your GitHub account needs access to it.
+You need [Claude Code](https://code.claude.com/docs) and Node.js 18 or newer.
 
 ```bash
-claude plugin marketplace add git@github.com:Arcvance-Technologies/arcvance-skills.git
-claude plugin install arcvance@arcvance
+npx arcvance
 ```
 
-Restart Claude Code afterwards.
+Restart Claude Code afterwards. `npx arcvance@latest update` brings it up to date, and `npx arcvance uninstall` removes it. Your `.arcvance` project folders are never touched.
 
 | Optional | Needed for |
 |---|---|
 | Web search in Claude Code | The discover and market phases |
 | [REA](https://rea.tools), set up with `npx rea-agents setup` | Deep reverse engineering of websites, apps and built folders |
 | Your tracker's official tool, such as `gh` or the Jira or Linear connector | Sending tickets to that tracker |
-
-To update later:
-
-```bash
-claude plugin marketplace update arcvance
-claude plugin update arcvance@arcvance
-```
 
 ## Quick start
 
@@ -316,7 +308,7 @@ The HTML reports are single files that open in any browser and can be sent to an
 | Problem | Try |
 |---|---|
 | `/arcvance` is not found | Restart Claude Code, or use `/arcvance:arcvance` |
-| `Repository not found` while installing | Your GitHub account has no access to this repository, or git is using another account |
+| `npx arcvance` says Claude Code is not installed | Install Claude Code, and check that `claude --version` works in the same terminal |
 | Discover or market finds little | Check that web search is available in Claude Code |
 | Reverse engineering tools are missing | Run `npx rea-agents setup`, then restart Claude Code |
 | A ticket won't close | Some QA cases have not passed. Ask `/arcvance` which ones |
@@ -336,10 +328,20 @@ claude --plugin-dir .      # try it without installing
 
 ```
 .claude-plugin/   plugin and marketplace details
+bin/              the npx installer
+scripts/          the version bump
 agents/           one specialist for each phase, plus the reviewer
 hooks/            token counting and the resume reminder
 skills/           the conductor and the phase skills
 tests/            automatic checks
 ```
 
-To change how a phase works, edit its `SKILL.md`. To change what is enforced, edit `skills/arcvance/scripts/` and the tests. Raise `version` in `.claude-plugin/plugin.json` with each release, so installed copies update.
+To change how a phase works, edit its `SKILL.md`. To change what is enforced, edit `skills/arcvance/scripts/` and the tests.
+
+### Versions
+
+Every release raises the version, so installed copies update. `npm run bump` takes 0.1.0 to 0.1.1 for fixes and small changes; `npm run bump -- major` makes 1.0.0, the big launch. It writes both `package.json` and `.claude-plugin/plugin.json`.
+
+### Publishing to npm
+
+`npm login`, then `npm publish` from this folder. The tests run first. The package holds the plugin itself (`.claude-plugin`, `agents`, `hooks`, `skills`, `bin` and this README), so **everything in it is public**. `npm pack --dry-run` lists it. Raise the version before each publish; npm refuses one it already has.

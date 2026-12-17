@@ -1,6 +1,6 @@
 {
   "name": "arcvance",
-  "version": "0.9.0",
+  "version": "0.1.0",
   "description": "Takes a product idea from one sentence to research, an honest verdict, BRD, system design, tickets and code. One conductor, saved progress, measured tokens.",
   "author": {
     "name": "Arcvance"

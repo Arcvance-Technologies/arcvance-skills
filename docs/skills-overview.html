@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arcvance skills: what exists and how the flow runs (v0.9.0)</title>
+<title>Arcvance skills: what exists and how the flow runs (v0.1.0)</title>
 <style>
   :root {
     --bg: #f7f7f4; --card: #ffffff; --ink: #1d1d1b; --muted: #5f5f58; --line: #e2e1da;
@@ -87,7 +87,7 @@
 <body>
 <main>
   <h1>Arcvance skills: what exists and how the flow runs</h1>
-  <p class="lead">Plugin version 0.9.0, 17 December 2026. One command, <code>/arcvance &lt;idea&gt;</code>, takes an idea from "does this already exist?" to working, tested code. It moves to the next step by itself and stops only when it needs the owner's answer, review or approval.</p>
+  <p class="lead">Plugin version 0.1.0, 17 December 2026. One command, <code>/arcvance &lt;idea&gt;</code>, takes an idea from "does this already exist?" to working, tested code. It moves to the next step by itself and stops only when it needs the owner's answer, review or approval.</p>
 
   <nav aria-label="Sections">
     <a href="#count">Counts</a><a href="#flow">The flow</a><a href="#loop">How it runs itself</a><a href="#why">Ask why / what if</a><a href="#models">Which model</a><a href="#tracks">Product or feature</a><a href="#owner">Owner and review</a>
@@ -175,7 +175,7 @@
   </section>
 
   <section id="why" aria-labelledby="h-why">
-    <h2 id="h-why">New in 0.8.0: ask why, and what if</h2>
+    <h2 id="h-why">Ask why, and what if</h2>
     <p>Every phase leaves a link: a commit starts with its ticket (<code>T5</code>), a ticket lists the requirements it covers, each requirement's <em>From</em> names the question (<code>Q-brd-3</code>) or idea (<code>idea 2</code>) it came from, and each saved question keeps the evidence it was asked with. Two read-only commands follow those links. Neither changes anything.</p>
     <div class="grid2">
       <div class="card"><h3><code>why</code>: from code back to the evidence</h3>
@@ -341,13 +341,13 @@ recheck only what is listed above</pre>
     <h2 id="h-size">Size: instructions the model has to read</h2>
     <p>Fewer lines means fewer tokens per run. Counted with <code>wc -l</code> on all skill, agent and guide files.</p>
     <div class="bars" role="img" aria-label="Arcvance about 1,470 lines of instructions; the reference collection about 10,900 lines of skill files.">
-      <div class="bar"><span>Arcvance 0.8.0 (all)</span><i style="width:13.5%"></i><em>~1,470</em></div>
+      <div class="bar"><span>Arcvance (all)</span><i style="width:13.5%"></i><em>~1,470</em></div>
       <div class="bar"><span>Reference collection (SKILL.md only)</span><i class="ref" style="width:100%"></i><em>~10,900</em></div>
     </div>
     <p style="color:var(--muted);font-size:14px">The reference collection was read for ideas only; nothing from it is copied. The largest Arcvance skill is 79 lines.</p>
   </section>
 
-  <footer>Made from the repository on 17 December 2026 · Arcvance plugin 0.9.0.</footer>
+  <footer>Made from the repository on 17 December 2026 · Arcvance plugin 0.1.0.</footer>
 </main>
 </body>
 </html>
