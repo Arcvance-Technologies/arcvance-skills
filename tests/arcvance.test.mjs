@@ -322,6 +322,7 @@ test('every question is multiple choice with a typed way out, and building goes 
   assert.match(read('skills/arcvance/references/grilling.md'), /Every question is multiple choice/);
   assert.match(read('skills/arcvance/references/grilling.md'), /Other/);
   assert.match(read('skills/arcvance/SKILL.md'), /Every question is multiple choice, in AskUserQuestion/);
+  for (const f of ['skills/arcvance/SKILL.md', 'skills/arcvance/references/grilling.md']) assert.match(read(f), /Not sure, ask the client[\s\S]*@unsure[\s\S]*@skip/, f);
   assert.match(read('skills/arcvance/SKILL.md'), /\*\*Approve\*\* \(recommended\)/);
   assert.match(read('skills/arc-setup/SKILL.md'), /\*\*Other\*\*/);
   assert.match(read('skills/arc-tickets/SKILL.md'), /Build ticket by ticket, asking before each/);
@@ -555,4 +556,80 @@ test('why-chain: a line of code traces back to the evidence, and impact traces a
   assert.match(ok(d, 'impact', 'Q-brd-1'), /requirements: F1, R1/);
   assert.match(ok(d, 'impact', 'idea 1'), /requirements: F2\ntickets: 2 \[Progress\][\s\S]*code: no commits yet/);
   fails(d, /no answer 9/, 'impact', '9');
+});
+
+const CARD = (id, question, assume) => `id: ${id}\nquestion: ${question} Or choose Other to type your own.\nwhy: it changes what is built [fact: example]\noptions:\n- Parents (Recommended): one payer\n- Students: needs a card of their own\nrecommend: Parents\ndefault: ${assume}\nneeds: none`;
+const doc = (d, f) => fs.readFileSync(path.join(d, '.arcvance/movies/documents', f), 'utf8');
+
+test('a question nobody can answer does not stop the work: it is assumed and put to the client', () => {
+  const d = idea();
+  ok(d, 'start', 'discover');
+  ok(d, 'ask', 'discover', CARD('Q-brd-1', 'Who pays for lessons?', 'Parents pay'), CARD('Q-brd-2', 'Which country first?', 'UK only'), 'Cash too?');
+  assert.ok(!fs.existsSync(path.join(d, '.arcvance/movies/documents/client-report.html')), 'nothing waits yet');
+  const out = ok(d, 'answer', '@unsure: finance decides', '@skip', 'No cash');
+  assert.match(out, /answer 1 waits for the client; carry on, assuming: Parents pay/);
+  assert.match(out, /answer 2 waits for the client; carry on, assuming: UK only/);
+  fails(d, /already answered/, 'ask', 'discover', CARD('Q-brd-1', 'Who pays for lessons?', 'Parents pay'));
+  assert.match(ok(d, 'status'), /waiting for the client: answer 1, 2; report to send: .*client-report\.html/);
+  assert.match(ok(d, 'next'), /waiting for the client: answer 1, 2/);
+
+  for (const f of ['client-report.html', 'client-report.md']) {
+    const r = doc(d, f);
+    assert.match(r, /Who pays for lessons\?/); assert.match(r, /Parents pay/); assert.match(r, /No cash/);
+    assert.doesNotMatch(r, /asha@example\.com|choose Other|Recommended|finance decides/, `${f} goes outside the team`);
+  }
+  assert.doesNotMatch(doc(d, 'client-report.html'), /<(link|img)\b|src=/, 'one file, nothing loaded from outside');
+
+  const rec = doc(d, 'record.md');
+  assert.match(rec, /The request, word for word: "movie reservation"/);
+  assert.match(rec, /Waiting for the client\.\*\* Assumed meanwhile: Parents pay/);
+  assert.match(rec, /Not known by asha@example\.com on .*: "finance decides"/);
+  assert.match(rec, /asha@example\.com: answered 1 question\(s\), left 2 for the client/);
+});
+
+test('the client\'s reply settles the assumption, and only the owner records it', () => {
+  const d = idea();
+  ok(d, 'start', 'discover');
+  ok(d, 'ask', 'discover', CARD('Q-brd-1', 'Who pays for lessons?', 'Parents pay'), CARD('Q-brd-2', 'Which country first?', 'UK only'));
+  ok(d, 'answer', '@skip', '@skip');
+  failsAs('bob@example.com', d, /only asha/, 'client', '1', '@yes');
+  fails(d, /no answer 9/, 'client', '1', '@yes', '9', 'x');
+  assert.match(ok(d, 'status'), /waiting for the client: answer 1, 2/, 'one bad pair saves nothing');
+  const out = ok(d, 'client', '1', '@yes', '2', 'India first');
+  assert.match(out, /answer 1: the client confirmed/); assert.match(out, /answer 2: saved from the client/);
+  assert.doesNotMatch(ok(d, 'status'), /waiting for the client/);
+  assert.match(doc(d, 'client-report.md'), /Nothing is waiting/);
+  const rec = doc(d, 'record.md');
+  assert.match(rec, /Answer from the client:\*\* Parents pay \(confirmed what was assumed\)/);
+  assert.match(rec, /Answer from the client:\*\* India first/);
+  assert.match(rec, /Before: assumed: UK only/);
+});
+
+test('every intent is kept, the documents follow each change, and hostile text is escaped', () => {
+  const d = idea();
+  ok(d, 'intent', 'also let parents book for two children');
+  assert.match(doc(d, 'record.md'), /"also let parents book for two children"/);
+  failsAs('bob@example.com', d, /only asha/, 'intent', 'drop refunds');
+  ok(d, 'start', 'discover');
+  ok(d, 'ask', 'discover', 'id: Q-x-1\nquestion: <img src=x onerror=alert(1)>?\ndefault: </script><b>x');
+  ok(d, 'answer', '@unsure');
+  assert.doesNotMatch(doc(d, 'client-report.html'), /<img|<b>x/);
+  const before = doc(d, 'record.md');
+  ok(d, 'documents');
+  assert.equal(doc(d, 'record.md'), before, 'making them again changes nothing');
+  ok(d, 'config', 'docs', 'Gujarati'); ok(d, 'documents');
+  assert.match(doc(d, 'client-report.html'), /lang="gu"/);
+});
+
+test('building on an unconfirmed assumption is said out loud, not blocked', () => {
+  const d = idea();
+  ok(d, 'start', 'discover');
+  ok(d, 'ask', 'discover', CARD('Q-brd-1', 'Who pays for lessons?', 'Parents pay'));
+  ok(d, 'answer', '@skip');
+  const dir = path.join(d, '.arcvance/movies');
+  fs.writeFileSync(path.join(dir, '05-brd.md'), '| F1 | Parent pays by card (assumed) | must | paid shows confirmed | Q-brd-1 |\n');
+  fs.mkdirSync(path.join(dir, 'tickets'));
+  fs.writeFileSync(path.join(dir, 'tickets/01-pay.md'), '---\nid: 1\ntitle: "[Payments] Parent pays"\nstatus: todo\ncovers: [F1]\n---\n');
+  assert.match(ok(d, 'ticket', '1', 'doing'), /ticket 1 rests on answer 1, still waiting for the client/);
+  assert.match(ok(d, 'impact', '1'), /client 1 "<the client's answer>"/);
 });

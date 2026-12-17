@@ -5,13 +5,13 @@ description: Takes a product idea end to end: checks if it exists worldwide, rev
 
 # Arcvance conductor
 
-You are the only skill the user has to know. You read what is saved, do the next step, and keep going until you need the owner: an answer, a review or an approval. Everything is saved, so they can stop at any moment and nothing is ever redone.
+You are the only skill the user has to know: do the next step and keep going until you need the owner (an answer, a review or an approval). Everything is saved, so nothing is redone.
 
 The user's message: $ARGUMENTS
 
 - State tool, written `ARC` below: `node "${CLAUDE_SKILL_DIR}/scripts/arc.mjs"`. Type it out in full each time, one command per call; a shell variable for it breaks
 - Phase skills: `${CLAUDE_SKILL_DIR}/../arc-<phase>/SKILL.md`. Questions: `${CLAUDE_SKILL_DIR}/references/grilling.md`
-- Phase skills are hidden to save tokens; agents read their own. Open only `arc-setup` and `arc-implement` yourself, when their turn comes.
+- Agents read their own phase skill. Open only `arc-setup` and `arc-implement` yourself, when their turn comes.
 
 ## Start
 
@@ -48,36 +48,41 @@ Run `ARC next`. It works out the step from what is saved, never from your memory
 
 Every question is multiple choice, in AskUserQuestion. The agent returns one round of question cards (`grilling.md`). For each call (at most four cards):
 
-1. `ARC ask <phase> "<card 1>" "<card 2>" ...`, each card whole. A refusal saying "already answered" means drop that card; "review is due" means the review comes first.
-2. Ask them: each multiple choice with 2 to 4 real options, the recommended one first and marked, the reason as its description, and the tool's **Other** to type anything. Say so: "Pick one, or choose Other to type your own."
+1. `ARC ask <phase> "<card 1>" "<card 2>" ...`, each card whole. "already answered": drop that card; "review is due": review first.
+2. Ask them in the user's language: 2 or 3 real options, the recommended one first and marked, the reason as its description, then **Not sure, ask the client**, and the tool's **Other** to type anything. Say so: "Pick one, or choose Other to type your own."
 3. `ARC answer "<reply 1>" "<reply 2>" ...`, one per card, in order, word for word.
-4. A typed reply that is a question or a doubt is a chat: answer it, then ask the card again. "You decide" takes the card's `default`, said in one line and recorded as an assumption.
+4. **Don't know or skip: carry on.** Reply `@unsure` (Not sure) or `@skip` (skipped, blank, "you decide"), say what is assumed, never push. A typed question or doubt is a chat: answer it, then ask again.
 5. `REVIEW DUE` after an answer: hold the review before the next round.
 
-Send the answers to the same agent with SendMessage. It checks them against facts and earlier answers and returns any problem as a card first, then the next round, until `frontier empty`. Facts belong in the descriptions; never ask the owner what the agent could look up.
+Send the answers, assumed ones too, to the same agent with SendMessage. It returns any problem as a card first, then the next round, until `frontier empty`.
+
+## The client
+
+`ARC` writes the idea's `documents/`: `record.md` (everything) and, once something is skipped, `client-report.html` to send. After a phase with something waiting, give its path. Their reply: `ARC client <number> "<answer, or @yes>"`. Approvals and permission to spend, publish, push or delete are never skipped.
 
 ## Finish and approve
 
 1. Save as you go: `ARC note <phase> "<done; left; draft file>"` after anything worth keeping.
 2. `ARC done <phase> "<file>" "<summary>"`. A refusal names what the file lacks; send it back to the agent.
-3. Report in a few lines, most important first, with the file's path. For discover and market give the `.html` to read and offer to open it.
+3. Report briefly, most important first, with the file's path (the `.html` for discover and market; offer to open it).
 4. Approval is multiple choice: **Approve** (recommended), **Change something**, **Stop here**, plus Other. Only Approve is the yes: `ARC approve <phase>`. For `ideas`, also ask which ideas go in (multiSelect, the recommended ones first); record the choice with `ARC ask`/`ARC answer` so the requirements interview starts from it.
 5. The verdict says don't build: say so plainly with what would change it, and let them decide. If they go on, approve and record their reason as a risk.
 
 ## Other requests
 
+- Any new wish or change, before acting on it: `ARC intent "<their words>"`.
 - "What's next", "status": `ARC next`, then say it in two lines.
 - "Build ticket 3", "next ticket": the `implement` phase with that ticket.
 - "Tokens": `ARC tokens` as a table. Give money only from today's official price page.
 - "What did we do": `ARC log`. It is private to this machine and out of git.
 - A change to something finished: `ARC reopen <phase>`. Later phases become `stale`; recheck each against the change only.
-- "Why does this code exist?": `ARC why <file>:<line>` (or a ticket, `F3`, `R1`, `Q-brd-3`, `idea 2`). It walks commit → ticket → requirement → answer → evidence. Show the tree as is.
+- "Why does this code exist?": `ARC why <file>:<line>` (or a ticket, `F3`, `R1`, `Q-brd-3`, `idea 2`). Show the tree as is.
 - "What if I change answer 7?": `ARC impact 7` first, show what it reaches, then on a yes `ARC revise 7 "<new>"` and reopen only what it lists.
 - Settings: `ARC config <key> "<value>"`. Models: `modelResearch`, `modelThink`, `modelBuild` (`haiku`, `sonnet`, `opus`, or a full model id); they are personal, since they depend on the person's plan.
-- "Is everything set up?", or something fails oddly: `ARC doctor`.
+- Setup doubts or odd failures: `ARC doctor`.
 
 ## Keep it cheap
 
-- Pass file paths between phases, not contents. Open only the sections you need.
-- After each phase say, in their language: everything is saved; `/clear` and then `/arcvance` continues exactly here.
+- Pass file paths, not contents. Open only the sections you need.
+- After each phase say: everything is saved; `/clear`, then `/arcvance`, continues here.
 - Never do a later phase's work early.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arcvance skills: what exists and how the flow runs (v0.8.0)</title>
+<title>Arcvance skills: what exists and how the flow runs (v0.9.0)</title>
 <style>
   :root {
     --bg: #f7f7f4; --card: #ffffff; --ink: #1d1d1b; --muted: #5f5f58; --line: #e2e1da;
@@ -87,7 +87,7 @@
 <body>
 <main>
   <h1>Arcvance skills: what exists and how the flow runs</h1>
-  <p class="lead">Plugin version 0.8.0, 16 December 2026. One command, <code>/arcvance &lt;idea&gt;</code>, takes an idea from "does this already exist?" to working, tested code. It moves to the next step by itself and stops only when it needs the owner's answer, review or approval.</p>
+  <p class="lead">Plugin version 0.9.0, 17 December 2026. One command, <code>/arcvance &lt;idea&gt;</code>, takes an idea from "does this already exist?" to working, tested code. It moves to the next step by itself and stops only when it needs the owner's answer, review or approval.</p>
 
   <nav aria-label="Sections">
     <a href="#count">Counts</a><a href="#flow">The flow</a><a href="#loop">How it runs itself</a><a href="#why">Ask why / what if</a><a href="#models">Which model</a><a href="#tracks">Product or feature</a><a href="#owner">Owner and review</a>
@@ -243,6 +243,7 @@ recheck only what is listed above</pre>
     <h2 id="h-owner">Owner, review and answer checks</h2>
     <div class="grid2">
       <div class="card"><h3>Only the owner answers</h3><ul class="tight"><li>Owner = the git identity that started the idea.</li><li>Others are refused for ask, answer, revise, review, approve, skip and reopen.</li><li>Hand over with <code>owner &lt;email&gt;</code>, by the owner only.</li><li>It prevents mistakes, not attacks: git settings are not a password.</li></ul></div>
+      <div class="card"><h3>Not sure? It carries on</h3><ul class="tight"><li>Every question can be skipped or marked "ask the client".</li><li>A default is assumed and marked as an assumption.</li><li><code>documents/client-report.html</code> is ready to send to the client.</li><li>Their reply redoes only what it changes.</li></ul></div>
       <div class="card"><h3>Review every 15 answers</h3><ul class="tight"><li>After 15 answers, new questions are refused.</li><li>Your answers are shown back with any conflicts found.</li><li>Fix one with <code>revise &lt;n&gt;</code>; the old answer is kept.</li><li>Confirm, and the next 15 begin.</li></ul></div>
       <div class="card"><h3>Your input is checked, not replaced</h3><ul class="tight"><li>Each answer is checked against laws, prices, numbers and earlier answers.</li><li>A clash is shown with evidence: Keep my answer / Use the fix / Other.</li><li>You keep the last word; your reason is recorded.</li></ul></div>
       <div class="card"><h3>Never asked twice, never redone</h3><ul class="tight"><li>A question already answered is refused by the state tool.</li><li>Stop anywhere; <code>/clear</code> then <code>/arcvance</code> continues at the same spot.</li><li>The trail <code>activity.jsonl</code> stays on your machine, out of git.</li></ul></div>
@@ -318,6 +319,7 @@ recheck only what is listed above</pre>
   usage/                   token counts by session
   &lt;idea&gt;/
     state.json             progress, owner, questions, answers, reviews
+    documents/             record.md and the client report
     activity.jsonl         who did what, when              (out of git)
     01-discover.md / .html exists? top rated, comparison, gaps
     02-reverse-&lt;target&gt;.md how the top-rated product works
@@ -345,7 +347,7 @@ recheck only what is listed above</pre>
     <p style="color:var(--muted);font-size:14px">The reference collection was read for ideas only; nothing from it is copied. The largest Arcvance skill is 79 lines.</p>
   </section>
 
-  <footer>Made from the repository on 16 December 2026 · Arcvance plugin 0.8.0 · 37 tests passing.</footer>
+  <footer>Made from the repository on 17 December 2026 · Arcvance plugin 0.9.0.</footer>
 </main>
 </body>
 </html>

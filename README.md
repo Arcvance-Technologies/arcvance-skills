@@ -10,13 +10,13 @@ You need only one command:
 /arcvance movie reservation
 ```
 
-It moves to the next step on its own, stops only when it needs your answer or approval, and saves everything, so you can stop at any time and continue later. Only the person who started the idea answers its questions.
+It moves to the next step on its own, stops only when it needs your answer or approval, carries on when you don't know an answer, and saves everything, so you can stop at any time and continue later. Only the person who started the idea answers its questions.
 
-**Contents:** [Website](#website) · [Install](#install) · [Quick start](#quick-start) · [The flow](#the-flow) · [Step by step](#step-by-step) · [How it works inside](#how-it-works-inside) · [Stop and resume](#stop-and-resume) · [What you can say](#what-you-can-say) · [Files it creates](#files-it-creates) · [Tokens](#tokens) · [Limits](#limits) · [Problems](#problems) · [Development](#development)
+**Contents:** [Website](#website) · [Install](#install) · [Quick start](#quick-start) · [The flow](#the-flow) · [Step by step](#step-by-step) · [When you don't know](#when-you-dont-know-an-answer) · [How it works inside](#how-it-works-inside) · [Stop and resume](#stop-and-resume) · [What you can say](#what-you-can-say) · [Files it creates](#files-it-creates) · [Tokens](#tokens) · [Limits](#limits) · [Problems](#problems) · [Development](#development)
 
 ## Website
 
-The plugin's website lives in its own repository, [arcvance-skills-site](https://github.com/Arcvance-Technologies/arcvance-skills-site): every skill explained step by step, the flow, the models and the why-chain, built with Astro and pnpm. When a skill changes here, update `src/data/skills.ts` there.
+The plugin's website lives in its own repository, [arcvance-skills-site](https://github.com/Arcvance-Technologies/arcvance-skills-site): every skill explained step by step, the flow, the models and the why-chain, built with Next.js and pnpm. When a skill changes here, update `lib/skills.ts` there.
 
 ## Install
 
@@ -48,7 +48,7 @@ claude plugin update arcvance@arcvance
 2. Run `/arcvance` with your idea, for example `/arcvance movie reservation`.
 3. Answer the short setup: language first, then where tickets go, the document language, and how to explain things. It checks Node.js and your git identity first (`doctor`).
    Then say whether it is a new product or a feature in this codebase.
-4. It runs the next step by itself. Answer its multiple-choice questions (or choose Other and type your own); every 15 answers it shows them back for a check.
+4. It runs the next step by itself. Answer its multiple-choice questions (choose Other to type your own, or Not sure to ask your client later); every 15 answers it shows them back for a check.
 5. Read each result, then approve it or ask for a change.
 6. Repeat until the code is built. Run `/arcvance` any time to continue.
 
@@ -104,6 +104,19 @@ Discover, reverse and market don't depend on each other, so they can run in any 
 ### How the questions work
 
 Arcvance interviews you instead of reading out a fixed list. For the requirements, stack and design phases the specialist builds a tree of decisions, looks up every fact it can find itself, and asks only the decisions that are yours, a few at a time, each with a recommended answer and the evidence behind it. Your answers open the next round. The questions depend on the product: a children's tutoring marketplace gets safeguarding, consent, vetting and commission questions, not a seat-booking script. Every question, the options, the recommendation and your answer are kept in the BRD. See `skills/arcvance/references/grilling.md` and `probes.md`.
+
+### When you don't know an answer
+
+You are often not the one who decides: your client is. Every question has **Not sure, ask the client**, and you can skip any of them. Arcvance does not stop:
+
+1. It carries on with the recommended default and marks it as an assumption, not a decision.
+2. It puts the question in `documents/client-report.html` (and `.md`): plain words, the options, what was assumed, and what you have already decided. No e-mail addresses, models or file names are in it. Read it, then send it.
+3. Your client ticks their answers, presses **Copy my answers** and sends the text back.
+4. Paste it to `/arcvance`. It saves each reply, and if one differs from the assumption it shows which requirements, tickets and code it reaches, and redoes only those.
+
+Approvals, and permission to spend, publish, push or delete, are never assumed. Before a ticket that rests on an unconfirmed answer is built, you are told.
+
+`documents/record.md` keeps everything: what you asked for, in your words, every question with its options and answer, what was assumed, what the client said, changes, reviews and each step, with who and when. It is written from the saved state after every change and is meant to be committed with the project.
 
 ### Who answers, and the 15-answer review
 
@@ -242,6 +255,7 @@ Stop at any moment: close the window, or run out of time or tokens. Later, run `
 | `/arcvance <idea>` | Starts a new idea |
 | `/arcvance` | Continues where you stopped |
 | `/arcvance what's next?` | Shows the status and the next step |
+| `/arcvance my client answered: 3: Parents, 5: yes` | Saves the client's replies and redoes only what they change |
 | `/arcvance reverse engineer <website or folder>` | Runs the reverse phase on that target |
 | `/arcvance build ticket 3` | Builds that ticket. `next ticket` and `build all tickets` also work |
 | `/arcvance how many tokens?` | Shows tokens by phase |
@@ -260,6 +274,8 @@ Everything is saved in your project:
   <idea>/activity.jsonl    who did what and when, kept out of git
   movie-reservation/       one folder for each idea
     state.json             progress, approvals, questions and answers
+    documents/record.md    every intent, question, answer and step
+    documents/client-report.html  what to send your client (and .md)
     01-discover.html       report with charts, for people
     01-discover.md         short version, for the later phases
     02-reverse-<target>.md

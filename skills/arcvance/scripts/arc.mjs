@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { documentFiles, readCard, waiting, writeDocuments } from './documents.mjs';
 
 export const PHASES = ['discover', 'reverse', 'market', 'ideas', 'brd', 'stack', 'system', 'design', 'tickets', 'implement'];
 // These phases wait for the person's approval before the next one may start.
@@ -129,6 +130,8 @@ function upgrade(s) {
   delete s.question;
   // Answers given before reviews existed count as reviewed, so an old idea is not stopped for a review at once.
   s.reviewed ??= s.answers?.length ?? 0;
+  s.intents ??= [];
+  s.history ??= [];
   return s;
 }
 
@@ -231,7 +234,7 @@ function hook() {
       const slug = st.config().active;
       const s = slug && st.state(slug);
       const next = s && nextPhase(s);
-      if (next) console.log(`Arcvance: "${slug}" is unfinished, next phase ${next}${s.reviewDue ? ', a 15-answer review is due' : ''}${s.open?.length ? `, ${s.open.length} question(s) open` : ''}. If the user wants to continue it, use the arcvance skill.`);
+      if (next) console.log(`Arcvance: "${slug}" is unfinished, next phase ${next}${s.reviewDue ? ', a 15-answer review is due' : ''}${s.open?.length ? `, ${s.open.length} question(s) open` : ''}${waiting(s).length ? `, ${waiting(s).length} waiting for the client` : ''}. If the user wants to continue it, use the arcvance skill.`);
       return;
     }
     const file = input.transcript_path;
@@ -505,6 +508,12 @@ function printReview(s) {
   list.forEach((a, i) => console.log(`${from + i + 1}. (${a.phase}) ${a.question.split('\n')[0]} => ${a.answer}${a.was ? `  [was: ${a.was.at(-1)}]` : ''}`));
 }
 
+// Questions the owner could not answer: the work carries on, and the client is asked.
+function printWaiting(folder, s) {
+  const list = waiting(s);
+  if (list.length) console.log(`waiting for the client: answer ${list.map((a) => a.n).join(', ')}; report to send: ${documentFiles(folder).report}`);
+}
+
 // One directive for the conductor: what to do now, worked out from what is saved, never from memory.
 function next(st, slug, s, me, m) {
   const folder = path.join(st.base, slug);
@@ -513,6 +522,7 @@ function next(st, slug, s, me, m) {
   console.log(`track: ${s.track ?? 'product'}\nanswers: ${s.answers.length}, ${sinceReview(s)} since the last review (review every ${REVIEW_EVERY})`);
   const recent = st.activity(slug, 5);
   if (recent.length) console.log(`recent: ${recent.map((e) => `${e.at.slice(0, 16)} ${e.cmd} ${e.args.join(' ').slice(0, 60)}`).join(' | ')}`);
+  printWaiting(folder, s);
   const say = (d) => console.log(`NEXT ${d}`);
   if (!me) return say('identity: nobody is signed in. Ask the user to set git config user.email, then run next again.');
   if (s.owner && s.owner.id !== me.id) return say(`read-only: ${label(s.owner)} owns this idea. Show where it stands; ask nothing and change nothing.`);
@@ -664,6 +674,16 @@ function why(folder, s, cfg, target) {
   }
 }
 
+// A ticket built on an assumption may need rework, so say so before it starts. It does not block.
+function warnAssumed(folder, s, id) {
+  const g = graph(folder, s);
+  const hit = new Set();
+  for (const r of g.tickets.get(id)?.covers ?? []) {
+    for (const o of origins(g, g.reqs.get(r)?.from ?? '')) if (o.kind === 'answer' && o.a.pending) hit.add(o.a.n);
+  }
+  if (hit.size) console.log(`note: ticket ${id} rests on answer ${[...hit].join(', ')}, still waiting for the client. Say so before building.`);
+}
+
 // What a change to one answer, idea or requirement reaches: requirements, tickets, and the code their commits touched.
 function impact(folder, s, cfg, root, target) {
   const g = graph(folder, s);
@@ -703,7 +723,7 @@ function impact(folder, s, cfg, root, target) {
   console.log(`tickets: ${tix.map((t) => `${t.id} ${t.title} [${t.status}]`).join('; ') || 'none'}`);
   console.log(`code: ${files.size ? [...files].map(([f, ids]) => `${f} (T${ids.join(', T')})`).join(', ') : 'no commits yet'}`);
   if (written.length) console.log(`phases written after it: ${written.join(', ')}`);
-  if (/^answer/.test(start)) console.log(`to change it: revise ${target} "<new answer>", then reopen ${answerPhase}; recheck only what is listed above`);
+  if (/^answer/.test(start)) console.log(`to change it: ${g.answers[Number(target) - 1]?.pending ? `client ${target} "<the client's answer>"` : `revise ${target} "<new answer>"`}, then reopen ${answerPhase}; recheck only what is listed above`);
 }
 
 // ---------- doctor: is this machine and folder ready? ----------
@@ -732,7 +752,58 @@ function doctor(dir, st) {
 // ---------- commands ----------
 
 let afterSuccess = null;
-const COMMANDS = 'status, next, why, impact, doctor, config, new, use, owner, track, start, done, approve, skip, reopen, note, ask, answer, review, revise, log, tokens, tickets, tickets check, ticket, qa';
+const COMMANDS = 'status, next, why, impact, doctor, documents, config, new, use, owner, track, intent, start, done, approve, skip, reopen, note, ask, answer, client, review, revise, log, tokens, tickets, tickets check, ticket, qa';
+
+// After a change: add it to the idea's history, then write the documents again from the new state.
+function keep(st, slug, me, cfg, cmd, args) {
+  st.log(slug, me, cmd, args);
+  if (cmd === 'use' || (cmd === 'review' && args[0] !== 'done')) return;
+  const s = st.state(slug);
+  const unsure = cmd === 'answer' ? args.filter((a) => PENDING.test(a)).length : 0;
+  const what = cmd === 'new' ? `started the idea: "${args[1]}"`
+    : cmd === 'ask' ? `asked ${args.length - 1} question(s) of ${args[0]}`
+      : cmd === 'answer' ? `answered ${args.length - unsure} question(s)${unsure ? `, left ${unsure} for the client` : ''}`
+        : `${cmd} ${args.join(' ')}`.slice(0, 300);
+  s.history.push({ at: now(), by: me?.id ?? '-', what });
+  st.saveState(slug, s);
+  writeDocuments(path.join(st.base, slug), slug, s, { order: PHASES, docs: cfg.docs });
+}
+
+// A reply the owner could not give: "@unsure" or "@skip", optionally with their words after a colon.
+const PENDING = /^@(skip|unsure)(?::\s*([\s\S]*))?$/i;
+
+function savedAnswer(q, reply, by) {
+  const a = { phase: q.phase, question: q.text, answer: reply, at: now(), by };
+  const m = String(reply).trim().match(PENDING);
+  if (!m) return a;
+  const assumed = readCard(q.text).assume;
+  return { ...a, answer: assumed ? `assumed: ${assumed} (waiting for the client)` : 'not answered (waiting for the client)', assumed, pending: { reason: m[1].toLowerCase(), note: m[2]?.trim() ?? '' } };
+}
+
+const written = (s, phase) => SETTLED.has(s.phases[phase]?.status) || s.phases[phase]?.status === 'review';
+
+// What the client sent back, one pair per answer. "@yes" means the assumption was right.
+function clientReplies(s, args, by) {
+  if (!args.length || args.length % 2) throw new Error('usage: client <answer number> "<their answer, or @yes>" [<number> "<answer>" ...]');
+  const changes = [];
+  for (let i = 0; i < args.length; i += 2) {
+    const n = Number(args[i]);
+    const a = s.answers[n - 1];
+    const reply = String(args[i + 1]).trim();
+    if (!a) throw new Error(`no answer ${args[i]}; there are ${s.answers.length}`);
+    const confirmed = reply.toLowerCase() === '@yes';
+    if (!reply || (confirmed && !a.assumed)) throw new Error(`answer ${n} has nothing assumed to confirm: give the client's answer in words`);
+    changes.push({ n, a, reply, confirmed });
+  }
+  return changes.map(({ n, a, reply, confirmed }) => {
+    a.was = [...(a.was ?? []), a.answer];
+    a.answer = confirmed ? a.assumed : reply;
+    delete a.pending;
+    a.client = { at: now(), by, confirmed };
+    if (confirmed) return `answer ${n}: the client confirmed what was assumed`;
+    return `answer ${n}: saved from the client${written(s, a.phase) ? `; ${a.phase} was already written: run impact ${n}, then reopen ${a.phase} if it differs from what was assumed` : ''}`;
+  });
+}
 
 function run(argv) {
   const [cmd, ...args] = argv;
@@ -769,7 +840,7 @@ function run(argv) {
       st.saveState(slug, { request: args[1], created: now(), owner: { ...me, since: now() }, track, phases: {}, open: [], answers: [], reviewed: 0, events: [{ at: now(), phase: 'conductor' }] });
     } else if (!st.state(slug)) throw new Error(`no idea named "${slug}"`);
     st.saveConfig({ ...cfg, active: slug });
-    afterSuccess = () => st.log(slug, me, cmd, args);
+    afterSuccess = () => keep(st, slug, me, cfg, cmd, args);
     return console.log(`active: ${slug}${cmd === 'new' ? `\nowner: ${label(me)}\ntrack: ${st.state(slug).track}` : ''}`);
   }
 
@@ -786,6 +857,7 @@ function run(argv) {
     console.log(`owner: ${label(s.owner)}${me && s.owner?.id === me.id ? ' (you)' : ''}`);
     const m = models(cfg);
     console.log(`track: ${s.track ?? 'product'}\nmodels: research ${m.research}, thinking ${m.think}, building ${m.build} (complex tickets use ${m.think})`);
+    printWaiting(path.join(st.base, slug), s);
     if (s.owner && me && s.owner.id !== me.id) console.log(`NOT_OWNER: you are ${label(me)}; you can read this idea, not answer or decide`);
     for (const p of PHASES) {
       const x = s.phases[p];
@@ -813,24 +885,45 @@ function run(argv) {
     return console.log(`${r.count} tickets with ${r.cases} QA cases: all complete`);
   }
   if (cmd === 'tokens') return printTokens(st, slug);
+  if (cmd === 'documents') {
+    const f = writeDocuments(path.join(st.base, slug), slug, s, { order: PHASES, docs: cfg.docs });
+    console.log(`record: ${f.record}`);
+    return console.log(fs.existsSync(f.report) ? `for the client: ${f.report}\nsame as text: ${f.text}\nwaiting for the client: ${waiting(s).length}` : 'for the client: nothing has been left for them yet');
+  }
   if (cmd === 'why') return why(path.join(st.base, slug), s, cfg, args.join(' ').trim());
   if (cmd === 'impact') return impact(path.join(st.base, slug), s, cfg, root, args.join(' ').trim());
   if (cmd === 'tickets' && !args.length) return tickets(path.join(st.base, slug, 'tickets'), args, models(cfg));
   if (!COMMANDS.split(', ').includes(cmd)) throw new Error(`commands: ${COMMANDS}`);
 
-  // Everything below changes the idea, so once it succeeds it is written to the owner's trail.
-  afterSuccess = () => st.log(slug, me, cmd, args);
+  // Everything below changes the idea, so once it succeeds it is written to the trail and the documents.
+  afterSuccess = () => keep(st, slug, me, cfg, cmd, args);
   if (cmd === 'qa') return recordQa(path.join(st.base, slug, 'tickets'), args);
-  if (cmd === 'tickets' || cmd === 'ticket') return tickets(path.join(st.base, slug, 'tickets'), args, models(cfg));
+  if (cmd === 'tickets' || cmd === 'ticket') {
+    tickets(path.join(st.base, slug, 'tickets'), args, models(cfg));
+    if (args[1] === 'doing') warnAssumed(path.join(st.base, slug), s, Number(args[0]));
+    return;
+  }
 
   // The questionnaire and the decisions belong to the owner alone.
-  if (['owner', 'track', 'ask', 'answer', 'revise', 'approve', 'skip', 'reopen'].includes(cmd) || (cmd === 'review' && args[0] === 'done')) guardOwner(s, me, cmd);
+  if (['owner', 'track', 'intent', 'ask', 'answer', 'client', 'revise', 'approve', 'skip', 'reopen'].includes(cmd) || (cmd === 'review' && args[0] === 'done')) guardOwner(s, me, cmd);
 
   if (cmd === 'track') {
     if (!TRACKS[args[0]]) throw new Error(`usage: track <${Object.keys(TRACKS).join('|')}>`);
     s.track = args[0];
     st.saveState(slug, s);
     return console.log(`track: ${s.track}${Object.keys(TRACKS[s.track]).length ? ` (skips ${Object.keys(TRACKS[s.track]).join(', ')})` : ''}`);
+  }
+  if (cmd === 'intent') {
+    const text = args.join(' ').trim();
+    if (!text) throw new Error('usage: intent "<what the owner asked for, in their words>"');
+    s.intents.push({ at: now(), by: me.id, text });
+    st.saveState(slug, s);
+    return console.log('intent saved');
+  }
+  if (cmd === 'client') {
+    const out = clientReplies(s, args, me.id);
+    st.saveState(slug, s);
+    return console.log(out.join('\n'));
   }
   if (cmd === 'owner') {
     const to = String(args[0] ?? '').trim().toLowerCase();
@@ -844,9 +937,14 @@ function run(argv) {
     if (args.length !== s.open.length || args.some((x) => !String(x).trim())) {
       throw new Error(`give one reply per open question, in order: ${s.open.length} open, ${args.length} given`);
     }
-    s.open.forEach((q, i) => s.answers.push({ phase: q.phase, question: q.text, answer: args[i], at: now(), by: me.id }));
+    const saved = s.open.map((q, i) => savedAnswer(q, args[i], me.id));
+    const first = s.answers.length + 1;
+    s.answers.push(...saved);
     s.open = [];
     let out = 'saved';
+    saved.forEach((a, i) => {
+      if (a.pending) out += `\nanswer ${first + i} waits for the client; carry on, ${a.assumed ? `assuming: ${a.assumed}` : 'and say what you assume'}`;
+    });
     if (sinceReview(s) >= REVIEW_EVERY) {
       s.reviewDue = true;
       out += `\nREVIEW DUE: ${sinceReview(s)} answers since the last review. Run review, check them with the owner, then review done, before any new question.`;
@@ -870,6 +968,7 @@ function run(argv) {
     a.was = [...(a.was ?? []), a.answer];
     a.answer = args[1];
     a.revised = now();
+    delete a.pending; // the owner knows it now
     st.saveState(slug, s);
     const done = SETTLED.has(s.phases[a.phase]?.status) || s.phases[a.phase]?.status === 'review';
     return console.log(`answer ${n} changed${done ? `; ${a.phase} was already written from the old answer: reopen ${a.phase} to update it` : ''}`);
@@ -953,6 +1052,7 @@ function run(argv) {
   }
   st.saveState(slug, s);
   console.log(`${cmd} ${phase}: saved${out}`);
+  if (cmd === 'done' || cmd === 'approve') printWaiting(path.join(st.base, slug), s);
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url))) {

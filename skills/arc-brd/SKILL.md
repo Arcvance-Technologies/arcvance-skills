@@ -49,13 +49,14 @@ Version · Date · Status: draft
 ## 10. Laws and data     personal data held, why, how long, who may see it, the rules that apply with links
 ## 11. Plan              milestones, smallest useful version first
 ## 12. Risks             including the verdict's doubts from 04-ideas, each with an answer
-## 13. Assumptions and open questions   each with an owner
+## 13. Assumptions and open questions   each with an owner ("client" for every answer waiting for them)
 ## 14. Questions asked   every question, the options, the recommendation, the answer (copy from the state tool's record)
 ```
 
 - **From** points to where a requirement came from: the question id (`Q-brd-3`), the chosen idea (`idea 2`), or a discover or market finding. A requirement with no origin is cut or asked about. `ARC why` and `ARC impact` follow these ids from code back to evidence, so write them exactly. A rule that came from an answer names its id too: `R2: ... (Q-brd-5)`.
 - **Done when** is something a person can check by using the product.
 - Priorities are must, should, could. If more than about 60% is must, push back and cut.
+- A requirement or rule that rests on an assumed answer says "(assumed)" after its text, and keeps its question id in **From**.
 - No technology names, except where the user has a real limit, such as an existing system.
 - Section 14 makes the interview auditable: a reader can see what was asked and what was assumed.
 
