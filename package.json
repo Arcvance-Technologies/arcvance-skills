@@ -1,6 +1,6 @@
 {
   "name": "@arcvance-technologies/skills",
-  "version": "0.2.0",
+  "version": "0.1.1",
   "description": "Arcvance for Claude Code: takes a product idea from one sentence to research, requirements, design, tickets and tested code.",
   "author": {
     "name": "Arcvance Technologies",

@@ -4,7 +4,7 @@ All notable changes to `@arcvance-technologies/skills` are listed here. The proj
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-18
+## [0.1.1] - 2026-12-18
 
 ### Changed
 - **Runs without stopping.** The conductor goes from phase to phase, question round to question round and ticket to ticket without asking "shall I go on?". It pauses only for your answers, your confirmation every 15 answers, a "Don't build it" verdict, and anything that leaves your computer, costs money or deletes. Say stop at any time; `/arcvance` continues. `/arcvance config approvals ask` brings back an approval after each phase.
