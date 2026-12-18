@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
+import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { next } from '../scripts/version.mjs';
 
-const repo = path.resolve(import.meta.dirname, '..');
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const bin = path.join(repo, 'bin/arcvance.mjs');
 const json = (f) => JSON.parse(fs.readFileSync(path.join(repo, f), 'utf8'));
 

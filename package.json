@@ -46,8 +46,9 @@
     "access": "public"
   },
   "scripts": {
+    "validate": "node scripts/validate.mjs",
     "check": "node --test \"tests/*.test.mjs\"",
-    "prepublishOnly": "npm run check",
+    "prepublishOnly": "npm run validate",
     "bump": "node scripts/version.mjs"
   }
 }

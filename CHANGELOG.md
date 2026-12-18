@@ -11,6 +11,8 @@ All notable changes to `@arcvance-technologies/skills` are listed here. The proj
 - The homepage is now the website, https://skills.arcvance.in.
 
 ### Added
+- `npm run validate` runs every check a pull request must pass: files, frontmatter, hooks, links, the npm package contents, the tests and `claude plugin validate`.
+- CI on pull requests into `main` runs `npm run validate` on Node.js 18, 22 and 24. A pull request template and CODEOWNERS file.
 - `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.gitignore` and `.editorconfig`.
 
 ## [0.1.0]

@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
+import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { PHASES, ticketModel, existingCode } from '../skills/arcvance/scripts/arc.mjs';
 import { REQUIRED, check, render } from '../skills/arcvance/scripts/report.mjs';
 
-const repo = path.resolve(import.meta.dirname, '..');
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const script = path.join(repo, 'skills/arcvance/scripts/arc.mjs');
 const project = () => fs.mkdtempSync(path.join(os.tmpdir(), 'arc-'));
 // Who is signed in comes from git; each test says who it is, whatever this machine's own settings are.

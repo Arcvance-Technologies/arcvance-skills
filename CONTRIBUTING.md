@@ -9,18 +9,34 @@ You need Node.js 18 or newer and [Claude Code](https://code.claude.com/docs). Th
 ```bash
 git clone https://github.com/Arcvance-Technologies/arcvance-skills.git
 cd arcvance-skills
-npm run check              # run the tests
-claude plugin validate .   # check the plugin files
+npm run validate           # run every check that CI runs
 claude --plugin-dir .      # try your changes without installing
 ```
 
+## Checks
+
+`npm run validate` runs the same checks as CI, so a pull request that passes it on your machine should pass CI too. It checks:
+
+- the JSON files parse, and the versions in `package.json` and `.claude-plugin/plugin.json` match
+- every skill and agent has a name and description that match its file
+- every hook points to a script that exists, and every `.mjs` file compiles
+- links between Markdown files resolve
+- the installer runs, and the npm package holds only the plugin files
+- all tests in `tests/` pass
+- `claude plugin validate .`, when Claude Code is installed (CI always runs it)
+
+`npm run check` runs only the tests, which is quicker while you work.
+
 ## Making a change
 
-1. Create a branch from `main`.
+`main` is protected: nobody pushes to it directly except the maintainer. Every change goes through a pull request.
+
+1. Create a branch from `main` (or fork the repository).
 2. Make the change. To change how a phase works, edit its `skills/<phase>/SKILL.md`. To change what is enforced, edit `skills/arcvance/scripts/` and add or update a test in `tests/`.
-3. Run `npm run check` and `claude plugin validate .`. Both must pass.
+3. Run `npm run validate`. It must pass.
 4. Add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
-5. Open a pull request that says what changed and why.
+5. Open a pull request into `main` that says what changed and why.
+6. CI runs `npm run validate` on Node.js 18, 22 and 24, plus `claude plugin validate .`. The pull request can be merged only when the **CI passed** check is green and the maintainer has approved it.
 
 Keep commits focused, and write messages in the imperative ("Add market sizing check", not "Added ...").
 

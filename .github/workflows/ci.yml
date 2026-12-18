@@ -1,0 +1,47 @@
+name: CI
+
+# Runs only on pull requests into main. Nothing runs on a push.
+# It runs the same checks as `npm run validate` on your machine.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: validate (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Install Claude Code (for claude plugin validate)
+        if: matrix.node == 22
+        run: npm install --global @anthropic-ai/claude-code
+
+      - name: npm run validate
+        run: npm run validate -- ${{ matrix.node == 22 && '--ci' || '' }}
+
+  # The one check that main's protection requires. It passes only when every job above passed.
+  ci-passed:
+    name: CI passed
+    if: always()
+    needs: [validate]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every check passed
+        run: test "${{ needs.validate.result }}" = "success"
