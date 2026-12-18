@@ -1,0 +1,8 @@
+node_modules/
+site/dist/
+site/.astro/
+*.tgz
+.DS_Store
+npm-debug.log*
+.env
+.env.*

@@ -12,7 +12,7 @@ You need only one command:
 
 It moves to the next step on its own, stops only when it needs your answer or approval, carries on when you don't know an answer, and saves everything, so you can stop at any time and continue later. Only the person who started the idea answers its questions.
 
-**Contents:** [Website](#website) · [Install](#install) · [Quick start](#quick-start) · [The flow](#the-flow) · [Step by step](#step-by-step) · [When you don't know](#when-you-dont-know-an-answer) · [How it works inside](#how-it-works-inside) · [Stop and resume](#stop-and-resume) · [What you can say](#what-you-can-say) · [Files it creates](#files-it-creates) · [Tokens](#tokens) · [Limits](#limits) · [Problems](#problems) · [Development](#development)
+**Contents:** [Website](#website) · [Install](#install) · [Quick start](#quick-start) · [The flow](#the-flow) · [Step by step](#step-by-step) · [When you don't know](#when-you-dont-know-an-answer) · [How it works inside](#how-it-works-inside) · [Stop and resume](#stop-and-resume) · [What you can say](#what-you-can-say) · [Files it creates](#files-it-creates) · [Tokens](#tokens) · [Limits](#limits) · [Problems](#problems) · [Development](#development) · [License](#license)
 
 ## Website
 
@@ -20,13 +20,39 @@ The plugin's website lives in its own repository, [arcvance-skills-site](https:/
 
 ## Install
 
-You need [Claude Code](https://code.claude.com/docs) and Node.js 18 or newer.
+You need [Claude Code](https://code.claude.com/docs) and [Node.js](https://nodejs.org) 18 or newer.
 
 ```bash
-npx arcvance
+npx @arcvance-technologies/skills@latest
 ```
 
-Restart Claude Code afterwards. `npx arcvance@latest update` brings it up to date, and `npx arcvance uninstall` removes it. Your `.arcvance` project folders are never touched.
+That's it. The command downloads the plugin, registers it with Claude Code and installs it. Restart Claude Code afterwards, then run `/arcvance your idea`.
+
+| To | Run |
+|---|---|
+| Install | `npx @arcvance-technologies/skills@latest` |
+| Update to the newest version | `npx @arcvance-technologies/skills@latest update` |
+| Remove | `npx @arcvance-technologies/skills@latest uninstall` |
+| See the installed version | `npx @arcvance-technologies/skills --version` |
+| See every option | `npx @arcvance-technologies/skills --help` |
+
+Uninstalling never touches your `.arcvance` project folders.
+
+> **Use `npx`, not `npm install`.** This package is an installer for a Claude Code plugin, not a library to import into your code. `npm install @arcvance-technologies/skills` only adds it to a project's `node_modules`; it does not set up the plugin.
+
+> The package was called `arcvance` before. That name is deprecated: if you used `npx arcvance`, run the command above once and it switches over.
+
+<details>
+<summary>Install without npm</summary>
+
+Inside Claude Code, add the repository as a marketplace and install from it (your GitHub account needs access to the repository):
+
+```
+/plugin marketplace add Arcvance-Technologies/arcvance-skills
+/plugin install arcvance@arcvance
+```
+
+</details>
 
 | Optional | Needed for |
 |---|---|
@@ -308,7 +334,7 @@ The HTML reports are single files that open in any browser and can be sent to an
 | Problem | Try |
 |---|---|
 | `/arcvance` is not found | Restart Claude Code, or use `/arcvance:arcvance` |
-| `npx arcvance` says Claude Code is not installed | Install Claude Code, and check that `claude --version` works in the same terminal |
+| `npx @arcvance-technologies/skills` says Claude Code is not installed | Install Claude Code, and check that `claude --version` works in the same terminal |
 | Discover or market finds little | Check that web search is available in Claude Code |
 | Reverse engineering tools are missing | Run `npx rea-agents setup`, then restart Claude Code |
 | A ticket won't close | Some QA cases have not passed. Ask `/arcvance` which ones |
@@ -344,4 +370,12 @@ Every release raises the version, so installed copies update. `npm run bump` tak
 
 ### Publishing to npm
 
-`npm login`, then `npm publish` from this folder. The tests run first. The package holds the plugin itself (`.claude-plugin`, `agents`, `hooks`, `skills`, `bin` and this README), so **everything in it is public**. `npm pack --dry-run` lists it. Raise the version before each publish; npm refuses one it already has.
+`npm login` with an account in the `arcvance-technologies` npm organization, then `npm publish` from this folder. The tests run first, and `publishConfig` makes the scoped package public. The package holds the plugin itself (`.claude-plugin`, `agents`, `hooks`, `skills`, `bin`, this README and the LICENSE), so **everything in it is public**. `npm pack --dry-run` lists it. Raise the version before each publish; npm refuses one it already has.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as described in [SECURITY.md](SECURITY.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Arcvance Technologies ([arcvance-technologies](https://github.com/Arcvance-Technologies))

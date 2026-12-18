@@ -2,7 +2,8 @@
   "name": "arcvance",
   "description": "Arcvance skills for taking a product idea to working code.",
   "owner": {
-    "name": "Arcvance"
+    "name": "Arcvance Technologies",
+    "email": "contact@arcvance.in"
   },
   "plugins": [
     {

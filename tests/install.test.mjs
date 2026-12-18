@@ -73,5 +73,5 @@ test('the public package holds the whole plugin and nothing else', () => {
   const files = (Array.isArray(out) ? out[0] : Object.values(out)[0]).files.map((f) => f.path);
   const walk = (d) => fs.readdirSync(path.join(repo, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
   for (const f of ['bin', '.claude-plugin', 'agents', 'hooks', 'skills'].flatMap(walk)) assert.ok(files.includes(f), `${f} is missing from the package`);
-  for (const f of files) assert.match(f, /^(bin|\.claude-plugin|agents|hooks|skills)\/|^(package\.json|README\.md)$/, `${f} should not be published`);
+  for (const f of files) assert.match(f, /^(bin|\.claude-plugin|agents|hooks|skills)\/|^(package\.json|README\.md|LICENSE)$/, `${f} should not be published`);
 });

@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "description": "Takes a product idea from one sentence to research, an honest verdict, BRD, system design, tickets and code. One conductor, saved progress, measured tokens.",
   "author": {
-    "name": "Arcvance"
-  }
+    "name": "Arcvance Technologies",
+    "email": "contact@arcvance.in",
+    "url": "https://arcvance.in"
+  },
+  "homepage": "https://github.com/Arcvance-Technologies/arcvance-skills",
+  "repository": "https://github.com/Arcvance-Technologies/arcvance-skills",
+  "license": "MIT"
 }

@@ -1,14 +1,50 @@
 {
-  "name": "arcvance",
+  "name": "@arcvance-technologies/skills",
   "version": "0.1.0",
   "description": "Arcvance for Claude Code: takes a product idea from one sentence to research, requirements, design, tickets and tested code.",
-  "author": "Arcvance Technologies",
-  "keywords": ["claude-code", "claude-code-plugin", "skills"],
+  "author": {
+    "name": "Arcvance Technologies",
+    "email": "contact@arcvance.in",
+    "url": "https://arcvance.in"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/Arcvance-Technologies/arcvance-skills#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Arcvance-Technologies/arcvance-skills.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Arcvance-Technologies/arcvance-skills/issues",
+    "email": "contact@arcvance.in"
+  },
+  "keywords": [
+    "claude-code",
+    "claude-code-plugin",
+    "claude-skills",
+    "skills",
+    "arcvance",
+    "arcvance-technologies",
+    "product-development",
+    "brd",
+    "ai-agents"
+  ],
   "type": "module",
-  "license": "UNLICENSED",
-  "bin": { "arcvance": "bin/arcvance.mjs" },
-  "files": [".claude-plugin", "agents", "bin", "hooks", "skills"],
-  "engines": { "node": ">=18" },
+  "bin": {
+    "arcvance-skills": "bin/arcvance.mjs"
+  },
+  "files": [
+    ".claude-plugin",
+    "agents",
+    "bin",
+    "hooks",
+    "skills"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "check": "node --test \"tests/*.test.mjs\"",
     "prepublishOnly": "npm run check",
