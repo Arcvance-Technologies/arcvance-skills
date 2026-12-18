@@ -7,9 +7,8 @@ All notable changes to `@arcvance-technologies/skills` are listed here. The proj
 ## [0.2.0] - 2026-12-18
 
 ### Changed
-- **Runs without stopping.** The conductor goes from phase to phase, question round to question round and ticket to ticket without asking "shall I go on?". It pauses only for your answers, a "Don't build it" verdict, and anything that leaves your computer, costs money or deletes. Say stop at any time; `/arcvance` continues. `/arcvance config approvals ask` brings back an approval after each phase.
-- A Stop hook keeps the conductor going while the next step needs nobody, and lets it stop when you say stop, a question waits, the work is finished, or nothing changed since the last nudge.
-- The 15-answer review is now a check Arcvance does itself; you are asked only about a real conflict.
+- **Runs without stopping.** The conductor goes from phase to phase, question round to question round and ticket to ticket without asking "shall I go on?". It pauses only for your answers, your confirmation every 15 answers, a "Don't build it" verdict, and anything that leaves your computer, costs money or deletes. Say stop at any time; `/arcvance` continues. `/arcvance config approvals ask` brings back an approval after each phase.
+- A Stop hook keeps the conductor going while the next step needs nobody, and lets it stop when you say stop, a question or the 15-answer review waits, the work is finished, or nothing changed since the last nudge.
 - Building tickets goes straight through, one after another; step by step is available on request.
 - The plugin is renamed `arcvance-skills`, so Claude Code lists the conductor as `/arcvance-skills:arcvance` instead of `/arcvance:arcvance`. Typing `/arcvance` still works. The installer removes the old `arcvance` plugin.
 - English only: the language and document-language questions are removed from setup.

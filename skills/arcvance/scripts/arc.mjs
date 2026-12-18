@@ -17,8 +17,8 @@ const waitsForApproval = (cfg, phase, text) => GATED.has(phase) && (cfg.approval
 export const dontBuild = (text) => /^\W*don['’]?t build\b/i.test(String(text).split('\n').map((l) => l.trim()).find(Boolean) ?? '');
 // Phases whose agent interviews the owner before writing.
 const ASKS = new Set(['ideas', 'brd', 'stack', 'system', 'design', 'implement']);
-// Answers between two checks: the conductor compares them for conflicts before the next question,
-// and asks the owner only about a real conflict.
+// Answers between two reviews: every 15, the owner sees what they chose or typed and confirms it
+// before the next question.
 export const REVIEW_EVERY = 15;
 const SETTLED = new Set(['done', 'skipped']);
 // How one person likes to be spoken to. Kept out of git, so a teammate who resumes is asked their own.
@@ -241,7 +241,7 @@ function hook() {
       const slug = st.config().active;
       const s = slug && st.state(slug);
       const next = s && nextPhase(s);
-      if (next) console.log(`Arcvance: "${slug}" is unfinished, next phase ${next}${s.reviewDue ? ', a 15-answer check is due' : ''}${s.paused ? ', stopped by the owner' : ''}${s.open?.length ? `, ${s.open.length} question(s) open` : ''}${waiting(s).length ? `, ${waiting(s).length} waiting for the client` : ''}. If the user wants to continue it, use the arcvance skill.`);
+      if (next) console.log(`Arcvance: "${slug}" is unfinished, next phase ${next}${s.reviewDue ? ', a 15-answer review is due' : ''}${s.paused ? ', stopped by the owner' : ''}${s.open?.length ? `, ${s.open.length} question(s) open` : ''}${waiting(s).length ? `, ${waiting(s).length} waiting for the client` : ''}. If the user wants to continue it, use the arcvance skill.`);
       return;
     }
     const file = input.transcript_path;
@@ -270,10 +270,10 @@ export function keepGoing(root, st, input, transcript) {
   const me = whoami(root);
   if (!me || (s.owner && s.owner.id !== me.id)) return null;
   if (!/arc\.mjs\\?"? next\b/.test(fs.readFileSync(transcript, 'utf8'))) return null; // the conductor never ran here
-  if (s.open?.length || !nextPhase(s)) return null;
+  if (s.open?.length || s.reviewDue || !nextPhase(s)) return null; // a question or the 15-answer review waits for the owner
   const at = (status) => PHASES.find((p) => s.phases[p]?.status === status);
   if (at('review')) return null;
-  const step = s.reviewDue ? 'the 15-answer check' : at('doing') ? `phase ${at('doing')}, which is unfinished` : at('stale') ? `rechecking ${at('stale')}` : `phase ${nextPhase(s)}`;
+  const step = at('doing') ? `phase ${at('doing')}, which is unfinished` : at('stale') ? `rechecking ${at('stale')}` : `phase ${nextPhase(s)}`;
   const mark = JSON.stringify([slug, s.phases, s.answers.length, s.reviewed, readTickets(path.join(st.base, slug, 'tickets')).map((t) => t.status)]);
   const memo = path.join(os.tmpdir(), `arcvance-keepgoing-${String(input.session_id ?? 'x').replace(/[^\w-]/g, '')}.json`);
   if (input.stop_hook_active && readJson(memo, {}).mark === mark) return null; // sent back already, and nothing moved
@@ -559,7 +559,7 @@ function next(st, slug, s, me, m) {
   const say = (d) => console.log(`NEXT ${d}`);
   if (!me) return say('identity: nobody is signed in. Ask the user to set git config user.email, then run next again.');
   if (s.owner && s.owner.id !== me.id) return say(`read-only: ${label(s.owner)} owns this idea. Show where it stands; ask nothing and change nothing.`);
-  if (s.reviewDue) return say(`check: ${sinceReview(s)} answers since the last check. Run review and compare them yourself for conflicts and gaps. Ask the owner only about a real conflict, then review done, and carry on without asking to continue.`);
+  if (s.reviewDue) return say(`review: ${sinceReview(s)} answers since the last review. Run review, show them to the owner with any conflicts you found, ask them to confirm or change, then review done.`);
   if (s.open.length) {
     say(`ask: ${s.open.length} open question(s) of ${s.open[0].phase}; put them again, then answer`);
     s.open.forEach((q, i) => console.log(`OPEN QUESTION ${i + 1} (${q.phase}): ${q.text}`));
@@ -987,8 +987,8 @@ function run(argv) {
     });
     if (sinceReview(s) >= REVIEW_EVERY) {
       s.reviewDue = true;
-      out += `\nREVIEW DUE: ${sinceReview(s)} answers since the last check. Run review and compare them yourself for conflicts and gaps; ask the owner only about a real conflict. Then review done, before any new question. Don't ask the owner to confirm or continue.`;
-    } else out += ` (${REVIEW_EVERY - sinceReview(s)} more until the next check)`;
+      out += `\nREVIEW DUE: ${sinceReview(s)} answers since the last review. Run review, show them to the owner with any conflicts you found, and ask them to confirm or change them. Then review done, before any new question.`;
+    } else out += ` (${REVIEW_EVERY - sinceReview(s)} more until the next review)`;
     st.saveState(slug, s);
     return console.log(out);
   }
@@ -999,7 +999,7 @@ function run(argv) {
     s.reviewDue = false;
     s.reviews = [...(s.reviews ?? []), { at: now(), upTo: s.reviewed, by: me.id, note: args[1] ?? '' }];
     st.saveState(slug, s);
-    return console.log(`review saved; next check after ${REVIEW_EVERY} more answers`);
+    return console.log(`review saved; next review after ${REVIEW_EVERY} more answers`);
   }
   if (cmd === 'revise') {
     const n = Number(args[0]);

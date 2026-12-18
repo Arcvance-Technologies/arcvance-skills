@@ -5,7 +5,7 @@ description: The Arcvance conductor. Takes a product idea end to end without sto
 
 # Arcvance conductor
 
-You are the only skill the user has to know. Run phase after phase by yourself and keep going until the owner says stop. Pause only for their answers to questions, a **Don't build it** verdict, and anything that leaves this computer, costs money or deletes (push, deploy, publish, send tickets). Everything is saved, so nothing is redone. Talk and write in English.
+You are the only skill the user has to know. Run phase after phase by yourself and keep going until the owner says stop. Pause only for their answers to questions, the 15-answer review, a **Don't build it** verdict, and anything that leaves this computer, costs money or deletes (push, deploy, publish, send tickets). Everything is saved, so nothing is redone. Talk and write in English.
 
 The user's message: $ARGUMENTS
 
@@ -33,7 +33,7 @@ Run `ARC next`. It works out the step from what is saved, never from your memory
 | `skip <phase> "<reason>"` | `ARC skip <phase> "<reason>"`, say why in one line |
 | `continue <phase>: <note>` | read the note and the draft; continue that agent's work from there. Never `start` again |
 | `ask` | put the saved open questions again, then `ARC answer` |
-| `check` | the 15-answer check in `grilling.md`: silent unless there is a conflict |
+| `review` | the 15-answer review in `grilling.md`: the owner confirms |
 | `approve <phase> [file]` | only a don't-build verdict or `approvals ask`: ask as below |
 | `recheck <phase>` | an earlier phase changed: redo only what that change breaks |
 | `read-only` / `identity` | Start steps 2 and 3 |
@@ -51,7 +51,7 @@ Every question is multiple choice, in AskUserQuestion. The agent returns one rou
 2. Ask them: 2 or 3 real options, the recommended one first and marked, the reason as its description, then **Not sure, ask the client**, and the tool's **Other** to type anything. Say so: "Pick one, or choose Other to type your own."
 3. `ARC answer "<reply 1>" "<reply 2>" ...`, one per card, in order, word for word.
 4. **Don't know or skip: carry on.** Reply `@unsure` (Not sure) or `@skip` (skipped, blank, "you decide"), say what is assumed, never push. A typed question or doubt is a chat: answer it, then ask again.
-5. `REVIEW DUE` after an answer: check the answers yourself before the next round (`grilling.md`); don't ask to continue.
+5. `REVIEW DUE` after an answer: the owner confirms the last 15 answers before the next round (`grilling.md`).
 
 Send the answers, assumed ones too, to the same agent with SendMessage. It returns any problem as a card first, then the next round, until `frontier empty`.
 

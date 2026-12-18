@@ -12,7 +12,7 @@ You need only one command:
 /arcvance movie reservation
 ```
 
-It runs from one step to the next on its own and keeps going until you say stop. It pauses only for your answers, carries on when you don't know an answer, and saves everything, so you can stop at any time and continue later. Only the person who started the idea answers its questions.
+It runs from one step to the next on its own and keeps going until you say stop. It pauses only for your answers and your confirmation every 15 answers, carries on when you don't know an answer, and saves everything, so you can stop at any time and continue later. Only the person who started the idea answers its questions.
 
 **Contents:** [Website](#website) · [Install](#install) · [Quick start](#quick-start) · [The flow](#the-flow) · [Step by step](#step-by-step) · [When you don't know](#when-you-dont-know-an-answer) · [How it works inside](#how-it-works-inside) · [Stop and resume](#stop-and-resume) · [What you can say](#what-you-can-say) · [Files it creates](#files-it-creates) · [Tokens](#tokens) · [Limits](#limits) · [Problems](#problems) · [Development](#development) · [License](#license)
 
@@ -70,7 +70,7 @@ Inside Claude Code, add the repository as a marketplace and install from it (you
 2. Run `/arcvance` with your idea, for example `/arcvance movie reservation`.
 3. Answer the short setup: where tickets go and how to explain things. It checks Node.js and your git identity first (`doctor`).
    Then say whether it is a new product or a feature in this codebase.
-4. It runs every step by itself. Answer its multiple-choice questions (choose Other to type your own, or Not sure to ask your client later). It never asks "shall I go on?": it moves straight to the next phase and the next ticket.
+4. It runs every step by itself. Answer its multiple-choice questions (choose Other to type your own, or Not sure to ask your client later). Every 15 answers it shows what you chose or typed and asks you to confirm before the next questions. Otherwise it never asks "shall I go on?": it moves straight to the next phase and the next ticket.
 5. Say **stop** whenever you like, or ask for a change to anything it made. `/arcvance` carries on from where it stopped.
 6. Repeat until the code is built. Run `/arcvance` any time to continue.
 
@@ -140,16 +140,16 @@ Permission to spend, publish, push, deploy or delete is never assumed: that alwa
 
 `documents/record.md` keeps everything: what you asked for, in your words, every question with its options and answer, what was assumed, what the client said, changes, reviews and each step, with who and when. It is written from the saved state after every change and is meant to be committed with the project.
 
-### Who answers, and the 15-answer check
+### Who answers, and the 15-answer review
 
 - **Only the owner answers.** The idea belongs to the person signed in when it started (their git `user.email`). Anyone else can read the files and the status, but `arc.mjs` refuses their answers, approvals, skips and changes. The owner can hand it over with `owner <email>`. This stops mistakes, not attackers: git settings are not a password.
-- **Every 15 answers, a check.** Arcvance compares the answers so far for conflicts and gaps by itself. You are asked only about a real conflict, never "is this all right, shall I continue?".
+- **Every 15 answers, you confirm.** Questions stop, the answers you chose or typed are shown back with any conflicts found, and you confirm or change them. The next questions start right after.
 - **Your answers are checked, not just stored.** An answer that clashes with a law, a price, the numbers or an earlier answer is pointed out with the evidence and a suggested fix. You keep the last word.
 - **Nothing is asked twice and nothing is redone.** A question already answered is refused, and a finished phase is only reopened for what a change breaks.
 
 ### Runs on its own
 
-The conductor asks the state tool `next` what to do, works it out from what is saved, and does it: runs the next phase, asks the open questions, checks the answers. It does not ask "shall I go on?" between phases, question rounds or tickets. A Stop hook keeps it going: if Claude is about to end its turn while the next step needs nobody, it is sent back to work. It stops when you say stop, when a question waits for you, when everything is built, or when nothing has changed since the last nudge, so it cannot loop. Want to approve each phase yourself? `/arcvance config approvals ask`. The trail of what happened (`activity.jsonl`) stays on your machine, out of git.
+The conductor asks the state tool `next` what to do, works it out from what is saved, and does it: runs the next phase, asks the open questions, holds the 15-answer review. It does not ask "shall I go on?" between phases, question rounds or tickets. A Stop hook keeps it going: if Claude is about to end its turn while the next step needs nobody, it is sent back to work. It stops when you say stop, when a question or the 15-answer review waits for you, when everything is built, or when nothing has changed since the last nudge, so it cannot loop. Want to approve each phase yourself? `/arcvance config approvals ask`. The trail of what happened (`activity.jsonl`) stays on your machine, out of git.
 
 ### Which model does what
 

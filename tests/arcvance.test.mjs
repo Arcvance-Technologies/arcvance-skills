@@ -423,26 +423,28 @@ test('several questions at once, one reply each, and nothing is asked twice', ()
   ok(d, 'start', 'discover');
   ok(d, 'ask', 'discover', 'Q1 Who pays?\noptions...', 'Q2 Which country first?');
   fails(d, /one reply per open question[\s\S]*2 open, 1 given/, 'answer', 'parents');
-  assert.match(ok(d, 'answer', 'parents', 'UK'), /13 more until the next check/);
+  assert.match(ok(d, 'answer', 'parents', 'UK'), /13 more until the next review/);
   fails(d, /already answered, never ask again: Q1 Who pays\? => parents/, 'ask', 'discover', 'q1 who pays?');
   fails(d, /at most four/, 'ask', 'discover', 'a', 'b', 'c', 'd', 'e');
 });
 
-test('every 15 answers the conductor checks them before the next question', () => {
+test('every 15 answers the owner confirms them before the next question', () => {
   const d = idea();
   ok(d, 'start', 'discover');
   let out = '';
   for (let i = 1; i <= 15; i++) { ok(d, 'ask', 'discover', `Question ${i}?`); out = ok(d, 'answer', `reply ${i}`); }
   assert.match(out, /REVIEW DUE: 15 answers/);
   fails(d, /review is due first/, 'ask', 'discover', 'Question 16?');
-  assert.match(ok(d, 'next'), /NEXT check: 15 answers[\s\S]*without asking to continue/);
+  assert.match(ok(d, 'next'), /NEXT review: 15 answers[\s\S]*ask them to confirm or change/);
+  const t = path.join(d, 't.jsonl'); fs.writeFileSync(t, 'node "/x/arc.mjs" next');
+  assert.equal(arc(d, ['hook'], JSON.stringify({ hook_event_name: 'Stop', cwd: d, transcript_path: t, session_id: `r${Date.now()}` })).stdout, '', 'the review waits for the owner, so Claude may stop');
   const list = ok(d, 'review');
   assert.match(list, /answers 1 to 15/); assert.match(list, /15\. \(discover\) Question 15\? => reply 15/);
   assert.match(ok(d, 'revise', '3', 'better reply'), /answer 3 changed/);
   assert.match(ok(d, 'review'), /3\. \(discover\) Question 3\? => better reply {2}\[was: reply 3\]/);
   ok(d, 'review', 'done', 'fixed answer 3');
   ok(d, 'ask', 'discover', 'Question 16?');
-  assert.match(ok(d, 'answer', 'reply 16'), /14 more until the next check/);
+  assert.match(ok(d, 'answer', 'reply 16'), /14 more until the next review/);
 });
 
 test('next works out the step from what is saved, and skips reverse when nothing exists', () => {
