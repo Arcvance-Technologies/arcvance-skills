@@ -4,6 +4,16 @@ All notable changes to `@arcvance-technologies/skills` are listed here. The proj
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-18
+
+### Changed
+- **Installs into your project, not your computer.** `npx @arcvance-technologies/skills@latest` now copies the skills to `.claude/skills/<name>/SKILL.md`, the agents to `.claude/agents/arcvance-<name>.md` and the hooks to `.claude/settings.json` in the project you run it in. Every file is in your codebase, can be edited, and can be committed for your team.
+- Commands lose the plugin prefix: `/grill`, `/questionnaire`, `/explain` and `/retro`. `/arcvance` is unchanged.
+- Agents are named `arcvance-<name>`, so they do not clash with a project's own.
+- Update and uninstall touch only the files listed in `.claude/arcvance-skills.json` and their own hooks; your settings and other skills stay. A skill or agent of the same name that did not come from here is not overwritten unless you pass `--force`.
+- `--dir <folder>` installs into another project. `--repo` is removed.
+- The plugin installed for the whole computer by 0.1.1 and before is removed on install.
+
 ## [0.1.1] - 2026-12-18
 
 ### Changed

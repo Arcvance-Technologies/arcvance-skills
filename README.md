@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Arcvance-Technologies/arcvance-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/Arcvance-Technologies/arcvance-skills/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/@arcvance-technologies/skills)](https://www.npmjs.com/package/@arcvance-technologies/skills) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-A Claude Code plugin that takes a product idea from one sentence to working, tested code.
+A set of Claude Code skills that takes a product idea from one sentence to working, tested code.
 
 Say what you want to build, in plain English. Arcvance checks whether it already exists anywhere in the world, takes apart the top-rated product, sizes the market, invents what nobody offers yet, tells you honestly whether it is worth doing, interviews you until the product is clear, then the tech stack, then the design, creates the tickets and builds them one by one.
 
@@ -30,33 +30,36 @@ You need [Claude Code](https://code.claude.com/docs) and [Node.js](https://nodej
 npx @arcvance-technologies/skills@latest
 ```
 
-That's it. The command downloads the plugin, registers it with Claude Code and installs it. Restart Claude Code afterwards, then run `/arcvance your idea`.
+Run it in your project folder (or anywhere inside its git repository). It puts everything into the project itself, so you can see, edit and commit every file:
+
+```
+your-project/
+  .claude/
+    skills/arcvance/SKILL.md      the conductor, plus its scripts and references
+    skills/arc-brd/SKILL.md       one folder per skill, 16 in all
+    agents/arcvance-brd.md        one agent per skill, 16 in all
+    settings.json                 the hooks that keep a run going (your own settings are kept)
+    arcvance-skills.json          the list of files it added, for update and uninstall
+```
+
+Nothing is installed for your whole computer. Commit `.claude/` and everyone who opens the project gets the same skills. Restart Claude Code in the project, then run `/arcvance your idea`.
 
 | To | Run |
 |---|---|
-| Install | `npx @arcvance-technologies/skills@latest` |
+| Install into this project | `npx @arcvance-technologies/skills@latest` |
 | Update to the newest version | `npx @arcvance-technologies/skills@latest update` |
-| Remove | `npx @arcvance-technologies/skills@latest uninstall` |
+| Remove from this project | `npx @arcvance-technologies/skills@latest uninstall` |
+| Install into another folder | `npx @arcvance-technologies/skills@latest --dir path/to/project` |
 | See the installed version | `npx @arcvance-technologies/skills --version` |
 | See every option | `npx @arcvance-technologies/skills --help` |
 
-Uninstalling never touches your `.arcvance` project folders.
+Update replaces only the files it added, so commit or copy any edits you made to them first. A skill or agent of the same name that did not come from here is never overwritten (`--force` replaces it). Uninstalling removes only the files it added and its hooks, and never touches your `.arcvance` folder.
 
-> **Use `npx`, not `npm install`.** This package is an installer for a Claude Code plugin, not a library to import into your code. `npm install @arcvance-technologies/skills` only adds it to a project's `node_modules`; it does not set up the plugin.
+> Up to 0.1.1 this was installed as a plugin for the whole computer. Running 0.1.2 or later removes that plugin, so the commands are not listed twice.
+
+> **Use `npx`, not `npm install`.** This package is an installer for Claude Code skills, not a library to import into your code. `npm install @arcvance-technologies/skills` only adds it to `node_modules`; it does not set up the skills.
 
 > The package was called `arcvance` before. That name is deprecated: if you used `npx arcvance`, run the command above once and it switches over.
-
-<details>
-<summary>Install without npm</summary>
-
-Inside Claude Code, add the repository as a marketplace and install from it (your GitHub account needs access to the repository):
-
-```
-/plugin marketplace add Arcvance-Technologies/arcvance-skills
-/plugin install arcvance@arcvance
-```
-
-</details>
 
 | Optional | Needed for |
 |---|---|
@@ -74,7 +77,7 @@ Inside Claude Code, add the repository as a marketplace and install from it (you
 5. Say **stop** whenever you like, or ask for a change to anything it made. `/arcvance` carries on from where it stopped.
 6. Repeat until the code is built. Run `/arcvance` any time to continue.
 
-`/arcvance` is the only command you need. Claude Code lists it in its menu as `/arcvance-skills:arcvance` (plugin name, then skill name), and both work. Every other skill and agent is run for you by the conductor.
+`/arcvance` is the only command you need. Every other skill and agent is run for you by the conductor.
 
 ## The flow
 
@@ -118,10 +121,10 @@ Discover, reverse and market don't depend on each other, so they can run in any 
 
 | Command | Use it to |
 |---|---|
-| `/arcvance-skills:grill <topic>` | Be interviewed about any plan or decision until you and Claude agree, outside the phases |
-| `/arcvance-skills:questionnaire <topic>` | Turn a question you cannot answer into a document for a lawyer, tutor, client or developer |
-| `/arcvance-skills:explain` | Say "that did not land": the last message is explained again in simple words with your project's terms |
-| `/arcvance-skills:retro` | Review a run and get proposed fixes to the skills and checks, with evidence |
+| `/grill <topic>` | Be interviewed about any plan or decision until you and Claude agree, outside the phases |
+| `/questionnaire <topic>` | Turn a question you cannot answer into a document for a lawyer, tutor, client or developer |
+| `/explain` | Say "that did not land": the last message is explained again in simple words with your project's terms |
+| `/retro` | Review a run and get proposed fixes to the skills and checks, with evidence |
 
 ### How the questions work
 
@@ -266,7 +269,7 @@ flowchart LR
 | Explain | `explain` | `explain`, says it again in plain words |
 | Retro | `retro` | `retro`, proposes fixes to the skills and checks |
 
-Every skill has its own agent, named `arcvance-skills:<name>` in Claude Code.
+Every skill has its own agent, `.claude/agents/arcvance-<name>.md`, named `arcvance-<name>` in Claude Code.
 
 The research agents (discover, reverse, market), the developer, setup, questionnaire and explain use Sonnet to save cost. The deciding agents (ideas, brd, stack, system, design, tickets, review, grill, retro) use Opus.
 
@@ -344,8 +347,8 @@ The HTML reports are single files that open in any browser and can be sent to an
 
 | Problem | Try |
 |---|---|
-| `/arcvance` is not found | Restart Claude Code, or use `/arcvance-skills:arcvance` |
-| `npx @arcvance-technologies/skills` says Claude Code is not installed | Install Claude Code, and check that `claude --version` works in the same terminal |
+| `/arcvance` is not found | Check that `.claude/skills/arcvance/SKILL.md` is in the project you opened, then restart Claude Code there |
+| It says the files are already there | A skill or agent of that name is your own. Rename it, or run again with `--force` |
 | Discover or market finds little | Check that web search is available in Claude Code |
 | Reverse engineering tools are missing | Run `npx rea-agents setup`, then restart Claude Code |
 | A ticket won't close | Some QA cases have not passed. Ask `/arcvance` which ones |
@@ -360,12 +363,12 @@ The skills were shaped by reviewing widely used skill collections: Matt Pocock's
 ```bash
 npm run check              # tests, no dependencies to install
 claude plugin validate .
-claude --plugin-dir .      # try it without installing
+node bin/arcvance.mjs --dir ../some-project   # install this copy into a project
 ```
 
 ```
-.claude-plugin/   plugin and marketplace details
-bin/              the npx installer
+.claude-plugin/   plugin details, used by the checks
+bin/              the npx installer, which copies into a project's .claude/
 scripts/          the version bump
 agents/           one agent for each skill, plus the reviewer
 hooks/            token counting and the resume reminder
@@ -381,7 +384,7 @@ Every release raises the version, so installed copies update. `npm run bump` tak
 
 ### Publishing to npm
 
-`npm login` with an account in the `arcvance-technologies` npm organization, then `npm publish` from this folder. The tests run first, and `publishConfig` makes the scoped package public. The package holds the plugin itself (`.claude-plugin`, `agents`, `hooks`, `skills`, `bin`, this README and the LICENSE), so **everything in it is public**. `npm pack --dry-run` lists it. Raise the version before each publish; npm refuses one it already has.
+`npm login` with an account in the `arcvance-technologies` npm organization, then `npm publish` from this folder. The tests run first, and `publishConfig` makes the scoped package public. The package holds the skills themselves (`.claude-plugin`, `agents`, `hooks`, `skills`, `bin`, this README and the LICENSE), so **everything in it is public**. `npm pack --dry-run` lists it. Raise the version before each publish; npm refuses one it already has.
 
 ## Contributing
 

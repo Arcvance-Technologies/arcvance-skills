@@ -10,7 +10,7 @@ You need Node.js 18 or newer and [Claude Code](https://code.claude.com/docs). Th
 git clone https://github.com/Arcvance-Technologies/arcvance-skills.git
 cd arcvance-skills
 npm run validate           # run every check that CI runs
-claude --plugin-dir .      # try your changes without installing
+node bin/arcvance.mjs --dir ../some-project   # install your copy into a project to try it
 ```
 
 ## Checks

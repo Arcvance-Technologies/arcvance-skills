@@ -222,7 +222,7 @@ export function measure(transcript, timeline) {
       const metaFile = path.join(subs, f.replace(/\.jsonl$/, '.meta.json'));
       const type = fs.existsSync(metaFile) ? readJson(metaFile, {}).agentType ?? '' : '';
       const prompt = JSON.stringify(sub.find((l) => l.type === 'user')?.message ?? '');
-      const name = type.match(/^arcvance(?:-skills)?:([a-z]+)$/)?.[1] ?? prompt.match(/(?:arc-([a-z]+)\/SKILL|agents\/([a-z]+))\.md/)?.slice(1).find(Boolean);
+      const name = type.match(/^arcvance(?:-skills)?[:-]([a-z]+)$/)?.[1] ?? prompt.match(/(?:arc-([a-z]+)\/SKILL|agents\/([a-z]+))\.md/)?.slice(1).find(Boolean);
       const phase = name === 'review' ? 'implement' : name === 'verdict' ? 'ideas' : name;
       count(messages(sub), PHASES.includes(phase) ? phase : undefined);
     }
