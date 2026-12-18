@@ -8,6 +8,7 @@ All notable changes to `@arcvance-technologies/skills` are listed here. The proj
 - The npm package is renamed from `arcvance` to `@arcvance-technologies/skills`, under the Arcvance Technologies npm organization. Install with `npx @arcvance-technologies/skills@latest`.
 - Released under the MIT License.
 - Package and plugin details now name Arcvance Technologies as the author, with homepage, repository and issue links.
+- The homepage is now the website, https://skills.arcvance.in.
 
 ### Added
 - `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.gitignore` and `.editorconfig`.

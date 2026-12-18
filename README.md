@@ -16,7 +16,9 @@ It moves to the next step on its own, stops only when it needs your answer or ap
 
 ## Website
 
-The plugin's website lives in its own repository, [arcvance-skills-site](https://github.com/Arcvance-Technologies/arcvance-skills-site): every skill explained step by step, the flow, the models and the why-chain, built with Next.js and pnpm. When a skill changes here, update `lib/skills.ts` there.
+**[skills.arcvance.in](https://skills.arcvance.in)** explains how Arcvance works and every skill step by step.
+
+Its source is in its own repository, [arcvance-skills-site](https://github.com/Arcvance-Technologies/arcvance-skills-site). When a skill changes here, update `lib/skills.ts` there.
 
 ## Install
 
