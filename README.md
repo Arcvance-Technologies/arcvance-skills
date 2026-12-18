@@ -1,10 +1,10 @@
-# Arcvance skills
+# Arcvance Skills
 
 [![CI](https://github.com/Arcvance-Technologies/arcvance-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/Arcvance-Technologies/arcvance-skills/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/@arcvance-technologies/skills)](https://www.npmjs.com/package/@arcvance-technologies/skills) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 A Claude Code plugin that takes a product idea from one sentence to working, tested code.
 
-Say what you want to build, in English, Hindi, Gujarati or another language. Arcvance checks whether it already exists anywhere in the world, takes apart the top-rated product, sizes the market, invents what nobody offers yet, tells you honestly whether it is worth doing, interviews you until the product is clear, then the tech stack, then the design, creates the tickets and builds them one by one.
+Say what you want to build, in plain English. Arcvance checks whether it already exists anywhere in the world, takes apart the top-rated product, sizes the market, invents what nobody offers yet, tells you honestly whether it is worth doing, interviews you until the product is clear, then the tech stack, then the design, creates the tickets and builds them one by one.
 
 You need only one command:
 
@@ -12,7 +12,7 @@ You need only one command:
 /arcvance movie reservation
 ```
 
-It moves to the next step on its own, stops only when it needs your answer or approval, carries on when you don't know an answer, and saves everything, so you can stop at any time and continue later. Only the person who started the idea answers its questions.
+It runs from one step to the next on its own and keeps going until you say stop. It pauses only for your answers and your confirmation every 15 answers, carries on when you don't know an answer, and saves everything, so you can stop at any time and continue later. Only the person who started the idea answers its questions.
 
 **Contents:** [Website](#website) · [Install](#install) · [Quick start](#quick-start) · [The flow](#the-flow) · [Step by step](#step-by-step) · [When you don't know](#when-you-dont-know-an-answer) · [How it works inside](#how-it-works-inside) · [Stop and resume](#stop-and-resume) · [What you can say](#what-you-can-say) · [Files it creates](#files-it-creates) · [Tokens](#tokens) · [Limits](#limits) · [Problems](#problems) · [Development](#development) · [License](#license)
 
@@ -68,13 +68,13 @@ Inside Claude Code, add the repository as a marketplace and install from it (you
 
 1. Open Claude Code in your project folder. An empty folder is fine.
 2. Run `/arcvance` with your idea, for example `/arcvance movie reservation`.
-3. Answer the short setup: language first, then where tickets go, the document language, and how to explain things. It checks Node.js and your git identity first (`doctor`).
+3. Answer the short setup: where tickets go and how to explain things. It checks Node.js and your git identity first (`doctor`).
    Then say whether it is a new product or a feature in this codebase.
-4. It runs the next step by itself. Answer its multiple-choice questions (choose Other to type your own, or Not sure to ask your client later); every 15 answers it shows them back for a check.
-5. Read each result, then approve it or ask for a change.
+4. It runs every step by itself. Answer its multiple-choice questions (choose Other to type your own, or Not sure to ask your client later). Every 15 answers it shows what you chose or typed and asks you to confirm before the next questions. Otherwise it never asks "shall I go on?": it moves straight to the next phase and the next ticket.
+5. Say **stop** whenever you like, or ask for a change to anything it made. `/arcvance` carries on from where it stopped.
 6. Repeat until the code is built. Run `/arcvance` any time to continue.
 
-If `/arcvance` is not found, use the full name, `/arcvance:arcvance`.
+`/arcvance` is the only command you need. Claude Code lists it in its menu as `/arcvance-skills:arcvance` (plugin name, then skill name), and both work. Every other skill and agent is run for you by the conductor.
 
 ## The flow
 
@@ -96,32 +96,32 @@ flowchart TD
   I --> Z["Working, tested code"]
 ```
 
-Discover, reverse and market don't depend on each other, so they can run in any order. Discover and market can also run side by side. From the ideas phase on, each phase waits until the ones before it are finished, approved or skipped.
+Discover, reverse and market don't depend on each other, so they can run in any order. Discover and market can also run side by side. From the ideas phase on, each phase starts when the one before it is finished or skipped.
 
 ## Step by step
 
-| # | Phase | What happens | Asks you questions | Needs your approval |
+| # | Phase | What happens | Asks you questions | Agent |
 |---|---|---|---|---|
-| 0 | **Setup** | Saves your language, tracker, document language and style | Yes | |
-| 1 | **Discover** | Searches the world for the idea, in several languages and app stores: exists, partly, or not found. Names the top-rated product, then compares 5 to 8: journeys, rules, prices, complaints, gaps | | |
-| 2 | **Reverse** | Takes apart the top-rated product (or a target you name) to learn how it really works, with evidence. Skipped automatically when nothing like it exists | | |
-| 3 | **Market** | Users, revenue, growth, leaders, payment habits and laws by country, and what is left per sale | | |
-| 4 | **Ideas** | Turns the gaps and complaints into ideas no studied product has, scored by value, effort and how hard to copy. You choose which go in. Then the verdict: build it, change it, don't, or not proven | Yes | Yes |
-| 5 | **BRD** | Interviews you first, in rounds, with questions chosen for your kind of product and a recommended answer for each. Then writes the requirements, business rules, scope, risks, plan and a glossary | Yes | Yes |
-| 6 | **Stack** | Chooses the technology from official docs, with a verification table of versions, licences and prices, and a spike for anything risky | Yes | Yes |
-| 7 | **System** | Designs data, API, failures and security to last for years, with the monthly cost at launch, 10× and 100× | Yes | Yes |
-| 8 | **Design** | Screens, flows, every state and the real words shown, with a clickable prototype of two or three directions to try | Yes | Yes |
-| 9 | **Tickets** | Creates all tickets at once, with QA cases and connected areas | | Yes |
-| 10 | **Implement** | Builds, reviews and tests one ticket at a time | Yes | |
+| 0 | **Setup** | Checks your machine, then saves where tickets go and how to explain things | Yes | `setup` |
+| 1 | **Discover** | Searches the world for the idea, in several languages and app stores: exists, partly, or not found. Names the top-rated product, then compares 5 to 8: journeys, rules, prices, complaints, gaps | | `discover` |
+| 2 | **Reverse** | Takes apart the top-rated product (or a target you name) to learn how it really works, with evidence. Skipped automatically when nothing like it exists | | `reverse` |
+| 3 | **Market** | Users, revenue, growth, leaders, payment habits and laws by country, and what is left per sale | | `market` |
+| 4 | **Ideas** | Turns the gaps and complaints into ideas no studied product has, scored by value, effort and how hard to copy. You choose which go in. Then the verdict: build it, change it, don't, or not proven. Only **Don't build it** stops the run for your decision | Yes | `ideas` |
+| 5 | **BRD** | Interviews you first, in rounds, with questions chosen for your kind of product and a recommended answer for each. Then writes the requirements, business rules, scope, risks, plan and a glossary | Yes | `brd` |
+| 6 | **Stack** | First shows the expected usage: users at launch, after a year and at peak, load, data and the monthly cost. Then asks the technical questions and chooses the technology from official docs, with a verification table of versions, licences and prices | Yes | `stack` |
+| 7 | **System** | Designs data, API, failures and security to last for years, with the monthly cost at launch, 10× and 100× | Yes | `system` |
+| 8 | **Design** | Screens, flows, every state and the real words shown, with a clickable prototype of two or three directions to try | Yes | `design` |
+| 9 | **Tickets** | Creates all tickets at once, with QA cases and connected areas | | `tickets` |
+| 10 | **Implement** | Builds, reviews and tests every ticket, one after another, without asking between them | Once, where the code goes | `implement` and `review` |
 
 ### Extra skills you can call on their own
 
 | Command | Use it to |
 |---|---|
-| `/arcvance:grill <topic>` | Be interviewed about any plan or decision until you and Claude agree, outside the phases |
-| `/arcvance:questionnaire <topic>` | Turn a question you cannot answer into a document for a lawyer, tutor, client or developer |
-| `/arcvance:explain` | Say "that did not land": the last message is explained again in simple words with your project's terms |
-| `/arcvance:retro` | Review a run and get proposed fixes to the skills and checks, with evidence |
+| `/arcvance-skills:grill <topic>` | Be interviewed about any plan or decision until you and Claude agree, outside the phases |
+| `/arcvance-skills:questionnaire <topic>` | Turn a question you cannot answer into a document for a lawyer, tutor, client or developer |
+| `/arcvance-skills:explain` | Say "that did not land": the last message is explained again in simple words with your project's terms |
+| `/arcvance-skills:retro` | Review a run and get proposed fixes to the skills and checks, with evidence |
 
 ### How the questions work
 
@@ -136,20 +136,20 @@ You are often not the one who decides: your client is. Every question has **Not 
 3. Your client ticks their answers, presses **Copy my answers** and sends the text back.
 4. Paste it to `/arcvance`. It saves each reply, and if one differs from the assumption it shows which requirements, tickets and code it reaches, and redoes only those.
 
-Approvals, and permission to spend, publish, push or delete, are never assumed. Before a ticket that rests on an unconfirmed answer is built, you are told.
+Permission to spend, publish, push, deploy or delete is never assumed: that always waits for your yes. Before a ticket that rests on an unconfirmed answer is built, you are told.
 
 `documents/record.md` keeps everything: what you asked for, in your words, every question with its options and answer, what was assumed, what the client said, changes, reviews and each step, with who and when. It is written from the saved state after every change and is meant to be committed with the project.
 
 ### Who answers, and the 15-answer review
 
 - **Only the owner answers.** The idea belongs to the person signed in when it started (their git `user.email`). Anyone else can read the files and the status, but `arc.mjs` refuses their answers, approvals, skips and changes. The owner can hand it over with `owner <email>`. This stops mistakes, not attackers: git settings are not a password.
-- **Every 15 answers, a review.** Questions stop, the answers so far are shown back with any conflicts found, and you confirm or correct them before the next question.
+- **Every 15 answers, you confirm.** Questions stop, the answers you chose or typed are shown back with any conflicts found, and you confirm or change them. The next questions start right after.
 - **Your answers are checked, not just stored.** An answer that clashes with a law, a price, the numbers or an earlier answer is pointed out with the evidence and a suggested fix. You keep the last word.
 - **Nothing is asked twice and nothing is redone.** A question already answered is refused, and a finished phase is only reopened for what a change breaks.
 
 ### Runs on its own
 
-The conductor asks the state tool `next` what to do, works it out from what is saved, and does it: runs the next phase, asks the open questions, holds the review, or asks for approval. It does not ask "shall I go on?" between phases. Turn this off with `/arcvance config auto off`. The trail of what happened (`activity.jsonl`) stays on your machine, out of git.
+The conductor asks the state tool `next` what to do, works it out from what is saved, and does it: runs the next phase, asks the open questions, holds the 15-answer review. It does not ask "shall I go on?" between phases, question rounds or tickets. A Stop hook keeps it going: if Claude is about to end its turn while the next step needs nobody, it is sent back to work. It stops when you say stop, when a question or the 15-answer review waits for you, when everything is built, or when nothing has changed since the last nudge, so it cannot loop. Want to approve each phase yourself? `/arcvance config approvals ask`. The trail of what happened (`activity.jsonl`) stays on your machine, out of git.
 
 ### Which model does what
 
@@ -240,7 +240,7 @@ flowchart LR
   HK["Hook after each turn"] -->|token counts| ST
 ```
 
-1. **The conductor** is the only part you talk to. It reads the saved state, proposes the next phase, asks the questions and reports the results in your language.
+1. **The conductor** is the only part you talk to. It reads the saved state, starts the next phase by itself, asks the questions and reports the results.
 2. **A specialist agent** does each phase in its own space, so long research stays out of your conversation. It returns a short summary.
 3. **The state tool** (`arc.mjs`) saves progress and enforces the order, the approvals and the ticket rules. **The report tool** (`report.mjs`) draws the charts from checked data.
 4. **A hook** records the tokens each phase used.
@@ -249,8 +249,8 @@ flowchart LR
 
 | Phase | Skill | Agent |
 |---|---|---|
-| Conductor | `arcvance` | None, it talks to you |
-| Setup | `arc-setup` | None, only a few questions |
+| Conductor | `arcvance` | Runs all the agents below and talks to you |
+| Setup | `arc-setup` | `setup`, checks the machine and the tracker |
 | Discover | `arc-discover` | `discover`, a product researcher |
 | Reverse | `arc-reverse` | `reverse`, a reverse engineer |
 | Market | `arc-market` | `market`, a market analyst |
@@ -261,14 +261,20 @@ flowchart LR
 | Design | `arc-design` | `design`, a product designer |
 | Tickets | `arc-tickets` | `tickets`, a delivery planner |
 | Implement | `arc-implement` | `implement`, a developer, and `review`, an independent reviewer |
+| Grill | `grill` | `grill`, an interviewer |
+| Questionnaire | `questionnaire` | `questionnaire`, writes the document for someone else |
+| Explain | `explain` | `explain`, says it again in plain words |
+| Retro | `retro` | `retro`, proposes fixes to the skills and checks |
 
-The three research agents (discover, reverse and market) use Sonnet to save cost. The others use your session's model.
+Every skill has its own agent, named `arcvance-skills:<name>` in Claude Code.
+
+The research agents (discover, reverse, market), the developer, setup, questionnaire and explain use Sonnet to save cost. The deciding agents (ideas, brd, stack, system, design, tickets, review, grill, retro) use Opus.
 
 ## Stop and resume
 
 Stop at any moment: close the window, or run out of time or tokens. Later, run `/arcvance` in the same project folder. It shows what is done, asks any question you had not answered, and continues, even in the middle of a phase.
 
-**A teammate can continue too.** Commit the `.arcvance` folder. They pull it and run `/arcvance`. Project decisions stay the same, and they are asked only for their own language, which is kept out of git. Only the idea's owner can answer and approve; a teammate who should take over needs the owner to run `owner <their email>` first.
+**A teammate can continue too.** Commit the `.arcvance` folder. They pull it and run `/arcvance`. Project decisions stay the same; their own explanation style is kept out of git. Only the idea's owner can answer and approve; a teammate who should take over needs the owner to run `owner <their email>` first.
 
 ## What you can say
 
@@ -282,7 +288,8 @@ Stop at any moment: close the window, or run out of time or tokens. Later, run `
 | `/arcvance build ticket 3` | Builds that ticket. `next ticket` and `build all tickets` also work |
 | `/arcvance how many tokens?` | Shows tokens by phase |
 | `/arcvance update the BRD: <change>` | Reopens that phase and rechecks the later ones |
-| `/arcvance change language to Hindi` | Changes a setting. The tracker and others work the same way |
+| `/arcvance stop` | Stops the run; everything is saved and `/arcvance` continues |
+| `/arcvance explain things technically` | Changes a setting. The tracker and others work the same way |
 
 ## Files it creates
 
@@ -291,7 +298,7 @@ Everything is saved in your project:
 ```
 .arcvance/
   config.json              project settings
-  me.json                  your own language and style, kept out of git
+  me.json                  your own explanation style and models, kept out of git
   usage/                   token counts by session
   <idea>/activity.jsonl    who did what and when, kept out of git
   movie-reservation/       one folder for each idea
@@ -337,7 +344,7 @@ The HTML reports are single files that open in any browser and can be sent to an
 
 | Problem | Try |
 |---|---|
-| `/arcvance` is not found | Restart Claude Code, or use `/arcvance:arcvance` |
+| `/arcvance` is not found | Restart Claude Code, or use `/arcvance-skills:arcvance` |
 | `npx @arcvance-technologies/skills` says Claude Code is not installed | Install Claude Code, and check that `claude --version` works in the same terminal |
 | Discover or market finds little | Check that web search is available in Claude Code |
 | Reverse engineering tools are missing | Run `npx rea-agents setup`, then restart Claude Code |
@@ -360,7 +367,7 @@ claude --plugin-dir .      # try it without installing
 .claude-plugin/   plugin and marketplace details
 bin/              the npx installer
 scripts/          the version bump
-agents/           one specialist for each phase, plus the reviewer
+agents/           one agent for each skill, plus the reviewer
 hooks/            token counting and the resume reminder
 skills/           the conductor and the phase skills
 tests/            automatic checks

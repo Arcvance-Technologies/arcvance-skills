@@ -44,4 +44,4 @@ Add more when they help: fees by app, revenue by company, users by age or device
 - `null` means not found, never zero. No data at all for a required chart: use `missing` and say where you looked.
 - `basis`: `fact` needs a source; `seen` and `guess` need a note or source. Estimates are drawn striped.
 - One unit per chart: same currency, same year. Convert, and put the rate and its date in the note.
-- `lang`: `en`, `hi` or `gu` for the fixed words on the page. Your own text is in the document language.
+- `lang`: `en`. Write everything in English.

@@ -1,13 +1,13 @@
 {
   "name": "arcvance",
-  "description": "Arcvance skills for taking a product idea to working code.",
+  "description": "Arcvance Skills for taking a product idea to working code.",
   "owner": {
     "name": "Arcvance Technologies",
     "email": "contact@arcvance.in"
   },
   "plugins": [
     {
-      "name": "arcvance",
+      "name": "arcvance-skills",
       "source": "./",
       "description": "Idea to research, honest verdict, BRD, system design, tickets and code, run by one conductor."
     }

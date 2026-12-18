@@ -14,16 +14,16 @@ Arcvance's skills were reviewed against the agent-skill repositories that develo
 
 | Skill | Idea | In Arcvance |
 |---|---|---|
-| grilling, grill-me, grill-with-docs | Interview on a design tree, a whole frontier per round, a recommended answer for each, facts looked up by sub-agents, docs written as you go | `references/grilling.md`, `/arcvance:grill`, glossary and `adr/` in the requirements phase |
-| to-questionnaire | Grill the send, not the subject; hand a document to the person who knows | `/arcvance:questionnaire` |
-| wait-what | Re-pitch the last message in simple language with the glossary | `/arcvance:explain` |
+| grilling, grill-me, grill-with-docs | Interview on a design tree, a whole frontier per round, a recommended answer for each, facts looked up by sub-agents, docs written as you go | `references/grilling.md`, `/arcvance-skills:grill`, glossary and `adr/` in the requirements phase |
+| to-questionnaire | Grill the send, not the subject; hand a document to the person who knows | `/arcvance-skills:questionnaire` |
+| wait-what | Re-pitch the last message in simple language with the glossary | `/arcvance-skills:explain` |
 | domain-modeling | Glossary and decision records, updated the moment a term or decision settles | `05-glossary.md`, `adr/` |
 | to-spec, to-tickets, wayfinder | Tracer-bullet tickets with blocking edges; map of decision tickets for huge work | `arc-tickets`; the verdict and requirements phases |
 | tdd | Seams agreed first; red before green; anti-patterns (tautological, mock drift, horizontal slicing) | `engineering-rules.md` section 5 |
 | diagnosing-bugs | The feedback loop is the skill | `engineering-rules.md` section 7 |
 | code-review | Two axes, Standards and Spec, in fresh contexts | `agents/review.md` and section 10 |
 | implement, implement-spec | Fresh context per ticket; review after each | `arc-implement` |
-| retro | Fix the environment, not only the code; mechanical mistakes become checks | `/arcvance:retro` |
+| retro | Fix the environment, not only the code; mechanical mistakes become checks | `/arcvance-skills:retro` |
 | writing-for-agents | Context pointers, progressive disclosure, avoiding sprawl | Short SKILL.md files with `references/`, a size test |
 | handoff, teach, ask-matt | Handoff documents, a learning workspace, a router over skills | Not adopted: Arcvance saves state in `.arcvance/` and the conductor is its router |
 
