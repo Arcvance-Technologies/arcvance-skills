@@ -1,5 +1,7 @@
 # Arcvance skills
 
+[![CI](https://github.com/Arcvance-Technologies/arcvance-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/Arcvance-Technologies/arcvance-skills/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/@arcvance-technologies/skills)](https://www.npmjs.com/package/@arcvance-technologies/skills) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 A Claude Code plugin that takes a product idea from one sentence to working, tested code.
 
 Say what you want to build, in English, Hindi, Gujarati or another language. Arcvance checks whether it already exists anywhere in the world, takes apart the top-rated product, sizes the market, invents what nobody offers yet, tells you honestly whether it is worth doing, interviews you until the product is clear, then the tech stack, then the design, creates the tickets and builds them one by one.
