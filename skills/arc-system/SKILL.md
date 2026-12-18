@@ -66,4 +66,4 @@ Take prices from official pricing pages today, with links, for the region near t
 
 Design in five lines · Answers used · Load · Diagram · Modules and seams (with the two interfaces compared) · Data model · API · Hard parts · Security · Failures · Running it · Decisions · Yearly care · Cost.
 
-Check every must requirement and business rule against the design, and list any that isn't covered. Then ask for approval.
+Check every must requirement and business rule against the design, and list any that isn't covered. Then return; the conductor reports it and carries on.

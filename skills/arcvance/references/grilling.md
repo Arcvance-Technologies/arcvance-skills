@@ -54,7 +54,7 @@ default:   required: what you will assume if the user skips it or does not know
 needs:     ids of the questions that must be answered first, or none
 ```
 
-- Write the card in the documents' language, in words a client understands: it goes into their report. The conductor says it in the user's language.
+- Write the card in plain English a client understands: it goes into their report.
 - Word each question so "yes" accepts the recommendation, and end the question text with "Or choose Other to type your own."
 - Options are real alternatives with consequences ("Web only: cheapest, no app-store review"), never vague labels.
 - Include an example from the user's own domain, not a cinema or any other stock example.
@@ -89,9 +89,9 @@ The owner's words are the base. Keep them, extend them, and never replace them w
 
 When an answer looks wrong, say so in one line, with the evidence, and ask it as a card: **Keep my answer**, **Use the fix** (recommended only when the evidence is strong), **Other**. Never change it silently. If they keep theirs, record it as decided, with their reason, and add the risk where it belongs. When an answer is fine, move on without praise.
 
-## Review every 15 answers
+## Check every 15 answers
 
-Long interviews drift. When `ARC answer` prints `REVIEW DUE`, stop asking and run `ARC review`. Show the answers since the last review as a short table (number, question, answer), then your checks: conflicts, gaps, anything a later answer changed. Ask: **All correct, continue** (recommended), **Change some**, **Stop here**, plus Other. Each change is `ARC revise <number> "<new answer>"`. Then `ARC review done "<what changed>"`, and carry on with the next round. `ARC ask` refuses new questions until the review is done.
+Long interviews drift. When `ARC answer` prints `REVIEW DUE`, run `ARC review` and check the answers since the last check yourself: conflicts, gaps, anything a later answer changed. Don't show the list and don't ask whether to continue. Only a real conflict becomes a question, as a card with the evidence (**Keep my answer**, **Use the fix**, plus Other); a change is `ARC revise <number> "<new answer>"`. Then `ARC review done "<what you checked or changed>"`, say in one line that the answers were checked, and carry on with the next round. `ARC ask` refuses new questions until the check is done.
 
 ## Who answers
 

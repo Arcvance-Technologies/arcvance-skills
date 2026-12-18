@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Look back at an Arcvance run and suggest changes to the skills, checks and settings, not the product. Use /arcvance:retro after a phase or a build that went sideways.
+description: Look back at an Arcvance run and suggest changes to the skills, checks and settings, not the product. Use /arcvance-skills:retro after a phase or a build that went sideways.
 argument-hint: "Which idea or phase? (optional)"
 disable-model-invocation: true
 ---
@@ -8,6 +8,8 @@ disable-model-invocation: true
 # Retro
 
 Review how the run went and improve the environment: the skills, the state tool's checks, the questions, the settings. The product code is not the subject. $ARGUMENTS
+
+Steps 1 to 4 run in the `arcvance-skills:retro` agent: start it with the idea's folder, the full `ARC` command and the phase, then show its proposals and ask as step 4 says.
 
 1. Read `ARC status`, the idea's `state.json` (questions asked, answers, events), the phase files, `tickets/` results, QA evidence and `10-implement.md` with its rulings.
 2. Measure, do not guess: questions asked per phase and how many took the default; questions the agent could have looked up; answers the user typed with Other (the options missed something); phases redone or reopened; tickets that needed a FIX round, and why; QA cases failed or left unrun; claims in the files without a source.

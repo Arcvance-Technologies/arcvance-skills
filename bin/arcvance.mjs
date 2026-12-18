@@ -9,9 +9,11 @@ import { fileURLToPath } from 'node:url';
 
 const PARTS = ['.claude-plugin', 'agents', 'hooks', 'skills'];
 const HOME = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'arcvance-plugin');
-const PLUGIN = 'arcvance@arcvance';
+const PLUGIN = 'arcvance-skills@arcvance';
+// The plugin was called "arcvance" up to 0.1.x; that copy is removed so the commands are not listed twice.
+const OLD_PLUGIN = 'arcvance@arcvance';
 const { version } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const HELP = `Arcvance ${version}: install the Claude Code plugin.
+const HELP = `Arcvance Skills ${version}: install the Claude Code plugin.
 
   install     add it, or bring it up to date (the default)
   update      same as install
@@ -50,9 +52,10 @@ function main(argv) {
 
   if (command === 'uninstall') {
     claude(['plugin', 'uninstall', PLUGIN]);
+    claude(['plugin', 'uninstall', OLD_PLUGIN], true);
     must(['plugin', 'marketplace', 'remove', 'arcvance']);
     fs.rmSync(HOME, { recursive: true, force: true });
-    return console.log('Arcvance is removed. Your .arcvance folders are untouched.');
+    return console.log('Arcvance Skills is removed. Your .arcvance folders are untouched.');
   }
   const old = added();
   if (!repo) copyPlugin();
@@ -63,9 +66,10 @@ function main(argv) {
     if (old) must(['plugin', 'marketplace', 'remove', 'arcvance']);
     must(['plugin', 'marketplace', 'add', repo ?? HOME], repo ? `could not add ${repo}. A private repository needs your GitHub account to have access` : undefined);
   }
+  claude(['plugin', 'uninstall', OLD_PLUGIN], true);
   must(['plugin', 'install', PLUGIN]);
   must(['plugin', 'update', PLUGIN]);
-  console.log('\nArcvance is ready. Restart Claude Code, then run: /arcvance your idea');
+  console.log('\nArcvance Skills is ready. Restart Claude Code, then run: /arcvance your idea');
 }
 
 try { main(process.argv.slice(2)); } catch (e) { console.error(`error: ${e.message}`); process.exitCode = 1; }

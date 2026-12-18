@@ -28,10 +28,6 @@ Cut the whole plan into tickets in one go, so the team sees everything before wo
 
 ## Publish
 
-Ask for approval as a multiple-choice question: **Approve the tickets** (recommended), **Change some tickets** (say which, with Other), **Stop here**.
+Return with the table of titles, the number of QA cases, and anything uncertain. The conductor reports it in a few lines and goes straight on to building, ticket after ticket, without asking; the owner can stop or change it at any time. For `tracker: local` that finishes the phase.
 
-After approval, offer the way to build, also multiple choice: **Build ticket by ticket, asking before each** (recommended), **Build the next ready ticket only**, **Build all, stopping on any problem**, **Not now**. Other lets them say something else.
-
-Return for approval, showing the table of titles, the number of QA cases, and anything uncertain. For `tracker: local`, approval finishes the phase.
-
-For any other tracker, the conductor follows [references/trackers.md](references/trackers.md).
+For any other tracker, the conductor follows [references/trackers.md](references/trackers.md). Sending tickets out of this computer always needs the owner's yes.

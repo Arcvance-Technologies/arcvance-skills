@@ -25,7 +25,7 @@ ${fail ? `case "$*" in "${fail}"*) exit 1;; esac` : ''}
   return { ...r, config, home: path.join(config, 'arcvance-plugin'), calls: fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').slice(1) : [] };
 }
 const skip = process.platform === 'win32' && 'the stand-in is a shell script';
-const AFTER = ['plugin install arcvance@arcvance', 'plugin update arcvance@arcvance'];
+const AFTER = ['plugin uninstall arcvance@arcvance', 'plugin install arcvance-skills@arcvance', 'plugin update arcvance-skills@arcvance'];
 
 test('npx copies the plugin to a folder that stays, and installs from there', { skip }, () => {
   const first = install([]);
@@ -50,7 +50,7 @@ test('npx swaps a GitHub copy for its own, and --repo still reads from git', { s
 test('npx uninstalls, explains a refused repository, and stops on a wrong word', { skip }, () => {
   const first = install([]);
   const gone = install(['uninstall'], { config: first.config });
-  assert.deepEqual(gone.calls, ['plugin uninstall arcvance@arcvance', 'plugin marketplace remove arcvance']);
+  assert.deepEqual(gone.calls, ['plugin uninstall arcvance-skills@arcvance', 'plugin uninstall arcvance@arcvance', 'plugin marketplace remove arcvance']);
   assert.ok(!fs.existsSync(first.home));
   const denied = install(['--repo', 'git@work:x/y.git'], { fail: 'plugin marketplace add' });
   assert.equal(denied.status, 1); assert.match(denied.stderr, /private repository needs/);

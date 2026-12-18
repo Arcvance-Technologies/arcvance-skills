@@ -2,22 +2,29 @@
 // Arcvance state engine: where each idea stands, and what each phase cost in tokens.
 // No dependencies. Everything lives in <project>/.arcvance/.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { documentFiles, readCard, waiting, writeDocuments } from './documents.mjs';
 
 export const PHASES = ['discover', 'reverse', 'market', 'ideas', 'brd', 'stack', 'system', 'design', 'tickets', 'implement'];
-// These phases wait for the person's approval before the next one may start.
+// These phases can wait for the person's approval before the next one may start. By default they don't:
+// the run carries on by itself and the owner stops or changes it whenever they like. A "Don't build it"
+// verdict always waits, and `config approvals ask` makes every one of them wait.
 const GATED = new Set(['ideas', 'brd', 'stack', 'system', 'design', 'tickets']);
+const waitsForApproval = (cfg, phase, text) => GATED.has(phase) && (cfg.approvals === 'ask' || (phase === 'ideas' && dontBuild(text)));
+// The verdict's decision is its first line that says anything.
+export const dontBuild = (text) => /^\W*don['’]?t build\b/i.test(String(text).split('\n').map((l) => l.trim()).find(Boolean) ?? '');
 // Phases whose agent interviews the owner before writing.
 const ASKS = new Set(['ideas', 'brd', 'stack', 'system', 'design', 'implement']);
-// Answers between two reviews: the owner checks them before the next question.
+// Answers between two checks: the conductor compares them for conflicts before the next question,
+// and asks the owner only about a real conflict.
 export const REVIEW_EVERY = 15;
 const SETTLED = new Set(['done', 'skipped']);
 // How one person likes to be spoken to. Kept out of git, so a teammate who resumes is asked their own.
 const WITH_REPORT = new Set(['discover', 'market']);
 // Which models a person can use depends on their own plan, so model choices are personal too.
-const PERSONAL = new Set(['language', 'script', 'style', 'modelResearch', 'modelThink', 'modelBuild']);
+const PERSONAL = new Set(['style', 'modelResearch', 'modelThink', 'modelBuild']);
 
 // ---------- which model does what ----------
 // Reading and summarising the web is cheap work; deciding what to build, how, and whether code is right is not.
@@ -215,7 +222,7 @@ export function measure(transcript, timeline) {
       const metaFile = path.join(subs, f.replace(/\.jsonl$/, '.meta.json'));
       const type = fs.existsSync(metaFile) ? readJson(metaFile, {}).agentType ?? '' : '';
       const prompt = JSON.stringify(sub.find((l) => l.type === 'user')?.message ?? '');
-      const name = type.match(/^arcvance:([a-z]+)$/)?.[1] ?? prompt.match(/(?:arc-([a-z]+)\/SKILL|agents\/([a-z]+))\.md/)?.slice(1).find(Boolean);
+      const name = type.match(/^arcvance(?:-skills)?:([a-z]+)$/)?.[1] ?? prompt.match(/(?:arc-([a-z]+)\/SKILL|agents\/([a-z]+))\.md/)?.slice(1).find(Boolean);
       const phase = name === 'review' ? 'implement' : name === 'verdict' ? 'ideas' : name;
       count(messages(sub), PHASES.includes(phase) ? phase : undefined);
     }
@@ -234,7 +241,7 @@ function hook() {
       const slug = st.config().active;
       const s = slug && st.state(slug);
       const next = s && nextPhase(s);
-      if (next) console.log(`Arcvance: "${slug}" is unfinished, next phase ${next}${s.reviewDue ? ', a 15-answer review is due' : ''}${s.open?.length ? `, ${s.open.length} question(s) open` : ''}${waiting(s).length ? `, ${waiting(s).length} waiting for the client` : ''}. If the user wants to continue it, use the arcvance skill.`);
+      if (next) console.log(`Arcvance: "${slug}" is unfinished, next phase ${next}${s.reviewDue ? ', a 15-answer check is due' : ''}${s.paused ? ', stopped by the owner' : ''}${s.open?.length ? `, ${s.open.length} question(s) open` : ''}${waiting(s).length ? `, ${waiting(s).length} waiting for the client` : ''}. If the user wants to continue it, use the arcvance skill.`);
       return;
     }
     const file = input.transcript_path;
@@ -245,7 +252,33 @@ function hook() {
     const totals = measure(file, timeline);
     // Rewritten whole each time, so running the hook twice never counts twice.
     if (totals) writeJson(path.join(st.base, 'usage', `${path.basename(file, '.jsonl')}.json`), totals);
+    if (input.hook_event_name === 'Stop') {
+      const reason = keepGoing(root, st, input, file);
+      if (reason) console.log(JSON.stringify({ decision: 'block', reason }));
+    }
   } catch { /* quiet on purpose */ }
+}
+
+// The conductor runs until the owner says stop. When Claude is about to end its turn in a session that
+// ran the conductor, and the next step needs nobody, it is sent back to work. It may stop when a question
+// or an approval waits for the owner, when everything is finished, when the owner said stop (ARC stop),
+// or when nothing changed since the last time it was sent back, so it can never loop.
+export function keepGoing(root, st, input, transcript) {
+  const slug = st.config().active;
+  const s = slug && st.state(slug);
+  if (!s || s.paused) return null;
+  const me = whoami(root);
+  if (!me || (s.owner && s.owner.id !== me.id)) return null;
+  if (!/arc\.mjs\\?"? next\b/.test(fs.readFileSync(transcript, 'utf8'))) return null; // the conductor never ran here
+  if (s.open?.length || !nextPhase(s)) return null;
+  const at = (status) => PHASES.find((p) => s.phases[p]?.status === status);
+  if (at('review')) return null;
+  const step = s.reviewDue ? 'the 15-answer check' : at('doing') ? `phase ${at('doing')}, which is unfinished` : at('stale') ? `rechecking ${at('stale')}` : `phase ${nextPhase(s)}`;
+  const mark = JSON.stringify([slug, s.phases, s.answers.length, s.reviewed, readTickets(path.join(st.base, slug, 'tickets')).map((t) => t.status)]);
+  const memo = path.join(os.tmpdir(), `arcvance-keepgoing-${String(input.session_id ?? 'x').replace(/[^\w-]/g, '')}.json`);
+  if (input.stop_hook_active && readJson(memo, {}).mark === mark) return null; // sent back already, and nothing moved
+  writeJson(memo, { mark });
+  return `Arcvance is not finished: next is ${step}. Run the conductor's state tool with next and carry on in this turn, without asking whether to continue. Stop only for a question the owner must answer, or if the owner said stop: then run its stop command.`;
 }
 
 function tokenReport(st, slug) {
@@ -526,7 +559,7 @@ function next(st, slug, s, me, m) {
   const say = (d) => console.log(`NEXT ${d}`);
   if (!me) return say('identity: nobody is signed in. Ask the user to set git config user.email, then run next again.');
   if (s.owner && s.owner.id !== me.id) return say(`read-only: ${label(s.owner)} owns this idea. Show where it stands; ask nothing and change nothing.`);
-  if (s.reviewDue) return say(`review: ${sinceReview(s)} answers since the last review. Run review, check them, ask the owner to confirm, then review done.`);
+  if (s.reviewDue) return say(`check: ${sinceReview(s)} answers since the last check. Run review and compare them yourself for conflicts and gaps. Ask the owner only about a real conflict, then review done, and carry on without asking to continue.`);
   if (s.open.length) {
     say(`ask: ${s.open.length} open question(s) of ${s.open[0].phase}; put them again, then answer`);
     s.open.forEach((q, i) => console.log(`OPEN QUESTION ${i + 1} (${q.phase}): ${q.text}`));
@@ -534,7 +567,7 @@ function next(st, slug, s, me, m) {
   }
   const at = (status) => PHASES.find((p) => s.phases[p]?.status === status);
   if (at('doing')) return say(`continue ${at('doing')}: ${s.phases[at('doing')].note ?? 'started, no note saved'}${model(at('doing'))}`);
-  if (at('review')) return say(`approve ${at('review')}: ask Approve / Change something / Stop here [${s.phases[at('review')].file}]`);
+  if (at('review')) return say(`approve ${at('review')}: ${at('review') === 'ideas' && s.phases.ideas.verdict === 'dont-build' ? 'the verdict is don\'t build; say so plainly and ask Build anyway / Change the idea / Stop here' : 'ask Approve / Change something / Stop here'} [${s.phases[at('review')].file}]`);
   if (at('stale')) return say(`recheck ${at('stale')}: an earlier phase changed; redo only what the change breaks`);
   const p = nextPhase(s);
   if (!p) return say('finished: every phase is done');
@@ -742,7 +775,6 @@ function doctor(dir, st) {
   line(Boolean(me), `signed in as ${label(me)}`, 'git config user.name "<name>" and git config user.email "<email>"');
   const cfg = st.config();
   line(fs.existsSync(path.join(st.base, 'config.json')), 'project set up', 'run /arcvance; setup takes under a minute');
-  line(Boolean(cfg.language), `language ${cfg.language ?? ''}`.trim(), 'asked the first time you run /arcvance');
   const m = models(cfg);
   console.log(`info    models: research ${m.research}, thinking ${m.think}, building ${m.build}. No access to ${m.think}? config modelThink sonnet`);
   const code = existingCode(dir);
@@ -752,7 +784,7 @@ function doctor(dir, st) {
 // ---------- commands ----------
 
 let afterSuccess = null;
-const COMMANDS = 'status, next, why, impact, doctor, documents, config, new, use, owner, track, intent, start, done, approve, skip, reopen, note, ask, answer, client, review, revise, log, tokens, tickets, tickets check, ticket, qa';
+const COMMANDS = 'status, next, stop, why, impact, doctor, documents, config, new, use, owner, track, intent, start, done, approve, skip, reopen, note, ask, answer, client, review, revise, log, tokens, tickets, tickets check, ticket, qa';
 
 // After a change: add it to the idea's history, then write the documents again from the new state.
 function keep(st, slug, me, cfg, cmd, args) {
@@ -848,7 +880,6 @@ function run(argv) {
   const s = slug && st.state(slug);
   if (cmd === 'status') {
     const { active, ...prefs } = cfg;
-    if (!cfg.language) console.log('NO_LANGUAGE');
     if (!me) console.log('NO_IDENTITY');
     console.log(`prefs: ${JSON.stringify(prefs)}`);
     console.log(`ideas: ${st.ideas().map((i) => (i === active ? `${i}*` : i)).join(', ') || 'none'}`);
@@ -872,7 +903,11 @@ function run(argv) {
     return;
   }
   if (!s) throw new Error('no active idea; run: new <name> "<request>"');
-  if (cmd === 'next') return next(st, slug, s, me, models(cfg));
+  if (cmd === 'next') {
+    // Running the conductor again after a stop picks the run back up.
+    if (s.paused && me && s.owner?.id === me.id) { delete s.paused; st.saveState(slug, s); }
+    return next(st, slug, s, me, models(cfg));
+  }
   if (cmd === 'log') {
     for (const e of st.activity(slug, Number(args[0]) || 20)) console.log(`${e.at} ${e.who} ${e.cmd} ${e.args.join(' | ')}`);
     return;
@@ -905,8 +940,13 @@ function run(argv) {
   }
 
   // The questionnaire and the decisions belong to the owner alone.
-  if (['owner', 'track', 'intent', 'ask', 'answer', 'client', 'revise', 'approve', 'skip', 'reopen'].includes(cmd) || (cmd === 'review' && args[0] === 'done')) guardOwner(s, me, cmd);
+  if (['stop', 'owner', 'track', 'intent', 'ask', 'answer', 'client', 'revise', 'approve', 'skip', 'reopen'].includes(cmd) || (cmd === 'review' && args[0] === 'done')) guardOwner(s, me, cmd);
 
+  if (cmd === 'stop') {
+    s.paused = { at: now(), by: me.id };
+    st.saveState(slug, s);
+    return console.log('stopped: everything is saved. Run /arcvance to continue from here.');
+  }
   if (cmd === 'track') {
     if (!TRACKS[args[0]]) throw new Error(`usage: track <${Object.keys(TRACKS).join('|')}>`);
     s.track = args[0];
@@ -947,8 +987,8 @@ function run(argv) {
     });
     if (sinceReview(s) >= REVIEW_EVERY) {
       s.reviewDue = true;
-      out += `\nREVIEW DUE: ${sinceReview(s)} answers since the last review. Run review, check them with the owner, then review done, before any new question.`;
-    } else out += ` (${REVIEW_EVERY - sinceReview(s)} more until the next review)`;
+      out += `\nREVIEW DUE: ${sinceReview(s)} answers since the last check. Run review and compare them yourself for conflicts and gaps; ask the owner only about a real conflict. Then review done, before any new question. Don't ask the owner to confirm or continue.`;
+    } else out += ` (${REVIEW_EVERY - sinceReview(s)} more until the next check)`;
     st.saveState(slug, s);
     return console.log(out);
   }
@@ -959,7 +999,7 @@ function run(argv) {
     s.reviewDue = false;
     s.reviews = [...(s.reviews ?? []), { at: now(), upTo: s.reviewed, by: me.id, note: args[1] ?? '' }];
     st.saveState(slug, s);
-    return console.log(`review saved; next review after ${REVIEW_EVERY} more answers`);
+    return console.log(`review saved; next check after ${REVIEW_EVERY} more answers`);
   }
   if (cmd === 'revise') {
     const n = Number(args[0]);
@@ -1006,6 +1046,9 @@ function run(argv) {
       const bad = checkBrd(path.join(st.base, slug), a);
       if (bad.length) throw new Error(`the requirements are not ready:\n- ${bad.join('\n- ')}`);
     }
+    if (phase === 'stack' && !/^##\s+.*Expected usage/mi.test(text)) {
+      throw new Error('the stack file needs a "## Expected usage" section: users at launch, after one year and at peak, requests and data, and the monthly running cost, shown to the owner before the stack questions');
+    }
     if (phase === 'stack' && !/^##\s+.*Verification/mi.test(text)) {
       throw new Error('the stack file needs a "## Verification" table: each package, version, licence, price, official URL, date read, verified or unverified');
     }
@@ -1017,9 +1060,13 @@ function run(argv) {
       const open = readTickets(path.join(st.base, slug, 'tickets')).filter((t) => ['doing', 'review'].includes(t.status));
       if (open.length) throw new Error(`still in progress: ${open.map((t) => t.id).join(', ')}`);
     }
-    s.phases[phase] = { status: GATED.has(phase) ? 'review' : 'done', file: a, summary: b, at: now() };
+    const wait = waitsForApproval(cfg, phase, text);
+    s.phases[phase] = { status: wait ? 'review' : 'done', file: a, summary: b, at: now() };
+    if (phase === 'ideas' && dontBuild(text)) s.phases[phase].verdict = 'dont-build';
+    if (!wait && GATED.has(phase)) s.phases[phase].approved = 'auto';
     s.events.push({ at: now(), phase: 'conductor' });
-    if (GATED.has(phase)) out = ' (waits for the user to approve)';
+    if (wait) out = ' (waits for the user to approve)';
+    else if (GATED.has(phase)) out = '; carry on to the next phase. The owner can change it or stop at any time';
   } else if (cmd === 'approve') {
     if (cur.status !== 'review') throw new Error(`${phase} is not waiting for approval`);
     s.phases[phase] = { ...cur, status: 'done', approved: now(), by: me.id };

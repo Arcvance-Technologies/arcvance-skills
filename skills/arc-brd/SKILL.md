@@ -66,6 +66,6 @@ Version · Date · Status: draft
 - Does every probe you chose show up as a requirement, a rule or an assumption? A probe with no trace was skipped: go back.
 - Does every chosen idea appear as requirements, and every doubt in the verdict appear under risks, each with an answer?
 
-Fix, then show the user the scope, the rules, the assumptions and the open questions rather than the whole file, and ask for approval. Once approved, set the status to approved. A later change raises the version and adds a line on what changed.
+Fix, then return the scope, the rules, the assumptions and the open questions rather than the whole file; the conductor reports them and carries on. Set the status to approved when you finish. A later change raises the version and adds a line on what changed.
 
 The state tool refuses `done brd` unless the 14 sections, at least one F and one R id, the status line and `05-glossary.md` exist.
