@@ -5,6 +5,7 @@ All notable changes to `@arcvance-technologies/skills` are listed here. The proj
 ## [Unreleased]
 
 ### Changed
+- The old website in `site/` is removed. The website now lives in its own repository and is served at https://skills.arcvance.in.
 - The npm package is renamed from `arcvance` to `@arcvance-technologies/skills`, under the Arcvance Technologies npm organization. Install with `npx @arcvance-technologies/skills@latest`.
 - Released under the MIT License.
 - Package and plugin details now name Arcvance Technologies as the author, with homepage, repository and issue links.
