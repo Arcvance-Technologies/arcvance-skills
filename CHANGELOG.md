@@ -4,6 +4,23 @@ All notable changes to `@arcvance-technologies/skills` are listed here. The proj
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-18
+
+Improvements from a test run on two projects (a salon system and an event system), where every question was answered with the recommended option.
+
+### Changed
+- **The same questions, in the same words, every time.** Setup, the track, where the code goes, committing, the 15-answer review and approving a phase now come from one file, `references/standard-questions.md`, so two projects never word them differently.
+- **Rounds of any size.** `ask` takes a whole round and prints which questions go in each question screen (four at most). Answers are saved one screen at a time; a reply given in the wrong order is refused, and a typed reply is pointed out so it can be checked. A question with more than four options is refused, and the ideas selection is split over two cards.
+- **The review comes after exactly 15 answers**, even in the middle of a round, lists each answer with its question instead of an id, and is written into the record with what the owner chose.
+- **Setup answers are in the record.** A second idea in the same project says it reuses the setup instead of asking again, and a setup in a folder above the repository is no longer borrowed.
+- **A third track for a client or your own team**: the market is skipped and the ideas phase asks only about money and months.
+- A phase that has not started cannot ask questions.
+- Finishing a phase says the next one in plain words, and the ideas verdict in a sentence, not a bare label.
+- Discover gives the top-rated product's own website, not its app-store page; reverse skips a product that is only in the stores. Market searches in local languages and marks every number as sourced or estimate.
+- Stack verification covers Docker image tags and database and server versions, not only code packages.
+- Design describes each prototype direction in words (and screenshots when a browser is available), for an owner who cannot open the file.
+- A finished ticket needs the reviewer's verdict, written into the ticket. A manual check that needs a real device can be deferred, so later tickets go ahead; finishing the build lists every deferred check.
+
 ## [0.1.2] - 2026-12-18
 
 ### Changed

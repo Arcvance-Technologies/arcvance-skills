@@ -53,6 +53,21 @@ function answered(a, n) {
   return out.join('\n');
 }
 
+// The questions asked before the idea had a name, in the same words as standard-questions.md.
+const TRACK_WORDS = { product: 'A new product', client: 'A project for a client or our own team', feature: 'A feature in this codebase' };
+const TRACKER_WORDS = { local: 'Files in this project', jira: 'Jira', github: 'GitHub Issues', linear: 'Linear' };
+function setupPart(s) {
+  const x = s.setup;
+  const rows = [];
+  if (x) {
+    rows.push(['Where should tickets go?', x.tracker ? `${TRACKER_WORDS[x.tracker] ?? x.tracker}${x.trackerTarget && x.trackerTarget !== 'none' ? ` (${x.trackerTarget})` : ''}` : 'not chosen']);
+    rows.push(['How should I explain things?', x.style ? `${x.style[0].toUpperCase()}${x.style.slice(1)}${/^(simple|technical)$/i.test(x.style) ? (x.style === 'simple' ? ' words' : ' detail') : ''}` : 'Simple words']);
+  }
+  rows.push(['Is this a new product, a project for a client or team, or a feature in this codebase?', TRACK_WORDS[s.track ?? 'product'] ?? s.track]);
+  const reused = x?.reused?.length ? `\n\n_Setup answers given for ${x.reused.join(', ')} and reused for this idea._` : '';
+  return table(['Question', 'Answer'], rows) + reused;
+}
+
 export function record(name, s, order) {
   const phases = order.filter((p) => s.phases[p]).map((p) => [p, s.phases[p].status, s.phases[p].file ?? '-', s.phases[p].summary ?? s.phases[p].note ?? '-', s.phases[p].approved ? `${s.phases[p].by}, ${day(s.phases[p].approved)}` : '-']);
   const part = (title, body) => (body ? `## ${title}\n\n${body}` : '');
@@ -61,10 +76,11 @@ export function record(name, s, order) {
     '_Arcvance makes this file from its saved state after every change. Edits made here are lost._',
     part('Intent', [`- The request, word for word: "${flat(s.request)}"`, `- Asked by: ${s.owner ? `${s.owner.name} <${s.owner.id}>` : '-'} on ${day(s.created)}`, `- Track: ${s.track ?? 'product'}`,
       ...(s.intents ?? []).map((i) => `- ${day(i.at)}, ${i.by}: "${flat(i.text)}"`)].join('\n')),
+    part('Setup', setupPart(s)),
     part('Where it stands', phases.length ? table(['Phase', 'Status', 'File', 'Summary', 'Approved'], phases) : ''),
     part('Questions and answers', (s.answers ?? []).map((a, i) => answered(a, i + 1)).join('\n\n')),
     part('Asked, not answered yet', (s.open ?? []).map((q) => { const c = readCard(q.text); return `- (${q.phase}) ${c.question}${c.options.length ? ` Options: ${c.options.join(' · ')}` : ''}`; }).join('\n')),
-    part('Reviews', (s.reviews ?? []).map((r) => `- ${day(r.at)}, ${r.by}: checked answers up to ${r.upTo}${r.note ? `. ${flat(r.note)}` : ''}`).join('\n')),
+    part('Reviews', (s.reviews ?? []).map((r) => `- ${day(r.at)}, ${r.by}: Review of answers ${r.from ?? 1} to ${r.upTo}: ${r.note ? flat(r.note) : 'confirmed'}`).join('\n')),
     part('History', (s.history ?? []).map((h) => `- ${h.at.slice(0, 16).replace('T', ' ')} ${h.by}: ${flat(h.what)}`).join('\n')),
   ].filter(Boolean).join('\n\n') + '\n';
 }

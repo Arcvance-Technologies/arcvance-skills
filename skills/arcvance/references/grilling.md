@@ -28,7 +28,7 @@ When a decision is hard to reverse (what to build first, which architecture, whi
 4. After each round the answers reshape the tree. Recompute the frontier, drop questions the answers made pointless, add the ones they opened.
 5. **Done** when the frontier is empty: every branch visited, every fact looked up, nothing silently assumed. What was left on a safe default is written down as an assumption with its owner.
 
-Four questions fit one AskUserQuestion call, so a bigger frontier becomes two calls in the same round. More than three rounds usually means the tree was not built carefully enough.
+Four questions fit one AskUserQuestion call, so a bigger frontier becomes two calls in the same round. Save the whole round with one `ARC ask`; it prints which cards go in each call, and cuts a call short where the 15-answer review falls. A card has at most four options; with more choices, split it into two cards. More than three rounds usually means the tree was not built carefully enough.
 
 ## Every question is multiple choice, with a way out
 
@@ -91,7 +91,7 @@ When an answer looks wrong, say so in one line, with the evidence, and ask it as
 
 ## Confirm every 15 answers
 
-Long interviews drift. When `ARC answer` prints `REVIEW DUE`, stop asking and run `ARC review`. Show the owner the answers since the last review as a short table (number, question, what they chose or typed), then your checks: conflicts, gaps, anything a later answer changed. Ask them to confirm: **All correct, continue** (recommended), **Change some**, **Stop here**, plus Other. Each change is `ARC revise <number> "<new answer>"`. Then `ARC review done "<what changed>"`, and start the next round straight away. `ARC ask` refuses new questions until the owner has confirmed.
+Long interviews drift. When `ARC answer` prints `REVIEW DUE` (after exactly 15 answers, even in the middle of a round), stop asking and run `ARC review`. It lists each answer with its question in plain words: show the owner that as a short table (number, question, what they chose or typed), never the card ids, then your checks: conflicts, gaps, anything a later answer changed. Ask question R1 of `standard-questions.md`: **All correct, continue** (recommended), **Change some**, **Stop here**, plus Other. Each change is `ARC revise <number> "<new answer>"`. Then `ARC review done "<the owner's choice, and what changed>"`: it goes into the record. Ask the rest of the round, if any, then the next round straight away. `ARC ask` and `ARC answer` refuse until the owner has confirmed.
 
 ## Who answers
 
@@ -99,7 +99,7 @@ Only the idea's owner: the person signed in (their git identity) when the idea b
 
 ## Record as you go
 
-- `ARC ask <phase> "<card>" ["<card>" ...]` before asking (up to four, the ones in one AskUserQuestion call) and `ARC answer "<reply 1>" ["<reply 2>" ...]` after, one reply per card in the same order. Save each card whole, so a new session can ask it again word for word. `ARC ask` refuses a question already answered, so nothing is asked twice.
+- `ARC ask <phase> "<card>" ["<card>" ...]` before asking (the whole round) and `ARC answer "<reply 1>" ["<reply 2>" ...]` after each AskUserQuestion call, one reply per card of that call in the same order. `ARC` refuses replies in the wrong order, and points out a typed reply so you can check it answers its question. Save each card whole, so a new session can ask it again word for word. `ARC ask` refuses a question already answered, so nothing is asked twice.
 - Whatever the owner asks for or changes along the way: `ARC intent "<their words>"`. `ARC` writes all of it to `documents/record.md`; never edit that file.
 - A decision that is hard to reverse, surprising without context and a real trade-off gets a short decision record in `adr/NNNN-<slug>.md`: the choice, the options not taken, the reason, what would reopen it. If any of the three is missing, skip it.
 

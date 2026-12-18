@@ -23,7 +23,7 @@ Turn one sentence ("movie reservation") into a clear answer to "does this exist 
    Top rated: <name> (<url>), <rating> from <count> ratings, <where>
    ```
 
-   With `Exists: no`, give the searches and sources you tried instead of a top-rated line. "Not found in our search" is never "no one in the world".
+   Give the product's own website or web app as the url, not its app-store page: the store page cannot be taken apart, so `reverse` would have nothing to open. A product that is only in the stores keeps the store link, and `reverse` is then skipped. With `Exists: no`, give the searches and sources you tried instead of a top-rated line. Say which languages you searched in. "Not found in our search" is never "no one in the world".
 3. **Choose 5 to 8 products.** Mix: the global leaders, the leaders in the user's own market, one small product users love, one that failed or shut down, and one from another industry that solves the same problem (airline seats, for cinema seats). Give the reason for each.
 4. **Study each one** from its own site, help centre, pricing page, app store listing, changelog, engineering blog and developer docs:
    - the main journey, step by step, from opening the app to the job being done;

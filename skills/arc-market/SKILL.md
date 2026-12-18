@@ -29,7 +29,9 @@ Then add one short world view by region.
 | What is different in habits, language, devices? | Local press, app store reviews |
 | Which laws apply: privacy, payments, tax, sector licences? | The law or regulator itself |
 
-Give each number its year, currency, source and label. A company's total revenue is not the revenue of this one feature: say which one it is. A figure from a "market report" sales page is weak evidence, so mark it. An empty answer is `not found`, plus the best nearby fact.
+Search each country in its own main languages too (for example Hindi for India, Arabic for the UAE, plus the language the product is used in), and say which languages you searched: the local regulator, statistics office and press often publish only in theirs.
+
+Give each number its year, currency, source and label, and mark it **sourced** (read on the page you name) or **estimate** (your own calculation or guess, with its inputs). In the HTML, an estimate never looks like a sourced figure. A company's total revenue is not the revenue of this one feature: say which one it is. A figure from a "market report" sales page is weak evidence, so mark it. An empty answer is `not found`, plus the best nearby fact.
 
 ## Size it from the bottom
 

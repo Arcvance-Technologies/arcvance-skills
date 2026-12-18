@@ -87,10 +87,10 @@
 <body>
 <main>
   <h1>Arcvance skills: what exists and how the flow runs</h1>
-  <p class="lead">Version 0.1.2, 18 December 2026. One command, <code>/arcvance &lt;idea&gt;</code>, takes an idea from "does this already exist?" to working, tested code. It runs every step by itself and keeps going until the owner says stop, pausing only for their answers, their confirmation every 15 answers, a "Don't build it" verdict, and anything that leaves the computer.</p>
+  <p class="lead">Version 0.1.3, 18 December 2026. One command, <code>/arcvance &lt;idea&gt;</code>, takes an idea from "does this already exist?" to working, tested code. It runs every step by itself and keeps going until the owner says stop, pausing only for their answers, their confirmation every 15 answers, a "Don't build it" verdict, and anything that leaves the computer.</p>
 
   <nav aria-label="Sections">
-    <a href="#count">Counts</a><a href="#flow">The flow</a><a href="#loop">How it runs itself</a><a href="#why">Ask why / what if</a><a href="#models">Which model</a><a href="#tracks">Product or feature</a><a href="#owner">Owner and review</a>
+    <a href="#count">Counts</a><a href="#flow">The flow</a><a href="#loop">How it runs itself</a><a href="#why">Ask why / what if</a><a href="#models">Which model</a><a href="#tracks">Product, client or feature</a><a href="#owner">Owner and review</a>
     <a href="#skills">All 16 skills</a><a href="#agents">11 agents</a><a href="#checks">What the script refuses</a><a href="#files">Files</a><a href="#size">Size</a>
   </nav>
 
@@ -133,7 +133,7 @@
       <div class="step"><div class="num">4</div><div class="body"><h3>Ideas nobody has, and the verdict</h3><p>Turns counted complaints and gaps into 5 to 8 ideas no studied product offers, scored by value, effort and how hard to copy, each with the cheapest test. You pick which go in. Then an honest verdict: build it, change it, don't, or not proven. Only "Don't build it" stops for your decision.</p><div class="branch">Feature in an existing codebase → skipped (the product is already decided).</div><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">carries on</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-ideas</span></div></div></div>
 
       <div class="stage">Decide: product, then tech, then design</div>
-      <div class="step"><div class="num">5</div><div class="body"><h3>Product interview → requirements (BRD)</h3><p>Grill-me style: a tree of decisions, asked in rounds of up to four, each with a recommended answer and the evidence. Questions fit the kind of product (children, payments, marketplace, regulated...). Writes 14 sections and a glossary.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">carries on</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-brd</span></div></div></div>
+      <div class="step"><div class="num">5</div><div class="body"><h3>Product interview → requirements (BRD)</h3><p>Grill-me style: a tree of decisions, asked in rounds, four questions to a screen, each with a recommended answer and the evidence. Questions fit the kind of product (children, payments, marketplace, regulated...). Writes 14 sections and a glossary.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">carries on</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-brd</span></div></div></div>
       <div class="step"><div class="num">6</div><div class="body"><h3>Expected usage → tech stack questions → stack</h3><p>First shows the expected users, load, data and monthly cost. Then asks only your constraints (team skills, budget, hosting), checks every choice on official pages, and writes a verification table of versions, licences and prices.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">carries on</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-stack</span></div></div></div>
       <div class="step"><div class="num">7</div><div class="body"><h3>System design</h3><p>Data, API, failures and security, designed twice and compared, with monthly cost at launch, 10× and 100×.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">carries on</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-system</span></div></div></div>
       <div class="step"><div class="num">8</div><div class="body"><h3>Design questions → screens and prototype</h3><p>Screens, flows, every state and the real words shown, plus a clickable prototype with two or three directions to try.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">carries on</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-design</span></div></div></div>
@@ -231,10 +231,11 @@ recheck only what is listed above</pre>
   </section>
 
   <section id="tracks" aria-labelledby="h-tracks">
-    <h2 id="h-tracks">New product, or a feature in your codebase</h2>
+    <h2 id="h-tracks">New product, a client project, or a feature in your codebase</h2>
     <div class="grid2">
       <div class="card"><h3>New product <span class="tag t-blue">track product</span></h3><p style="margin:4px 0 0;color:var(--muted)">Empty folder. The whole flow: exists? → reverse → market → ideas → product → stack → system → design → tickets → build.</p></div>
       <div class="card"><h3>Feature <span class="tag t-blue">track feature</span></h3><p style="margin:4px 0 0;color:var(--muted)">Existing code found (package.json, go.mod, pyproject.toml, Cargo.toml, pom.xml, Gemfile, composer.json, *.csproj...). Market and ideas are skipped; everything else runs.</p></div>
+      <div class="card"><h3>Client project <span class="tag t-blue">track client</span></h3><p style="margin:4px 0 0;color:var(--muted)">A build for a known client or your own team. The market is skipped, and ideas asks only about money and months.</p></div>
       <div class="card"><h3>Doctor</h3><p style="margin:4px 0 0;color:var(--muted)"><code>arc.mjs doctor</code> checks Node.js, the git identity, setup and language, shows the models, and suggests the track. Run first, on any machine.</p></div>
     </div>
   </section>
@@ -244,7 +245,7 @@ recheck only what is listed above</pre>
     <div class="grid2">
       <div class="card"><h3>Only the owner answers</h3><ul class="tight"><li>Owner = the git identity that started the idea.</li><li>Others are refused for ask, answer, revise, review, approve, skip and reopen.</li><li>Hand over with <code>owner &lt;email&gt;</code>, by the owner only.</li><li>It prevents mistakes, not attacks: git settings are not a password.</li></ul></div>
       <div class="card"><h3>Not sure? It carries on</h3><ul class="tight"><li>Every question can be skipped or marked "ask the client".</li><li>A default is assumed and marked as an assumption.</li><li><code>documents/client-report.html</code> is ready to send to the client.</li><li>Their reply redoes only what it changes.</li></ul></div>
-      <div class="card"><h3>Review every 15 answers</h3><ul class="tight"><li>After 15 answers, new questions are refused.</li><li>Your answers are shown back with any conflicts found.</li><li>Fix one with <code>revise &lt;n&gt;</code>; the old answer is kept.</li><li>Confirm, and the next 15 begin.</li></ul></div>
+      <div class="card"><h3>Review every 15 answers</h3><ul class="tight"><li>After exactly 15 answers, even mid-round, new questions are refused.</li><li>Each answer is shown with its question, never an id, and the review goes into the record.</li><li>Your answers are shown back with any conflicts found.</li><li>Fix one with <code>revise &lt;n&gt;</code>; the old answer is kept.</li><li>Confirm, and the next 15 begin.</li></ul></div>
       <div class="card"><h3>Your input is checked, not replaced</h3><ul class="tight"><li>Each answer is checked against laws, prices, numbers and earlier answers.</li><li>A clash is shown with evidence: Keep my answer / Use the fix / Other.</li><li>You keep the last word; your reason is recorded.</li></ul></div>
       <div class="card"><h3>Never asked twice, never redone</h3><ul class="tight"><li>A question already answered is refused by the state tool.</li><li>Stop anywhere; <code>/clear</code> then <code>/arcvance</code> continues at the same spot.</li><li>The trail <code>activity.jsonl</code> stays on your machine, out of git.</li></ul></div>
     </div>

@@ -72,7 +72,7 @@ test('phases carry on by themselves, in order', () => {
   finish(d, 'discover'); ok(d, 'skip', 'reverse', 'no target'); finish(d, 'market');
   ok(d, 'start', 'ideas');
   fs.writeFileSync(path.join(d, '.arcvance/movies/ideas.md'), BODY.ideas);
-  assert.match(ok(d, 'done', 'ideas', 'ideas.md', 's'), /carry on to the next phase/);
+  assert.match(ok(d, 'done', 'ideas', 'ideas.md', 's'), /next: the requirements interview \(brd\)/);
   assert.match(ok(d, 'next'), /NEXT run brd: asks first/);
   fails(d, /not waiting/, 'approve', 'ideas');
   assert.match(ok(d, 'status'), /ideas: done/);
@@ -83,7 +83,7 @@ test('a don\'t-build verdict always waits for the owner', () => {
   finish(d, 'discover'); ok(d, 'skip', 'reverse', 'no target'); finish(d, 'market');
   ok(d, 'start', 'ideas');
   fs.writeFileSync(path.join(d, '.arcvance/movies/ideas.md'), `**Don't build it.** Nobody pays for this.\n${BODY.ideas}`);
-  assert.match(ok(d, 'done', 'ideas', 'ideas.md', 's'), /waits for the user/);
+  assert.match(ok(d, 'done', 'ideas', 'ideas.md', 's'), /waits for the owner/);
   assert.match(ok(d, 'next'), /NEXT approve ideas: the verdict is don't build/);
   fails(d, /ideas/, 'start', 'brd');
   ok(d, 'approve', 'ideas'); ok(d, 'start', 'brd');
@@ -198,8 +198,13 @@ test('tickets: order, one at a time, and no finish without review', () => {
   ok(d, 'ticket', '1', 'doing');
   fails(d, /finish or block ticket 1/, 'ticket', '3', 'doing');
   assert.match(ok(d, 'tickets'), /next ticket: 1 \(already begun/);
-  ok(d, 'ticket', '1', 'review'); ok(d, 'ticket', '1', 'done');
-  assert.match(fs.readFileSync(path.join(dir, '01-t.md'), 'utf8'), /status: done[\s\S]*status: body text/);
+  ok(d, 'ticket', '1', 'review');
+  fails(d, /needs the independent reviewer's verdict/, 'ticket', '1', 'done');
+  fails(d, /needs the independent reviewer's verdict/, 'ticket', '1', 'done', '--review', 'FIX: the hold is not released after 8 minutes');
+  ok(d, 'ticket', '1', 'done', '--review', 'PASS: review agent (opus) ran npm test, 12 passed');
+  const one = fs.readFileSync(path.join(dir, '01-t.md'), 'utf8');
+  assert.match(one, /status: done[\s\S]*status: body text/);
+  assert.match(one, /## Review\n- \d{4}-\d\d-\d\d PASS: review agent \(opus\) ran npm test, 12 passed/);
   assert.match(ok(d, 'tickets'), /finished: 1\/3\nnext ticket: 2/);
   put(1, '2'); fails(d, /circle/, 'tickets');
   put(1, '9'); fails(d, /does not exist/, 'tickets');
@@ -267,7 +272,7 @@ test('a ticket closes only after its QA cases passed', () => {
   assert.match(ok(d, 'qa', '1', 'pass', 'QA-1.1', '--evidence', 'npm test: 12 passed, hold shown'), /not passed yet: QA-1\.2/);
   ok(d, 'qa', '1', 'fail', 'QA-1.2'); fails(d, /QA-1\.2/, 'ticket', '1', 'done');
   fails(d, /no case QA-1\.9/, 'qa', '1', 'pass', 'QA-1.9', '--evidence', 'npm test passed');
-  ok(d, 'qa', '1', 'pass', 'QA-1.2', '--evidence', 'manual: tapped twice on a phone, one hold'); ok(d, 'ticket', '1', 'done');
+  ok(d, 'qa', '1', 'pass', 'QA-1.2', '--evidence', 'manual: tapped twice on a phone, one hold'); ok(d, 'ticket', '1', 'done', '--review', 'PASS: reviewer ran both cases');
   assert.match(fs.readFileSync(path.join(dir, '01.md'), 'utf8'), /tap a \\\| b \| held \| auto \| pass \|/);
 });
 
@@ -281,7 +286,7 @@ test('the ticket index is made from the files and follows progress', () => {
   ok(d, 'tickets', 'check'); ok(d, 'tickets', 'check');
   assert.match(read(), /My notes\./); assert.equal(read().split('## All tickets').length, 2);
   assert.match(read(), /\| \*\*All\*\* \| 1 \| 0 \| 2 \| 0 \|/);
-  ok(d, 'ticket', '1', 'doing'); ok(d, 'ticket', '1', 'review'); ok(d, 'qa', '1', 'pass', 'QA-1.1', 'QA-1.2', '--evidence', 'ran both cases, results as expected'); ok(d, 'ticket', '1', 'done');
+  ok(d, 'ticket', '1', 'doing'); ok(d, 'ticket', '1', 'review'); ok(d, 'qa', '1', 'pass', 'QA-1.1', 'QA-1.2', '--evidence', 'ran both cases, results as expected'); ok(d, 'ticket', '1', 'done', '--review', 'PASS: reviewer ran both cases');
   assert.match(read(), /\| \*\*All\*\* \| 1 \| 1 \| 2 \| 2 \|/); assert.match(read(), /My notes\./);
 });
 
@@ -315,7 +320,7 @@ test('the requirements phase needs a complete file and a glossary', () => {
   fs.writeFileSync(f, BRD());
   fails(d, /05-glossary\.md is missing/, 'done', 'brd', '05-brd.md', 's');
   fs.writeFileSync(path.join(d, '.arcvance/movies/05-glossary.md'), '**Lesson**: 60 minutes with one tutor.');
-  assert.match(ok(d, 'done', 'brd', '05-brd.md', 's'), /carry on to the next phase/);
+  assert.match(ok(d, 'done', 'brd', '05-brd.md', 's'), /next: the expected usage and the tech stack \(stack\)/);
 });
 
 test('the stack file must show the expected usage and carry a verification table', () => {
@@ -331,7 +336,7 @@ test('the stack file must show the expected usage and carry a verification table
   fs.writeFileSync(f, '# Stack\n## Expected usage\n| Users at launch | 500 |');
   fails(d, /## Verification/, 'done', 'stack', '06-stack.md', 's');
   fs.writeFileSync(f, '# Stack\n## Expected usage\n| Users at launch | 500 |\n## Verification\n| Next.js | 15 | MIT | free | https://nextjs.org | 2026-12-16 | verified |');
-  assert.match(ok(d, 'done', 'stack', '06-stack.md', 's'), /carry on to the next phase/);
+  assert.match(ok(d, 'done', 'stack', '06-stack.md', 's'), /next: the system design \(system\)/);
 });
 
 test('the questioning guides exist and every asking phase points to them', () => {
@@ -425,7 +430,39 @@ test('several questions at once, one reply each, and nothing is asked twice', ()
   fails(d, /one reply per open question[\s\S]*2 open, 1 given/, 'answer', 'parents');
   assert.match(ok(d, 'answer', 'parents', 'UK'), /13 more until the next review/);
   fails(d, /already answered, never ask again: Q1 Who pays\? => parents/, 'ask', 'discover', 'q1 who pays?');
-  fails(d, /at most four/, 'ask', 'discover', 'a', 'b', 'c', 'd', 'e');
+  fails(d, /has 5 options; the question tool shows at most 4/, 'ask', 'discover', 'Which ideas go in?\noptions:\n- one\n- two\n- three\n- four\n- five');
+});
+
+test('a round of more than four questions is split into calls, and answered one call at a time', () => {
+  const d = idea();
+  ok(d, 'start', 'discover');
+  const out = ok(d, 'ask', 'discover', 'D1?', 'D2?', 'D3?', 'D4?', 'D5?');
+  assert.match(out, /2 AskUserQuestion calls[\s\S]*call 1 = questions 1-4, call 2 = question 5/);
+  fails(d, /one reply per question of this call, in order: questions 1-4 of 5 open, 5 given/, 'answer', 'a', 'b', 'c', 'd', 'e');
+  assert.match(ok(d, 'answer', 'a', 'b', 'c', 'd'), /1 question\(s\) of this round still open/);
+  assert.match(ok(d, 'status'), /OPEN QUESTION \(discover\): D5\?/);
+  fails(d, /already open/, 'ask', 'discover', 'D6?');
+  ok(d, 'answer', 'e');
+  assert.doesNotMatch(ok(d, 'status'), /OPEN QUESTION/);
+});
+
+test('a phase that has not started cannot ask', () => {
+  const d = idea();
+  fails(d, /brd has not started, so it cannot ask yet/, 'ask', 'brd', 'Who books?');
+  ok(d, 'skip', 'discover', 'nothing to search');
+  fails(d, /discover has not started/, 'ask', 'discover', 'Who books?');
+});
+
+test('replies given out of order are refused; typed answers are kept and pointed out', () => {
+  const d = idea();
+  ok(d, 'start', 'discover');
+  const card = (q, a, b) => `id: Q-brd-${q}\nquestion: ${q === 1 ? 'Who books?' : 'How are bills paid?'}\noptions:\n- ${a} (Recommended): reason\n- ${b}\n- Not sure, ask the client`;
+  ok(d, 'ask', 'discover', card(1, 'Staff only', 'Staff and clients online'), card(2, 'Record the payment only', 'Online through a gateway'));
+  fails(d, /reply 1 \("Record the payment only"\) is an option of question 2, not of question 1 \("Who books\?"\)[\s\S]*nothing was saved/, 'answer', 'Record the payment only', 'Staff only');
+  assert.match(ok(d, 'status'), /OPEN QUESTION/);
+  const out = ok(d, 'answer', 'Staff only: front desk books calls', 'Cash and UPI at the counter');
+  assert.match(out, /answer 2 is the owner's own words[\s\S]*How are bills paid\?/);
+  assert.doesNotMatch(out, /answer 1 is the owner's own words/);
 });
 
 test('every 15 answers the owner confirms them before the next question', () => {
@@ -445,6 +482,87 @@ test('every 15 answers the owner confirms them before the next question', () => 
   ok(d, 'review', 'done', 'fixed answer 3');
   ok(d, 'ask', 'discover', 'Question 16?');
   assert.match(ok(d, 'answer', 'reply 16'), /14 more until the next review/);
+});
+
+test('the review comes after exactly 15 answers with rounds of four, and shows questions, not ids', () => {
+  const d = idea();
+  ok(d, 'start', 'discover');
+  const card = (n) => `id: Q-discover-${n}\nquestion: Question number ${n}?\noptions:\n- Yes (Recommended)\n- No`;
+  for (let r = 0; r < 3; r++) { ok(d, 'ask', 'discover', ...[1, 2, 3, 4].map((i) => card(r * 4 + i))); ok(d, 'answer', 'Yes', 'Yes', 'Yes', 'Yes'); }
+  assert.match(ok(d, 'ask', 'discover', card(13), card(14), card(15), card(16)), /call 1 = questions 1-3 \(then the 15-answer review\), call 2 = question 4/);
+  const saved = ok(d, 'answer', 'Yes', 'No', 'Yes');
+  assert.match(saved, /REVIEW DUE: 15 answers/);
+  assert.match(saved, /1 question\(s\) of this round still open: ask them next, after the review/);
+  fails(d, /review is due first/, 'answer', 'Yes');
+  assert.match(ok(d, 'next'), /NEXT review/);
+  const list = ok(d, 'review');
+  assert.match(list, /14\. \(discover\) Question number 14\? => No/);
+  assert.doesNotMatch(list, /id: Q-/);
+  assert.match(list, /after the review: 1 question\(s\) of this round still to ask/);
+  assert.match(ok(d, 'review', 'done', 'All correct, continue'), /Now ask the 1 open question/);
+  assert.match(ok(d, 'next'), /NEXT ask: 1 open question/);
+  ok(d, 'answer', 'No');
+  const rec = fs.readFileSync(path.join(d, '.arcvance/movies/documents/record.md'), 'utf8');
+  assert.match(rec, /Review of answers 1 to 15: All correct, continue/);
+});
+
+test('setup answers are in the record, and a second idea says it reuses them', () => {
+  const d = project();
+  ok(d, 'config', 'tracker', 'local', 'style', 'simple');
+  const first = ok(d, 'new', 'salon', 'salon system');
+  assert.match(first, /setup: tickets go to local; explanations in simple words/); assert.doesNotMatch(first, /REUSED SETUP/);
+  const rec = fs.readFileSync(path.join(d, '.arcvance/salon/documents/record.md'), 'utf8');
+  assert.match(rec, /## Setup[\s\S]*Where should tickets go\? \| Files in this project[\s\S]*How should I explain things\? \| Simple words[\s\S]*feature in this codebase\? \| A new product/);
+  assert.match(ok(d, 'new', 'events', 'event system', '--track', 'client'), /REUSED SETUP: these answers were given for salon\. Tell the owner in one line/);
+  assert.match(fs.readFileSync(path.join(d, '.arcvance/events/documents/record.md'), 'utf8'), /A project for a client or our own team[\s\S]*reused for this idea/);
+});
+
+test('a setup in a folder above the repository is not borrowed', () => {
+  const d = project();
+  ok(d, 'config', 'tracker', 'local');
+  const inner = path.join(d, 'app'); fs.mkdirSync(path.join(inner, '.git'), { recursive: true });
+  assert.match(ok(inner, 'status'), /NO_SETUP/);
+  const sub = path.join(d, 'docs'); fs.mkdirSync(sub);
+  assert.doesNotMatch(ok(sub, 'status'), /NO_SETUP/);
+});
+
+test('a client build skips the market; the verdict and the next phase are said in plain words', () => {
+  const d = project();
+  ok(d, 'config', 'tracker', 'local');
+  ok(d, 'new', 'movies', 'cinema booking for one chain', '--track', 'client');
+  finish(d, 'discover'); ok(d, 'skip', 'reverse', 'no target');
+  assert.match(ok(d, 'next'), /NEXT skip market "a build for a known client or team/);
+  ok(d, 'skip', 'market', 'client build');
+  ok(d, 'start', 'ideas');
+  fs.writeFileSync(path.join(d, '.arcvance/movies/04-ideas.md'), `**Build it.** The chain pays.\n${BODY.ideas}`);
+  const out = ok(d, 'done', 'ideas', '04-ideas.md', 'Build it: the chain pays');
+  assert.match(out, /the verdict is to build it as planned; next: the requirements interview \(brd\)/);
+  assert.match(ok(d, 'track', 'feature'), /skips market, ideas/);
+});
+
+test('an app-store page as the top-rated product is not sent to reverse as is', () => {
+  const d = idea();
+  const f = path.join(d, '.arcvance/movies/01-discover.md');
+  fs.writeFileSync(f, 'Exists: yes\nTop rated: Fresha (https://apps.apple.com/app/fresha/id1), 4.9 from 300k ratings');
+  fs.writeFileSync(path.join(d, '.arcvance/movies/01-discover.html'), 'x');
+  ok(d, 'start', 'discover'); ok(d, 'done', 'discover', '01-discover.md', 's');
+  assert.match(ok(d, 'next'), /NEXT run reverse: target Fresha .*app-store page, which cannot be opened here: take apart the product's own website or web app/);
+});
+
+test('a manual check that cannot run here is deferred, and does not hold up the tickets after it', () => {
+  const d = idea();
+  const dir = path.join(d, '.arcvance/movies/tickets'); fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, '01.md'), GOOD(1));
+  fs.writeFileSync(path.join(dir, '02.md'), GOOD(2, { head: { needs: '[1]' } }));
+  ok(d, 'ticket', '1', 'doing'); ok(d, 'ticket', '1', 'review');
+  ok(d, 'qa', '1', 'pass', 'QA-1.1', '--evidence', 'npm test: 12 passed, hold shown');
+  fails(d, /QA-1\.1 runs automatically; only a manual check can be deferred/, 'qa', '1', 'defer', 'QA-1.1', '--evidence', 'no phone here to run it on');
+  fails(d, /a deferred check needs --evidence/, 'qa', '1', 'defer', 'QA-1.2');
+  assert.match(ok(d, 'qa', '1', 'defer', 'QA-1.2', '--evidence', 'needs a real phone; the owner checks it'), /passed or deferred \(a person still checks QA-1\.2\)/);
+  assert.match(ok(d, 'ticket', '1', 'done', '--review', 'PASS: reviewer ran QA-1.1'), /a person still checks QA-1\.2/);
+  assert.match(ok(d, 'tickets'), /2 \| todo \(ready\)/);
+  assert.match(fs.readFileSync(path.join(d, '.arcvance/movies/09-tickets.md'), 'utf8'), /1\/2 \(1 deferred\)/);
+  ok(d, 'ticket', '2', 'doing');
 });
 
 test('next works out the step from what is saved, and skips reverse when nothing exists', () => {

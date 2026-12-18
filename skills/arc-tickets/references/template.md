@@ -62,6 +62,6 @@ What a reader might expect here, and the ticket that has it.
   - Every "Done when" line is proven by at least one case.
   - Think of: wrong input, no permission, double tap, two people at once, slow or lost network, time running out, long names, other languages, small screens.
   - `Run` is `auto` (a test in the code) or `manual` (a person looks).
-  - `Result` stays empty until it is run.
+  - `Result` stays empty until it is run; then `pass`, `fail`, or `deferred` (a `manual` check nobody could run here, left for a person before real users).
 - A `task` has the steps for the person, and one case that proves it worked.
 - Write `|` inside a cell as `\|`.

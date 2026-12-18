@@ -72,7 +72,7 @@ Update replaces only the files it added, so commit or copy any edits you made to
 1. Open Claude Code in your project folder. An empty folder is fine.
 2. Run `/arcvance` with your idea, for example `/arcvance movie reservation`.
 3. Answer the short setup: where tickets go and how to explain things. It checks Node.js and your git identity first (`doctor`).
-   Then say whether it is a new product or a feature in this codebase.
+   Then say whether it is a new product, a project for a client or your own team, or a feature in this codebase.
 4. It runs every step by itself. Answer its multiple-choice questions (choose Other to type your own, or Not sure to ask your client later). Every 15 answers it shows what you chose or typed and asks you to confirm before the next questions. Otherwise it never asks "shall I go on?": it moves straight to the next phase and the next ticket.
 5. Say **stop** whenever you like, or ask for a change to anything it made. `/arcvance` carries on from where it stopped.
 6. Repeat until the code is built. Run `/arcvance` any time to continue.
@@ -196,7 +196,7 @@ code: src/pay.js (T5), src/refund.js (T7)
 
 ### New product or a feature in your codebase
 
-The first question is what you are building. `ARC doctor` looks at the folder: an empty folder suggests a **new product** (the whole flow). Existing code (`package.json`, `go.mod`, `pyproject.toml`, `Cargo.toml`, `pom.xml`, `Gemfile`, `composer.json`, `*.csproj` and more) suggests a **feature**: the market and ideas phases are skipped, because the product is already decided. Switch any time with `track product` or `track feature`.
+The first question is what you are building. `ARC doctor` looks at the folder: an empty folder suggests a **new product** (the whole flow). Existing code (`package.json`, `go.mod`, `pyproject.toml`, `Cargo.toml`, `pom.xml`, `Gemfile`, `composer.json`, `*.csproj` and more) suggests a **feature**: the market and ideas phases are skipped, because the product is already decided. A **project for a client or your own team** skips only the market (there is none to size) and keeps a short ideas phase. Switch any time with `track product`, `track client` or `track feature`.
 
 ### Inside the tickets phase
 
@@ -209,7 +209,7 @@ Every ticket has the same format:
 - QA testing: normal, failure, edge and regression cases
 - what is not included
 
-The state tool refuses weak tickets: a badly formed title, missing QA cases, or a "must" requirement that no ticket covers. It also refuses an incomplete BRD, a stack without a verification table, and a QA pass with no evidence of what was run. After you approve them, they can be sent to Jira, GitHub, Linear or another tracker in one run. It asks before sending.
+The state tool refuses weak tickets: a badly formed title, missing QA cases, or a "must" requirement that no ticket covers. It also refuses an incomplete BRD, a stack without a verification table, a QA pass with no evidence of what was run, and a finished ticket without the reviewer's verdict, which is written into the ticket. A manual check nobody can run yet, such as one on a real phone, can be deferred: the tickets after it go ahead, and the check is listed for a person before real users. After you approve them, they can be sent to Jira, GitHub, Linear or another tracker in one run. It asks before sending.
 
 ### Inside the implement phase
 

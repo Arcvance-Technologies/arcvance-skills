@@ -68,6 +68,6 @@ Compare two whole stacks in one table (fit with the team, launch speed, monthly 
 
 Recommendation in three lines · Expected usage · What drives it · Layer table · The two stacks compared · What this stack is bad at · Spikes proposed · Cost at launch and at ten times · Decisions · **Verification**.
 
-**Verification** is a table with one row per package or service: name, version, licence, price, the official URL, the date you read it, and `verified` or `unverified` with the reason. Anything you could not reach is `unverified` and its cost is a `[guess]`. A stack with unverified rows is not ready to build on; say so at the top.
+**Verification** is a table with one row per package or service: name, version, licence, price, the official URL, the date you read it, and `verified` or `unverified` with the reason. Not only code packages: every Docker image tag (from its official image page or registry), the database and server versions (from their release or support pages, with the end-of-support date), and any runtime such as Node or Python. Anything you could not reach is `unverified` and its cost is a `[guess]`. A stack with unverified rows is not ready to build on; say so at the top.
 
 The state tool refuses `done stack` without a `## Verification` heading. Return; the conductor reports it and carries on. The owner may swap any layer at any time: say what that changes, then respect it.
