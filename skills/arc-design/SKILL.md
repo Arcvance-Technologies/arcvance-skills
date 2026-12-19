@@ -59,4 +59,4 @@ Build `prototype/index.html` in the idea's folder, one file, made-up data, no pe
 
 Direction in three lines · Each direction in words (the walkthrough) · What the prototype settled and what it did not · Screen map · Screens with states and text · Look · Components · Accessibility · Open points.
 
-Run the pre-delivery checklist in `ui-rules.md` on the prototype and say which lines failed. Check that every must requirement has a screen or a reason not to, and that every word shown is a glossary word. Then return; the conductor reports it and carries on.
+Run the pre-delivery checklist in `ui-rules.md` on the prototype and say which lines failed. Check that every must requirement has a screen or a reason not to, and that every word shown is a glossary word. Then return; Arc Pilot reports it and carries on.

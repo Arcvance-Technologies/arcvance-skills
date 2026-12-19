@@ -16,7 +16,7 @@ Turn one sentence ("movie reservation") into a clear answer to "does this exist 
    - both app stores, Product Hunt, startup databases and funding news, GitHub, and "alternatives to <leader>" pages;
    - the closest matches, even partial: same job for a different customer, or a different job for the same customer.
 
-   Decide **yes** (a product does this job for this customer), **partly** (pieces exist, or it exists for another customer or place) or **no** (nothing found). Then rank the matches by store rating weighted by the number of ratings; a 4.9 from 40 ratings ranks below a 4.6 from 200,000. Write these two lines near the top of the `.md`, each on its own line, because the conductor reads them to choose the next step:
+   Decide **yes** (a product does this job for this customer), **partly** (pieces exist, or it exists for another customer or place) or **no** (nothing found). Then rank the matches by store rating weighted by the number of ratings; a 4.9 from 40 ratings ranks below a 4.6 from 200,000. Write these two lines near the top of the `.md`, each on its own line, because Arc Pilot reads them to choose the next step:
 
    ```
    Exists: yes

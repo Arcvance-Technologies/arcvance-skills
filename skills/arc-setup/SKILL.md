@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Setup
 
-Runs once per project, in under a minute. Arcvance talks and writes in English. `ARC` is the conductor's state tool.
+Runs once per project, in under a minute. Arcvance talks and writes in English. `ARC` is Arc Pilot's state tool.
 
 ## 1. Checks, in the setup agent
 

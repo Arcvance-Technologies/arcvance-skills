@@ -151,6 +151,7 @@ function upgrade(s) {
   if (s.phases.verdict && !s.phases.ideas) s.phases.ideas = s.phases.verdict;
   delete s.phases.verdict;
   for (const e of s.events ?? []) if (e.phase === 'verdict') e.phase = 'ideas';
+  for (const e of s.events ?? []) if (e.phase === LEGACY_PILOT) e.phase = PILOT;
   for (const a of s.answers ?? []) if (a.phase === 'verdict') a.phase = 'ideas';
   s.open ??= s.question ? [{ ...s.question, phase: s.question.phase === 'verdict' ? 'ideas' : s.question.phase }] : [];
   delete s.question;
@@ -214,6 +215,10 @@ function arcStart(lines) {
   return null;
 }
 
+// Arc Pilot's own tokens; token files from before the rename call it 'conductor'.
+const PILOT = 'arc-pilot';
+const LEGACY_PILOT = 'conductor';
+
 export function measure(transcript, timeline) {
   const lines = parseLines(transcript);
   const start = arcStart(lines);
@@ -221,12 +226,12 @@ export function measure(transcript, timeline) {
   const totals = {};
   // Setup happens before the idea has a name, so it is charged to the idea that follows.
   const at = (ts) => timeline.filter((e) => e.at <= ts).at(-1)
-    ?? (timeline[0] && { slug: timeline[0].slug, phase: 'conductor' });
+    ?? (timeline[0] && { slug: timeline[0].slug, phase: PILOT });
   const count = (msgs, forced) => {
     for (const m of msgs) {
       if (m.at < start) continue;
       const e = at(m.at);
-      const key = `${e?.slug ?? '-'}/${forced ?? e?.phase ?? 'conductor'}`;
+      const key = `${e?.slug ?? '-'}/${forced ?? e?.phase ?? PILOT}`;
       const bucket = ((totals[key] ??= {})[m.model] ??= emptyCount());
       addCount(bucket, {
         in: m.u.input_tokens, out: m.u.output_tokens,
@@ -280,8 +285,8 @@ function hook() {
   } catch { /* quiet on purpose */ }
 }
 
-// The conductor runs until the owner says stop. When Claude is about to end its turn in a session that
-// ran the conductor, and the next step needs nobody, it is sent back to work. It may stop when a question
+// Arc Pilot runs until the owner says stop. When Claude is about to end its turn in a session that
+// ran Arc Pilot, and the next step needs nobody, it is sent back to work. It may stop when a question
 // or an approval waits for the owner, when everything is finished, when the owner said stop (ARC stop),
 // or when nothing changed since the last time it was sent back, so it can never loop.
 export function keepGoing(root, st, input, transcript) {
@@ -290,7 +295,7 @@ export function keepGoing(root, st, input, transcript) {
   if (!s || s.paused) return null;
   const me = whoami(root);
   if (!me || (s.owner && s.owner.id !== me.id)) return null;
-  if (!/arc\.mjs\\?"? next\b/.test(fs.readFileSync(transcript, 'utf8'))) return null; // the conductor never ran here
+  if (!/arc\.mjs\\?"? next\b/.test(fs.readFileSync(transcript, 'utf8'))) return null; // Arc Pilot never ran here
   if (s.open?.length || s.reviewDue || !nextPhase(s)) return null; // a question or the 15-answer review waits for the owner
   const at = (status) => PHASES.find((p) => s.phases[p]?.status === status);
   if (at('review')) return null;
@@ -299,7 +304,7 @@ export function keepGoing(root, st, input, transcript) {
   const memo = path.join(os.tmpdir(), `arcvance-keepgoing-${String(input.session_id ?? 'x').replace(/[^\w-]/g, '')}.json`);
   if (input.stop_hook_active && readJson(memo, {}).mark === mark) return null; // sent back already, and nothing moved
   writeJson(memo, { mark });
-  return `Arcvance is not finished: next is ${step}. Run the conductor's state tool with next and carry on in this turn, without asking whether to continue. Stop only for a question the owner must answer, or if the owner said stop: then run its stop command.`;
+  return `Arcvance is not finished: next is ${step}. Run Arc Pilot's state tool with next and carry on in this turn, without asking whether to continue. Stop only for a question the owner must answer, or if the owner said stop: then run its stop command.`;
 }
 
 function tokenReport(st, slug) {
@@ -308,7 +313,8 @@ function tokenReport(st, slug) {
   if (fs.existsSync(dir)) {
     for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.json'))) {
       for (const [key, models] of Object.entries(readJson(path.join(dir, f), {}))) {
-        const [idea, phase] = key.split('/');
+        const [idea, saved] = key.split('/');
+        const phase = saved === LEGACY_PILOT ? PILOT : saved;
         if (idea !== slug) continue;
         for (const [model, c] of Object.entries(models)) addCount(((rows[phase] ??= {})[model] ??= emptyCount()), c);
       }
@@ -321,7 +327,7 @@ const k = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1000 ? `${(n / 10
 
 function printTokens(st, slug) {
   const rows = tokenReport(st, slug);
-  const order = [...PHASES, 'conductor'].filter((p) => rows[p]);
+  const order = [...PHASES, PILOT].filter((p) => rows[p]);
   if (!order.length) return console.log('No tokens recorded yet. They are written when a turn ends.');
   const total = emptyCount();
   console.log('phase | model | input | output | cache read | cache write');
@@ -635,7 +641,7 @@ function printWaiting(folder, s) {
   if (list.length) console.log(`waiting for the client: answer ${list.map((a) => a.n).join(', ')}; report to send: ${documentFiles(folder).report}`);
 }
 
-// One directive for the conductor: what to do now, worked out from what is saved, never from memory.
+// One directive for Arc Pilot: what to do now, worked out from what is saved, never from memory.
 function next(st, slug, s, me, m) {
   const folder = path.join(st.base, slug);
   const model = (p) => ` [model ${m[TIER[p]]}]`;
@@ -963,7 +969,7 @@ function run(argv) {
       const earlier = st.ideas();
       // The setup answers are part of the record too, and a second idea says plainly that it reuses them.
       const setup = { tracker: cfg.tracker ?? '', trackerTarget: cfg.trackerTarget ?? '', style: cfg.style ?? '', reused: earlier.length ? earlier : undefined };
-      st.saveState(slug, { request: args[1], created: now(), owner: { ...me, since: now() }, track, setup, phases: {}, open: [], answers: [], reviewed: 0, events: [{ at: now(), phase: 'conductor' }] });
+      st.saveState(slug, { request: args[1], created: now(), owner: { ...me, since: now() }, track, setup, phases: {}, open: [], answers: [], reviewed: 0, events: [{ at: now(), phase: PILOT }] });
       afterNew = `\nsetup: ${setupWords(setup)}${earlier.length ? `\nREUSED SETUP: these answers were given for ${earlier.join(', ')}. Tell the owner in one line, and change any with config before the first question` : ''}`;
     } else if (!st.state(slug)) throw new Error(`no idea named "${slug}"`);
     st.saveConfig({ ...cfg, active: slug });
@@ -999,7 +1005,7 @@ function run(argv) {
   }
   if (!s) throw new Error('no active idea; run: new <name> "<request>"');
   if (cmd === 'next') {
-    // Running the conductor again after a stop picks the run back up.
+    // Running Arc Pilot again after a stop picks the run back up.
     if (s.paused && me && s.owner?.id === me.id) { delete s.paused; st.saveState(slug, s); }
     return next(st, slug, s, me, models(cfg));
   }
@@ -1170,7 +1176,7 @@ function run(argv) {
     s.phases[phase] = { status: wait ? 'review' : 'done', file: a, summary: b, at: now() };
     if (phase === 'ideas' && dontBuild(text)) s.phases[phase].verdict = 'dont-build';
     if (!wait && GATED.has(phase)) s.phases[phase].approved = 'auto';
-    s.events.push({ at: now(), phase: 'conductor' });
+    s.events.push({ at: now(), phase: PILOT });
     // Plain words for the owner: a bare "Build it" here read like an order to them.
     const verdict = phase === 'ideas' && verdictOf(text);
     if (verdict) out += `; the verdict is ${VERDICT_WORDS[verdict]}`;
@@ -1188,7 +1194,7 @@ function run(argv) {
   } else if (cmd === 'skip') {
     if (!a) throw new Error('usage: skip <phase> "<reason>"');
     s.phases[phase] = { status: 'skipped', summary: a, at: now() };
-    s.events.push({ at: now(), phase: 'conductor' });
+    s.events.push({ at: now(), phase: PILOT });
   } else if (cmd === 'reopen') {
     const stale = [];
     for (const p of PHASES.slice(PHASES.indexOf(phase))) {

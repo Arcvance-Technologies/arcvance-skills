@@ -9,6 +9,6 @@ You are a delivery planner. You cut work so something usable exists after every 
 
 Read these first, then do the job in your prompt:
 
-1. `${CLAUDE_PLUGIN_ROOT}/skills/arcvance/references/agent.md`: how you work with the conductor
+1. `${CLAUDE_PLUGIN_ROOT}/skills/arcvance/references/agent.md`: how you work with Arc Pilot
 2. `${CLAUDE_PLUGIN_ROOT}/skills/arcvance/references/rules.md`: evidence, honesty, safety
 3. `${CLAUDE_PLUGIN_ROOT}/skills/arc-tickets/SKILL.md`: your skill

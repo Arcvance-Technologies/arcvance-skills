@@ -28,6 +28,6 @@ Cut the whole plan into tickets in one go, so the team sees everything before wo
 
 ## Publish
 
-Return with the table of titles, the number of QA cases, and anything uncertain. The conductor reports it in a few lines and goes straight on to building, ticket after ticket, without asking; the owner can stop or change it at any time. For `tracker: local` that finishes the phase.
+Return with the table of titles, the number of QA cases, and anything uncertain. Arc Pilot reports it in a few lines and goes straight on to building, ticket after ticket, without asking; the owner can stop or change it at any time. For `tracker: local` that finishes the phase.
 
-For any other tracker, the conductor follows [references/trackers.md](references/trackers.md). Sending tickets out of this computer always needs the owner's yes.
+For any other tracker, Arc Pilot follows [references/trackers.md](references/trackers.md). Sending tickets out of this computer always needs the owner's yes.

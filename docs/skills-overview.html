@@ -98,7 +98,7 @@
     <h2 id="h-count">Counts</h2>
     <div class="stats">
       <div class="stat"><b>16</b><span>skills in total</span></div>
-      <div class="stat"><b>1</b><span>conductor (<code>/arcvance</code>), the only one you need to know</span></div>
+      <div class="stat"><b>1</b><span>Arc Pilot (<code>/arcvance</code>), the only one you need to know</span></div>
       <div class="stat"><b>11</b><span>flow skills: setup + 10 phases</span></div>
       <div class="stat"><b>4</b><span>extra skills you call by name</span></div>
       <div class="stat"><b>11</b><span>specialist agents: 10 phases + 1 reviewer</span></div>
@@ -146,11 +146,11 @@
 
   <section id="loop" aria-labelledby="h-loop">
     <h2 id="h-loop">How it runs itself</h2>
-    <p>The conductor never decides from memory. It asks the state tool <code>next</code>, which works the step out from what is saved, does it, and asks again.</p>
+    <p>Arc Pilot never decides from memory. It asks the state tool <code>next</code>, which works the step out from what is saved, does it, and asks again.</p>
     <div class="loop">
       <div><code>arc.mjs next</code> reads the saved state</div>
       <div>Prints one line: <code>NEXT run market</code></div>
-      <div>The conductor does it, saying one line, without asking "go?"</div>
+      <div>Arc Pilot does it, saying one line, without asking "go?"</div>
       <div>Saves progress, answers and the activity trail</div>
       <div>Back to step 1, until it needs you</div>
     </div>
@@ -195,7 +195,7 @@ tickets: 5 [Payments], 7 [Refunds]
 code: src/pay.js (T5), src/refund.js (T7)
 to change it: revise 7, reopen brd;
 recheck only what is listed above</pre>
-        <p style="margin:8px 0 0;color:var(--muted);font-size:14px">Takes an answer number, a question id, an idea or a requirement. The conductor runs it before any <code>revise</code>, so you see the blast radius first.</p></div>
+        <p style="margin:8px 0 0;color:var(--muted);font-size:14px">Takes an answer number, a question id, an idea or a requirement. Arc Pilot runs it before any <code>revise</code>, so you see the blast radius first.</p></div>
     </div>
     <div class="scroll" style="margin-top:14px">
       <table>
@@ -213,7 +213,7 @@ recheck only what is listed above</pre>
 
   <section id="models" aria-labelledby="h-models">
     <h2 id="h-models">Which model does what, decided automatically</h2>
-    <p>You pay for deep thinking only where a mistake is expensive. Every <code>NEXT</code> line carries the model, and the conductor passes it to the agent.</p>
+    <p>You pay for deep thinking only where a mistake is expensive. Every <code>NEXT</code> line carries the model, and Arc Pilot passes it to the agent.</p>
     <div class="scroll">
       <table>
         <thead><tr><th>Work</th><th>Model</th><th>Why</th></tr></thead>
@@ -257,7 +257,7 @@ recheck only what is listed above</pre>
       <table>
         <thead><tr><th>#</th><th>Skill</th><th>Kind</th><th>What it does</th><th>Writes</th><th class="n">Lines</th></tr></thead>
         <tbody>
-          <tr><td>1</td><td><code>arcvance</code></td><td><span class="tag t-blue">conductor</span></td><td>The only skill you need. Runs the whole flow from saved state, and answers <code>why</code> and <code>what if</code>.</td><td>state in <code>.arcvance/</code></td><td class="n">83</td></tr>
+          <tr><td>1</td><td><code>arcvance</code></td><td><span class="tag t-blue">Arc Pilot</span></td><td>The only skill you need. Runs the whole flow from saved state, and answers <code>why</code> and <code>what if</code>.</td><td>state in <code>.arcvance/</code></td><td class="n">83</td></tr>
           <tr><td>2</td><td><code>arc-setup</code></td><td>flow</td><td>Language, tracker, document language, style, signed-in identity.</td><td>config.json, me.json</td><td class="n">62</td></tr>
           <tr><td>3</td><td><code>arc-discover</code></td><td>phase 1</td><td>Does it exist worldwide; top-rated product; comparison and gaps.</td><td>01-discover.md / .html</td><td class="n">48</td></tr>
           <tr><td>4</td><td><code>arc-reverse</code></td><td>phase 2</td><td>Reverse engineers the top-rated product or a named target.</td><td>02-reverse-&lt;target&gt;.md</td><td class="n">73</td></tr>
@@ -276,7 +276,7 @@ recheck only what is listed above</pre>
         </tbody>
       </table>
     </div>
-    <p style="color:var(--muted);font-size:14px">Every skill except the conductor is hidden from the model until its turn, so an idle session costs only the conductor's short description.</p>
+    <p style="color:var(--muted);font-size:14px">Every skill except Arc Pilot is hidden from the model until its turn, so an idle session costs only Arc Pilot's short description.</p>
   </section>
 
   <section id="agents" aria-labelledby="h-agents">

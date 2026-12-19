@@ -9,6 +9,7 @@ All notable changes to `@arcvance-technologies/skills` are listed here. The proj
 Improvements from a test run on two projects (a salon system and an event system), where every question was answered with the recommended option.
 
 ### Changed
+- **The conductor is now called Arc Pilot**, in the skills, the agents, the state tool's messages, the README and the overview page. The command stays `/arcvance`. Token counts saved under the old name show as `arc-pilot`.
 - **The same questions, in the same words, every time.** Setup, the track, where the code goes, committing, the 15-answer review and approving a phase now come from one file, `references/standard-questions.md`, so two projects never word them differently.
 - **Rounds of any size.** `ask` takes a whole round and prints which questions go in each question screen (four at most). Answers are saved one screen at a time; a reply given in the wrong order is refused, and a typed reply is pointed out so it can be checked. A question with more than four options is refused, and the ideas selection is split over two cards.
 - **The review comes after exactly 15 answers**, even in the middle of a round, lists each answer with its question instead of an id, and is written into the record with what the owner chose.

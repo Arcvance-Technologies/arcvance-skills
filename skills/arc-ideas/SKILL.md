@@ -57,7 +57,7 @@ Write one decision on the first line (the state tool reads it: **Don't build it*
 
 Decision · Why, in three points · `## New ideas` (ranked, recommended marked) · Untested ideas · Dropped, and why · Scores · How it could fail · What would change our mind · Cheapest first test · What we assumed.
 
-The conductor asks the owner which ideas go into the product (multiSelect cards of at most four options each, the recommended ones on the first, Other to type their own). The chosen ones are inputs for the requirements interview.
+Arc Pilot asks the owner which ideas go into the product (multiSelect cards of at most four options each, the recommended ones on the first, Other to type their own). The chosen ones are inputs for the requirements interview.
 
 When you report, say the decision in plain words ("worth building as planned", "worth building if narrowed to ...", "not worth building", "not proven yet"), not just its label.
 

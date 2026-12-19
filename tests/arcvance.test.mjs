@@ -150,7 +150,16 @@ test('tokens spent during setup are charged to the idea that follows', () => {
   const file = path.join(d, 's2.jsonl');
   fs.writeFileSync(file, JSON.stringify({ type: 'assistant', timestamp: before, message: { id: 'x', model: 'm', content: [{ type: 'tool_use', input: { command: 'node arc.mjs status' } }], usage: { input_tokens: 3, output_tokens: 4 } } }));
   arc(d, ['hook'], JSON.stringify({ hook_event_name: 'Stop', cwd: d, transcript_path: file }));
-  assert.match(ok(d, 'tokens'), /conductor \| m \| 3 \| 4/);
+  assert.match(ok(d, 'tokens'), /arc-pilot \| m \| 3 \| 4/);
+});
+
+test('tokens saved under the old name, conductor, show as Arc Pilot', () => {
+  const d = idea();
+  fs.mkdirSync(path.join(d, '.arcvance/usage'), { recursive: true });
+  fs.writeFileSync(path.join(d, '.arcvance/usage/old.json'), JSON.stringify({ 'movies/conductor': { m: { in: 7, out: 8, cacheRead: 0, cacheWrite: 0 } } }));
+  const out = ok(d, 'tokens');
+  assert.match(out, /arc-pilot \| m \| 7 \| 8/);
+  assert.doesNotMatch(out, /conductor/);
 });
 
 test('hooks are silent outside Arcvance projects and on bad input', () => {
@@ -160,9 +169,9 @@ test('hooks are silent outside Arcvance projects and on bad input', () => {
   }
 });
 
-test('every phase has a skill, and only the conductor costs tokens when idle', () => {
+test('every phase has a skill, and only Arc Pilot costs tokens when idle', () => {
   const dirs = fs.readdirSync(path.join(repo, 'skills')).sort();
-  // Phase skills, the conductor, and four standalone skills the user calls by name (all hidden from the model, so no idle cost).
+  // Phase skills, Arc Pilot, and four standalone skills the user calls by name (all hidden from the model, so no idle cost).
   assert.deepEqual(dirs, ['arcvance', 'explain', 'grill', 'questionnaire', 'retro', ...[...PHASES, 'setup'].map((p) => `arc-${p}`)].sort());
   for (const n of dirs) {
     const text = fs.readFileSync(path.join(repo, 'skills', n, 'SKILL.md'), 'utf8');
@@ -171,7 +180,7 @@ test('every phase has a skill, and only the conductor costs tokens when idle', (
     assert.equal(/disable-model-invocation: true/.test(fm), n !== 'arcvance', n);
     const limit = n === 'arcvance' ? 8000 : 6000;
     assert.ok(text.length < limit, `${n} is ${text.length} characters`);
-    if (n === 'arcvance') assert.ok(fm.length < 400, 'conductor description is too long');
+    if (n === 'arcvance') assert.ok(fm.length < 400, 'Arc Pilot description is too long');
     for (const [, link] of text.matchAll(/\]\((references\/[^)]+)\)/g)) assert.ok(fs.existsSync(path.join(repo, 'skills', n, link)), link);
   }
 });
@@ -780,7 +789,7 @@ test('building on an unconfirmed assumption is said out loud, not blocked', () =
   assert.match(ok(d, 'impact', '1'), /client 1 "<the client's answer>"/);
 });
 
-test('every skill starts its own agent; the conductor runs them all', () => {
+test('every skill starts its own agent; Arc Pilot runs them all', () => {
   const read = (f) => fs.readFileSync(path.join(repo, f), 'utf8');
   for (const n of ['grill', 'questionnaire', 'retro', 'explain']) assert.match(read(`skills/${n}/SKILL.md`), new RegExp(`arcvance-skills:${n}\` agent`), n);
   assert.match(read('skills/arc-setup/SKILL.md'), /`arcvance-skills:setup` agent/);
@@ -795,7 +804,7 @@ test('the run is English only: no language question in setup', () => {
   assert.doesNotMatch(ok(idea(), 'status'), /NO_LANGUAGE/);
 });
 
-test('the stop hook keeps the conductor going until the owner stops it', () => {
+test('the stop hook keeps Arc Pilot going until the owner stops it', () => {
   const d = idea();
   const file = path.join(d, 'session.jsonl');
   const stop = (extra = {}) => {
@@ -804,7 +813,7 @@ test('the stop hook keeps the conductor going until the owner stops it', () => {
     return r.stdout.trim() ? JSON.parse(r.stdout) : null;
   };
   fs.writeFileSync(file, JSON.stringify({ type: 'user', message: { content: 'hello' } }));
-  assert.equal(stop(), null, 'a session that never ran the conductor may stop');
+  assert.equal(stop(), null, 'a session that never ran Arc Pilot may stop');
   fs.writeFileSync(file, JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', input: { command: 'node "/x/arc.mjs" next' } }] } }));
   const sid = `same${process.pid}${Date.now()}`;
   const first = stop({ session_id: sid });
@@ -818,6 +827,6 @@ test('the stop hook keeps the conductor going until the owner stops it', () => {
   assert.match(ok(d, 'stop'), /stopped/);
   assert.equal(stop(), null, 'the owner said stop');
   ok(d, 'next');
-  assert.equal(stop().decision, 'block', 'running the conductor again picks the run back up');
+  assert.equal(stop().decision, 'block', 'running Arc Pilot again picks the run back up');
   failsAs('bob@example.com', d, /only asha/, 'stop');
 });

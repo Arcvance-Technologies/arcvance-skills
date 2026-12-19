@@ -41,7 +41,7 @@ Four questions fit one AskUserQuestion call, so a bigger frontier becomes two ca
 
 ## A question card
 
-Each question you return to the conductor is one card:
+Each question you return to Arc Pilot is one card:
 
 ```
 id:        Q-<phase>-<n>

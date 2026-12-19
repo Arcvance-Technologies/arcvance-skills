@@ -35,7 +35,7 @@ Run it in your project folder (or anywhere inside its git repository). It puts e
 ```
 your-project/
   .claude/
-    skills/arcvance/SKILL.md      the conductor, plus its scripts and references
+    skills/arcvance/SKILL.md      Arc Pilot, plus its scripts and references
     skills/arc-brd/SKILL.md       one folder per skill, 16 in all
     agents/arcvance-brd.md        one agent per skill, 16 in all
     settings.json                 the hooks that keep a run going (your own settings are kept)
@@ -77,7 +77,7 @@ Update replaces only the files it added, so commit or copy any edits you made to
 5. Say **stop** whenever you like, or ask for a change to anything it made. `/arcvance` carries on from where it stopped.
 6. Repeat until the code is built. Run `/arcvance` any time to continue.
 
-`/arcvance` is the only command you need. Every other skill and agent is run for you by the conductor.
+`/arcvance` is the only command you need. Every other skill and agent is run for you by Arc Pilot.
 
 ## The flow
 
@@ -152,7 +152,7 @@ Permission to spend, publish, push, deploy or delete is never assumed: that alwa
 
 ### Runs on its own
 
-The conductor asks the state tool `next` what to do, works it out from what is saved, and does it: runs the next phase, asks the open questions, holds the 15-answer review. It does not ask "shall I go on?" between phases, question rounds or tickets. A Stop hook keeps it going: if Claude is about to end its turn while the next step needs nobody, it is sent back to work. It stops when you say stop, when a question or the 15-answer review waits for you, when everything is built, or when nothing has changed since the last nudge, so it cannot loop. Want to approve each phase yourself? `/arcvance config approvals ask`. The trail of what happened (`activity.jsonl`) stays on your machine, out of git.
+Arc Pilot asks the state tool `next` what to do, works it out from what is saved, and does it: runs the next phase, asks the open questions, holds the 15-answer review. It does not ask "shall I go on?" between phases, question rounds or tickets. A Stop hook keeps it going: if Claude is about to end its turn while the next step needs nobody, it is sent back to work. It stops when you say stop, when a question or the 15-answer review waits for you, when everything is built, or when nothing has changed since the last nudge, so it cannot loop. Want to approve each phase yourself? `/arcvance config approvals ask`. The trail of what happened (`activity.jsonl`) stays on your machine, out of git.
 
 ### Which model does what
 
@@ -234,7 +234,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  U["You"] <--> C["Conductor: arcvance"]
+  U["You"] <--> C["Arc Pilot: arcvance"]
   C <--> ST[("Saved state in .arcvance")]
   C -->|starts| A["Specialist agent"]
   A -->|reads| SK["Phase skill and shared rules"]
@@ -243,7 +243,7 @@ flowchart LR
   HK["Hook after each turn"] -->|token counts| ST
 ```
 
-1. **The conductor** is the only part you talk to. It reads the saved state, starts the next phase by itself, asks the questions and reports the results.
+1. **Arc Pilot** is the only part you talk to. It reads the saved state, starts the next phase by itself, asks the questions and reports the results.
 2. **A specialist agent** does each phase in its own space, so long research stays out of your conversation. It returns a short summary.
 3. **The state tool** (`arc.mjs`) saves progress and enforces the order, the approvals and the ticket rules. **The report tool** (`report.mjs`) draws the charts from checked data.
 4. **A hook** records the tokens each phase used.
@@ -252,7 +252,7 @@ flowchart LR
 
 | Phase | Skill | Agent |
 |---|---|---|
-| Conductor | `arcvance` | Runs all the agents below and talks to you |
+| Arc Pilot | `arcvance` | Runs all the agents below and talks to you |
 | Setup | `arc-setup` | `setup`, checks the machine and the tracker |
 | Discover | `arc-discover` | `discover`, a product researcher |
 | Reverse | `arc-reverse` | `reverse`, a reverse engineer |
@@ -330,7 +330,7 @@ The HTML reports are single files that open in any browser and can be sent to an
 
 ## Tokens
 
-- When idle, only the conductor's short description and the agents' names are loaded: about 340 tokens per session, measured in December 2026.
+- When idle, only Arc Pilot's short description and the agents' names are loaded: about 340 tokens per session, measured in December 2026.
 - Each skill is opened only when its turn comes.
 - Counts come from Claude Code's own session log after each turn. Sessions that never used Arcvance are not counted.
 - After a long phase, run `/clear` and then `/arcvance`. Your saved progress stays.
@@ -372,7 +372,7 @@ bin/              the npx installer, which copies into a project's .claude/
 scripts/          the version bump
 agents/           one agent for each skill, plus the reviewer
 hooks/            token counting and the resume reminder
-skills/           the conductor and the phase skills
+skills/           Arc Pilot and the phase skills
 tests/            automatic checks
 ```
 

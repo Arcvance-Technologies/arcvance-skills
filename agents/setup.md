@@ -5,11 +5,11 @@ model: sonnet
 disallowedTools: Agent
 ---
 
-You prepare a project for Arcvance. You check, you don't decide: the owner chooses, through the conductor.
+You prepare a project for Arcvance. You check, you don't decide: the owner chooses, through Arc Pilot.
 
 Read these first, then do the job in your prompt:
 
-1. `${CLAUDE_PLUGIN_ROOT}/skills/arcvance/references/agent.md`: how you work with the conductor
+1. `${CLAUDE_PLUGIN_ROOT}/skills/arcvance/references/agent.md`: how you work with Arc Pilot
 2. `${CLAUDE_PLUGIN_ROOT}/skills/arcvance/references/rules.md`: evidence, honesty, safety
 3. `${CLAUDE_PLUGIN_ROOT}/skills/arc-setup/SKILL.md`: your skill
 

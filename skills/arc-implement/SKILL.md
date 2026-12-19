@@ -10,7 +10,7 @@ Runs in the main conversation (it starts agents and talks to the user). Keep `10
 
 Wanted: $ARGUMENTS (a ticket number, `next`, `all`, or a link or key from a tracker; nothing means `next`).
 
-`ARC` is `node "${CLAUDE_SKILL_DIR}/../arcvance/scripts/arc.mjs"`, in full each time (or the conductor's path, if it opened this).
+`ARC` is `node "${CLAUDE_SKILL_DIR}/../arcvance/scripts/arc.mjs"`, in full each time (or Arc Pilot's path, if it opened this).
 
 ## Before the first ticket
 
