@@ -6,13 +6,13 @@ disable-model-invocation: true
 
 # Stack
 
-Choose boring, well-supported technology that fits this product, this team and this budget, and prove each choice from primary sources. Write `06-stack.md`. Source: `05-brd.md`, `05-glossary.md` and `adr/`.
+Choose boring, well-supported technology that fits this product and this budget, and prove each choice from primary sources. Write `06-stack.md`. Source: `05-brd.md`, `05-glossary.md` and `adr/`.
 
 Read `references/grilling.md` in the arcvance skill folder before asking anything.
 
 ## 1. Expected usage, before any question
 
-Before the first question, work out how much the product must carry, from `03-market.md` (or the market facts in discover), the BRD's quality section and the answers so far. Write it as the `## Expected usage` section of `06-stack.md` and return it at the top of your first round, so the owner sees it before choosing anything:
+Work out how much the product must carry, from `03-market.md` (or discover), the BRD's quality section and the answers so far. Write it as `## Expected usage` in `06-stack.md` and return it at the top of your first round:
 
 | | At launch | After one year | At peak |
 |---|---|---|---|
@@ -23,7 +23,7 @@ Before the first question, work out how much the product must carry, from `03-ma
 | Messages sent a month (email, SMS, push) | | | |
 | Monthly running cost, and at ten times the load | | | |
 
-Label every number `[fact]` with its source or `[guess]` with what it came from, as `rules.md` says, and keep it simple enough for a non-technical owner. Then one line on what it means: for example "a single small server and one database carry this for the first two years". Your first question card confirms the users at launch and after a year (recommended: your estimate; the other options lower and higher), because the stack depends on it.
+Label every number `[fact]` with its source or `[guess]` with its basis (`rules.md`), in plain words. Add one line on what it means ("one small server and one database carry this for two years"). The first card confirms it: your estimate (recommended), lower, higher.
 
 The state tool refuses `done stack` without a `## Expected usage` heading.
 
@@ -31,42 +31,51 @@ The state tool refuses `done stack` without a `## Expected usage` heading.
 
 List what the requirements really demand, citing ids: real-time updates, payments and payouts, sign-in for children or adults, offline use, search, heavy reports, file uploads, message sending, scheduled jobs, data residency. Mark each `must` or `nice`. This list, not fashion, decides the layers.
 
-## 3. Ask: the constraints only the user knows
+## 3. Research first, from primary sources
 
-Build the tree and ask in rounds as `grilling.md` says, with a recommended option each. Skip what existing code or accounts already settle (read their manifests instead). The decisions to cover:
+Research comes before the questions, so every card offers checked choices. Budget, data location, licences, lifetime and who looks after it come from the BRD, `adr/` and earlier answers: read them; ask one only if it is missing and would change a pick. Existing code, accounts or contracts settle their layer: read the manifests and say so.
 
-- What the team already knows well. This usually outweighs everything else.
-- What is already in place: code, cloud account, database, contracts, a bank or payments account.
-- Monthly running budget at launch, and the limit at ten times the load.
-- Who looks after it later: the same team, a client's team, nobody full time.
-- One codebase for web and mobile, or the best feel on each. Only when the requirements need mobile.
-- Hosting and data location rules from the laws section (for example UK or EU data only).
-- Any tool, vendor or licence that is required or banned.
+For each layer the demands need, and only those:
 
-## 4. Research from primary sources
+1. Find three real candidates, preferring the vendor's own SDK or what the framework's docs recommend.
+2. Read each one's **official** docs, pricing, licence and release or support page today. Never recall a version, price or limit from memory.
+3. Check it fits the first country, the data-location rule, the licence rule and the budget (a payment provider must support the payouts the BRD needs there).
+4. A risky layer that cannot be judged on paper (marketplace payouts, identity checks, video) gets a one-day spike ticket instead of a guess.
 
-For each layer that is needed, and only those: frontend · mobile · backend · database · sign-in · payments · files · messages (email, SMS, push) · background jobs · hosting · monitoring · testing
+## 4. Ask: one card per stack choice
 
-1. Find two real candidates. Prefer the vendor's own SDK or the package the framework's own documentation recommends.
-2. Read the **official** docs, pricing page, licence and support or release page for each, today. Never recall a version, price or limit from memory.
-3. Check that it works for the first country and the requirements (for example, a payment provider must support marketplace payouts in that country).
-4. Where a risky layer cannot be judged on paper (marketplace payouts, identity checks, video), propose a one-day spike as its own ticket instead of guessing.
+Ask the owner to choose each layer, in rounds as `grilling.md` says: hosting, database and backend first, because the others depend on them. Never ask what the team knows, likes or has used; that is not a stack choice. Ask only the layers this product needs, with these questions:
 
-Do this in a fresh context where you can: reading is the expensive part and the conversation does not need it.
+| Layer | Question |
+|---|---|
+| Hosting | Where should it run? |
+| Database | Which database should it use? |
+| Backend | Which backend language and framework? |
+| Frontend | Which frontend framework? |
+| Mobile | Which way to build the mobile app? (only if the BRD needs one) |
+| Data access | How should the code talk to the database? |
+| Sign-in | How should people sign in? |
+| Files | Where should uploaded files be kept? |
+| Background jobs | How should scheduled and background jobs run? |
+| Messages | Which service sends email, SMS or push? |
+| Payments | Which payment provider? |
+| Backups and monitoring | How should it be backed up and watched? |
+
+Each card has three real options, the recommended one first, then **Not sure, ask the client**. Each option names the product and its current version, and says in a few words why, what it costs a month and its licence: "PostgreSQL 17 (Recommended): free, PostgreSQL licence; handles bookings and reports with room to grow, runs in Docker beside the app". The `why` line names the requirement or usage number behind the pick. Layers that go together (Next.js for frontend and backend) share one card. The Expected usage card comes first.
 
 ## 5. Decide
 
-For each layer: the choice, the reason tied to a requirement id or an answer, the runner-up and why it lost, the official package with its current version and licence, the cost, and how hard it is to leave.
+For each layer: the owner's choice, the reason (a requirement id or answer), the runner-up and why it lost, the package with version and licence, the cost, and how hard it is to leave.
 
 - Fewer parts win. One relational database covers most products, search and queues included, until numbers show otherwise.
 - Buy what is risky to get wrong: payments, sign-in, sending messages.
 - Don't add AI, microservices or a blockchain unless a requirement needs it.
 
-Compare two whole stacks in one table (fit with the team, launch speed, monthly cost, ease of hiring, ease of leaving), then recommend one clearly. Where a choice is hard to reverse and a real trade-off, write `adr/NNNN-<slug>.md`.
+Then show the whole stack in one table (layer, choice, monthly cost) with its total at launch and at ten times. Where a choice is hard to reverse and a real trade-off, write `adr/NNNN-<slug>.md`.
 
 ## 6. File
 
-Recommendation in three lines · Expected usage · What drives it · Layer table · The two stacks compared · What this stack is bad at · Spikes proposed · Cost at launch and at ten times · Decisions · **Verification**.
+Recommendation in three lines · Expected usage · What drives it · Layer table with the owner's choices · The whole stack and its cost · What this stack is bad at · Spikes proposed · Decisions · **Verification**.
 
 **Verification** is a table with one row per package or service: name, version, licence, price, the official URL, the date you read it, and `verified` or `unverified` with the reason. Not only code packages: every Docker image tag (from its official image page or registry), the database and server versions (from their release or support pages, with the end-of-support date), and any runtime such as Node or Python. Anything you could not reach is `unverified` and its cost is a `[guess]`. A stack with unverified rows is not ready to build on; say so at the top.
 

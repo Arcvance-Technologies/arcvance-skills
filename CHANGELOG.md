@@ -18,6 +18,7 @@ Improvements from a test run on two projects (a salon system and an event system
 - A phase that has not started cannot ask questions.
 - Finishing a phase says the next one in plain words, and the ideas verdict in a sentence, not a bare label.
 - Discover gives the top-rated product's own website, not its app-store page; reverse skips a product that is only in the stores. Market searches in local languages and marks every number as sourced or estimate.
+- **The stack phase asks you to choose the stack itself**: one question per layer the product needs (hosting, database, backend, frontend, data access, sign-in, files, jobs, messages, payments, backups), each with a recommended option and its version, cost and licence from official pages. It no longer asks what the team knows, and it reads budget, data location, licences and lifetime from earlier answers instead of asking again.
 - Stack verification covers Docker image tags and database and server versions, not only code packages.
 - Design describes each prototype direction in words (and screenshots when a browser is available), for an owner who cannot open the file.
 - A finished ticket needs the reviewer's verdict, written into the ticket. A manual check that needs a real device can be deferred, so later tickets go ahead; finishing the build lists every deferred check.

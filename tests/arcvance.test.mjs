@@ -515,6 +515,14 @@ test('the review comes after exactly 15 answers with rounds of four, and shows q
   assert.match(rec, /Review of answers 1 to 15: All correct, continue/);
 });
 
+test('the stack phase asks the owner to choose each layer, not what the team knows', () => {
+  const stack = fs.readFileSync(path.join(repo, 'skills/arc-stack/SKILL.md'), 'utf8');
+  for (const q of ['Where should it run?', 'Which database should it use?', 'Which backend language and framework?', 'Which frontend framework?', 'How should people sign in?'])
+    assert.ok(stack.includes(q), q);
+  assert.match(stack, /Never ask what the team knows/);
+  assert.doesNotMatch(stack, /What the team already knows well/);
+});
+
 test('setup answers are in the record, and a second idea says it reuses them', () => {
   const d = project();
   ok(d, 'config', 'tracker', 'local', 'style', 'simple');
