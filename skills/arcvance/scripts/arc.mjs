@@ -104,10 +104,19 @@ const writeJson = (f, v) => {
 const now = () => new Date().toISOString();
 
 export function findRoot(start) {
+  let repo = null; // the first repository crossed on the way up
   for (let d = path.resolve(start); ; d = path.dirname(d)) {
-    if (fs.existsSync(path.join(d, '.arcvance', 'config.json'))) return d;
-    // A setup belongs to one project: never borrow one from a folder above this repository.
-    if (fs.existsSync(path.join(d, '.git'))) return null;
+    const file = path.join(d, '.arcvance', 'config.json');
+    if (fs.existsSync(file)) {
+      if (!repo) return d;
+      // A setup belongs to one project: a repository below it borrows it only when it is the code folder
+      // the owner chose for it (I1, saved as codeFolder), such as ./app with its own git.
+      let code = null;
+      try { code = readJson(file, {}).codeFolder; } catch { return null; } // a broken setup above is not this project's
+      const folder = code ? path.resolve(d, code) : null;
+      return folder && folder !== d && (repo === folder || repo.startsWith(folder + path.sep)) ? d : null;
+    }
+    if (!repo && fs.existsSync(path.join(d, '.git'))) repo = d;
     if (d === path.dirname(d)) return null;
   }
 }
@@ -492,6 +501,31 @@ function checkSpec(folder, musts) {
   return bad;
 }
 
+// The rows of every markdown table in a file, as trimmed cells, header and divider rows left out.
+const tableRows = (text) => String(text).split('\n').filter((l) => /^\s*\|.*\|\s*$/.test(l))
+  .map((l) => l.trim().slice(1, -1).split(/(?<!\\)\|/).map((c) => c.trim()))
+  .filter((cells) => !cells.every((c) => /^:?-{3,}:?$/.test(c)));
+// The result a row records: the first cell after the name that is one of the given words.
+const resultOf = (cells, words) => cells.slice(1).map((c) => c.toLowerCase().replace(/[*_`]/g, '')).find((c) => words.includes(c)) ?? null;
+// A result written as a list line, such as "- No secret in the repository: fail, API key in config.js".
+const listRow = (line, words) => {
+  const m = line.match(/^\s*[-*]\s+(.+?):\s*\**([a-z]+)\b/i);
+  return m && words.includes(m[2].toLowerCase()) ? [m[1].replace(/[*_`]/g, '').trim(), m[2]] : null;
+};
+// Newest at the top (arc-accept, arc-security): the first row for a name is its latest result, and the older ones are history.
+// Returns name -> { result, label }, in the order first seen.
+function latest(text, words, nameOf) {
+  const seen = new Map();
+  for (const line of String(text).split('\n')) {
+    const cells = /^\s*\|.*\|\s*$/.test(line) ? tableRows(line)[0] : listRow(line, words);
+    if (!cells) continue;
+    const result = resultOf(cells, words);
+    const name = result && nameOf(cells);
+    if (name && !seen.has(name)) seen.set(name, { result, label: cells[0] });
+  }
+  return seen;
+}
+
 // Acceptance and security, before the build is called finished: the running product against the spec and the permissions.
 export function checkFinish(folder, s) {
   const bad = [];
@@ -502,15 +536,17 @@ export function checkFinish(folder, s) {
     const text = fs.readFileSync(acc, 'utf8');
     const lost = mustIds(brd).filter((id) => !mentions(text, id));
     if (lost.length) bad.push(`the acceptance review does not check ${lost.join(', ')}`);
-    const missing = [...text.matchAll(/^\|\s*(F\d+)\s*\|.*\|\s*(missing|partial)\s*\|/gim)].map((m) => m[1]);
+    const results = latest(text, ['pass', 'partial', 'missing', 'deferred'], (cells) => cells[0].match(/^F\d+$/i)?.[0].toUpperCase());
+    const missing = [...results].filter(([, r]) => r.result === 'missing' || r.result === 'partial').map(([id]) => id);
     if (missing.length) bad.push(`the acceptance review found ${missing.join(', ')} missing or partial: build or fix them first`);
   }
   const sec = path.join(folder, '12-security.md');
   if (!fs.existsSync(sec)) bad.push('12-security.md is missing: start the arcvance-skills:security agent (arc-security) on the running product');
   else {
     const text = fs.readFileSync(sec, 'utf8');
-    if (!/^\|.*\|\s*(pass|fail)\s*\|/im.test(text)) bad.push('12-security.md has no tested row: every role against every action in the permissions table');
-    const failed = [...text.matchAll(/^\|\s*([^|\n]+?)\s*\|.*\|\s*fail\s*\|/gim)].map((m) => m[1]);
+    const results = latest(text, ['pass', 'fail'], (cells) => cells[0].toLowerCase());
+    if (!results.size) bad.push('12-security.md has no tested row: every role against every action in the permissions table, and the basics');
+    const failed = [...results.values()].filter((r) => r.result === 'fail').map((r) => r.label);
     if (failed.length) bad.push(`the security check failed for: ${failed.join('; ')}`);
   }
   return bad;
@@ -654,23 +690,26 @@ export function callPlan(since, count) {
 const callWords = (c) => (c.from === c.to ? `question ${c.from}` : `questions ${c.from}-${c.to}`);
 
 // Does a reply pick this option? Typed answers (the tool's Other) match none, and that is allowed.
+// exact: the reply is the option's label or whole text, as the question tool returns a pick, and nothing more.
 const key = (t) => String(t ?? '').toLowerCase().replace(/\(recommended\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-export function picks(reply, option) {
+export function picks(reply, option, exact = false) {
   const r = key(reply);
   const o = key(option);
   const head = key(String(option).split(/:|\s\(|\s[-–—]\s|;/)[0]);
   if (!r || !o) return false;
-  return r === o || r === head || (head && r.startsWith(`${head} `)) || o.startsWith(`${r} `);
+  if (r === o || r === head) return true;
+  return !exact && ((head && r.startsWith(`${head} `)) || o.startsWith(`${r} `));
 }
 
-// A reply that is another question's option, and none of its own, was given out of order.
+// A reply that is exactly another question's option, and none of its own, was given out of order.
+// A typed reply that only starts like another question's option ("Yes, but web first") is the owner's own words.
 export function checkOrder(cards, replies) {
   const opts = cards.map((c) => readCard(c.text).options.filter((o) => !/^not sure/i.test(o)));
   const notes = [];
   replies.forEach((reply, i) => {
     if (PENDING.test(String(reply).trim()) || !opts[i].length) return;
     if (opts[i].some((o) => picks(reply, o))) return;
-    const other = opts.findIndex((list, j) => j !== i && list.some((o) => picks(reply, o)));
+    const other = opts.findIndex((list, j) => j !== i && list.some((o) => picks(reply, o, true)));
     if (other >= 0) throw new Error(`reply ${i + 1} ("${String(reply).slice(0, 60)}") is an option of question ${other + 1}, not of question ${i + 1} ("${readCard(cards[i].text).question}"). Give the replies in the order of the questions; nothing was saved`);
     notes.push(i);
   });

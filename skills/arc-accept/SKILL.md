@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Acceptance review
 
-Tests passing proves the code does what the developer understood. This proves the product does what the owner asked. Run it when a milestone's last ticket is done, and before the build is called finished. Write `11-acceptance.md` (one section per milestone, newest at the top).
+Tests passing proves the code does what the developer understood. This proves the product does what the owner asked. Run it when a milestone's last ticket is done, and before the build is called finished. Write `11-acceptance.md`, one section per milestone, newest at the top. The state tool reads the newest row for each requirement, so a gap fixed later is cleared by a newer `pass` row; leave the old row as history.
 
 Sources: `05-spec-check.md` (the stories and their pass rules), `05-brd.md`, `08-design.md`, `tickets/` and the running product. You did not build it: take nobody's word for anything.
 
@@ -30,6 +30,6 @@ For each story of this milestone's requirements (and, at the end, all of them), 
 
 ## 3. What is missing
 
-Under the table: every `partial` and `missing` as a short list, each with the requirement, what is wrong, and the smallest ticket that fixes it, written as `arc-tickets/references/template.md` says. The state tool refuses `done implement` while any must requirement is `partial` or `missing`.
+Under the table: every `partial` and `missing` as a short list, each with the requirement, what is wrong, and the smallest ticket that fixes it, written as `arc-tickets/references/template.md` says. The state tool refuses `done implement` while the newest result of any requirement is `partial` or `missing`.
 
 Return the counts (pass, partial, missing, deferred), the list of what is missing with the proposed tickets, and anything built that nobody asked for. Change no code.

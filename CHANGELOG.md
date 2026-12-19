@@ -13,7 +13,7 @@ Improvements from a test run on two projects (a salon system and an event system
 - **The same questions, in the same words, every time.** Setup, the track, where the code goes, committing, the 15-answer review and approving a phase now come from one file, `references/standard-questions.md`, so two projects never word them differently.
 - **Rounds of any size.** `ask` takes a whole round and prints which questions go in each question screen (four at most). Answers are saved one screen at a time; a reply given in the wrong order is refused, and a typed reply is pointed out so it can be checked. A question with more than four options is refused, and the ideas selection is split over two cards.
 - **The review comes after exactly 15 answers**, even in the middle of a round, lists each answer with its question instead of an id, and is written into the record with what the owner chose.
-- **Setup answers are in the record.** A second idea in the same project says it reuses the setup instead of asking again, and a setup in a folder above the repository is no longer borrowed.
+- **Setup answers are in the record.** A second idea in the same project says it reuses the setup instead of asking again, and a setup in a folder above the repository is no longer borrowed, unless that repository is the code folder chosen for it.
 - **A third track for a client or your own team**: the market is skipped and the ideas phase asks only about money and months.
 - A phase that has not started cannot ask questions.
 - Finishing a phase says the next one in plain words, and the ideas verdict in a sentence, not a bare label.

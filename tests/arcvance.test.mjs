@@ -489,6 +489,14 @@ test('replies given out of order are refused; typed answers are kept and pointed
   assert.doesNotMatch(out, /answer 1 is the owner's own words/);
 });
 
+test('a typed reply that only starts like another question\'s option is not refused', () => {
+  const d = idea();
+  ok(d, 'start', 'discover');
+  ok(d, 'ask', 'discover', 'question: Which platform first?\noptions:\n- Web only (Recommended): cheapest\n- Web and phone apps', 'question: Take payments online?\noptions:\n- Yes: cards and UPI\n- No: cash at the counter');
+  const out = ok(d, 'answer', 'Yes, but web first', 'No');
+  assert.match(out, /answer 1 is the owner's own words/);
+});
+
 test('every 15 answers the owner confirms them before the next question', () => {
   const d = idea();
   ok(d, 'start', 'discover');
@@ -592,6 +600,24 @@ test('the build is finished only after the acceptance review and the security ch
   assert.deepEqual(checkFinish(dir, s), []);
 });
 
+test('the finish gate reads the newest result, and a failed basic blocks it too', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arc-finish-'));
+  fs.writeFileSync(path.join(dir, '05-brd.md'), '| F1 | Parent books | must | x | Q-brd-1 |\n| F2 | Tutor rates | must | x | idea 1 |');
+  const s = { phases: { brd: { file: '05-brd.md' } } };
+  const head = '| Req | Story | Result | What was done and seen |\n|---|---|---|---|\n';
+  // Milestone 1 found F1 partial; the newer section at the top shows it fixed. F2 is still missing in the newest run.
+  fs.writeFileSync(path.join(dir, '11-acceptance.md'), `## Milestone 2\n${head}| F1 | A parent can book | pass | booked lesson 4 |\n| F2 | Tutor rates | missing | no rating screen |\n\n## Milestone 1\n${head}| F1 | A parent can book | partial | no cancel |\n| F2 | Tutor rates | pass | old |`);
+  const sec = '| Role and action | Expected | Result | Request made and response |\n|---|---|---|---|\n| Stylist sees branch 2 | deny | pass | 403 |\n\n| Check | Expected | Result | What was tried |\n|---|---|---|---|\n| No secret in the repository | none | fail | API key in config.js |\n';
+  fs.writeFileSync(path.join(dir, '12-security.md'), `${sec}\n- Sign-in on every private page: fail, /admin opens without it\n`);
+  const bad = checkFinish(dir, s).join('\n');
+  assert.match(bad, /found F2 missing or partial/);
+  assert.doesNotMatch(bad, /F1 missing/);
+  assert.match(bad, /security check failed for: No secret in the repository; Sign-in on every private page/);
+  fs.writeFileSync(path.join(dir, '11-acceptance.md'), `## Final\n${head}| F1 | A parent can book | pass | ok |\n| F2 | Tutor rates | pass | rated tutor 3 |`);
+  fs.writeFileSync(path.join(dir, '12-security.md'), `## Run 2\n| Check | Expected | Result | What was tried |\n|---|---|---|---|\n| No secret in the repository | none | pass | key moved to env |\n- Sign-in on every private page: pass, /admin redirects to sign-in\n\n## Run 1\n${sec}\n- Sign-in on every private page: fail, /admin opens without it\n`);
+  assert.deepEqual(checkFinish(dir, s), []);
+});
+
 test('setup answers are in the record, and a second idea says it reuses them', () => {
   const d = project();
   ok(d, 'config', 'tracker', 'local', 'style', 'simple');
@@ -610,6 +636,11 @@ test('a setup in a folder above the repository is not borrowed', () => {
   assert.match(ok(inner, 'status'), /NO_SETUP/);
   const sub = path.join(d, 'docs'); fs.mkdirSync(sub);
   assert.doesNotMatch(ok(sub, 'status'), /NO_SETUP/);
+  // The code folder the owner chose, with its own git, still belongs to the project.
+  ok(d, 'config', 'codeFolder', 'app');
+  assert.doesNotMatch(ok(path.join(inner), 'status'), /NO_SETUP/);
+  const other = path.join(d, 'tools'); fs.mkdirSync(path.join(other, '.git'), { recursive: true });
+  assert.match(ok(other, 'status'), /NO_SETUP/);
 });
 
 test('a client build skips the market; the verdict and the next phase are said in plain words', () => {

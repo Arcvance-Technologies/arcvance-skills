@@ -36,8 +36,8 @@ Run it in your project folder (or anywhere inside its git repository). It puts e
 your-project/
   .claude/
     skills/arcvance/SKILL.md      Arc Pilot, plus its scripts and references
-    skills/arc-brd/SKILL.md       one folder per skill, 16 in all
-    agents/arcvance-brd.md        one agent per skill, 16 in all
+    skills/arc-brd/SKILL.md       one folder per skill, 19 in all
+    agents/arcvance-brd.md        one agent per skill, 19 in all
     settings.json                 the hooks that keep a run going (your own settings are kept)
     arcvance-skills.json          the list of files it added, for update and uninstall
 ```
@@ -290,7 +290,7 @@ flowchart LR
 
 Every skill has its own agent, `.claude/agents/arcvance-<name>.md`, named `arcvance-<name>` in Claude Code.
 
-The research agents (discover, reverse, market), the developer, setup, questionnaire and explain use Sonnet to save cost. The deciding agents (ideas, brd, stack, system, design, tickets, review, grill, retro) use Opus.
+The research agents (discover, reverse, market), the developer, setup, questionnaire and explain use Sonnet to save cost. The deciding agents (ideas, brd, stack, system, design, tickets, review, grill, retro) and the checks (spec, accept, security) use Opus.
 
 ## Stop and resume
 
