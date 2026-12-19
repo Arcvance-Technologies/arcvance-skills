@@ -56,6 +56,8 @@ Turn the ticket into checks you can run, then loop until they pass:
 | Agent finished | The diff shows the change | The agent said so |
 | Requirement met | Line-by-line check of each "Done when" | Tests passing |
 
+**The check list, in order, every ticket**: install from the lockfile · type check · lint · unit and integration tests · build · the ticket's `auto` QA cases. Take each command from the stack file, then the project's own scripts. A step with no command anywhere is reported `SKIPPED (no command)`, never silently passed; a step the stack file says the project should have but the repository lacks is a failure. End-to-end and real-browser checks run once a milestone's last ticket is done, and are reported `WAITS (milestone not finished)` until then, never left out.
+
 Words that mean you have not verified: "should", "probably", "seems", "I'm confident", "just this once", or cheering before the run. Stop and run it.
 
 ## 7. Debug by cause, not by guessing

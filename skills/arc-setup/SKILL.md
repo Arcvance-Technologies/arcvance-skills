@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Setup
 
-Runs once per project, in under a minute. Arcvance talks and writes in English. `ARC` is the conductor's state tool.
+Runs once per project, in under a minute. Arcvance talks and writes in English. `ARC` is Arc Pilot's state tool.
 
 ## 1. Checks, in the setup agent
 
@@ -14,10 +14,12 @@ Start the `arcvance-skills:setup` agent with job `questions` and the full `ARC` 
 
 ## 2. The questions, in one go
 
-Ask these in one AskUserQuestion call, each multiple choice with the recommended option first. The tool's **Other** lets them type anything that does not fit.
+Ask S1 and S2 from `arcvance/references/standard-questions.md` in one AskUserQuestion call, word for word, with their options in that order. The tool's **Other** lets them type anything that does not fit.
 
-1. **Where tickets go**: files in this project (recommended to start, nothing to connect), Jira, GitHub Issues, Linear. "Other" covers GitLab, Trello, Azure DevOps, ClickUp and the rest.
-2. **How to explain things**: simple words (recommended), or technical detail.
+1. **Where should tickets go?** Files in this project (Recommended), Jira, GitHub Issues, Linear. "Other" covers GitLab, Trello, Azure DevOps, ClickUp and the rest.
+2. **How should I explain things?** Simple words (Recommended), or Technical detail.
+
+The setup is per project folder, not per idea: a second idea in the same project reuses it (`ARC new` says `REUSED SETUP`), and a folder above the repository never counts.
 
 ## 3. Check the tracker
 

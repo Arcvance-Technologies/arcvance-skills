@@ -30,6 +30,7 @@ Don't do: get around a login, paywall, bot check, licence check or DRM; use keys
 | Android `.apk` | `inspect_android_package`, then the focused Android tools |
 | Desktop app, installer or binary | `inspect_artifact` with `detail: "summary"`, then `open_binary` |
 | Recorded traffic (`.har`) | `inspect_web_network_capture` |
+| App-store page (App Store, Google Play) | Not a target: a store page shows only the listing. Take apart the product's own website or web app instead; with neither, `ARC skip reverse "only a store app, no device to open it"` |
 | Anything else | Read the `reverse-engineer-anything` skill, if installed, for its routing table |
 
 Tools are `mcp__rea__<name>`. Load the few you need in one ToolSearch call. Without MCP, the same jobs exist as `rea <name-with-dashes>`; there, `--detail summary` also needs `--evidence_output <new file>`. Keep that file in the idea's folder under `evidence/`. If REA is missing, say so, offer `npx rea-agents setup`, and meanwhile do what the browser and public docs allow.

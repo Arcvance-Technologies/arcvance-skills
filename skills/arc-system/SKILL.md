@@ -10,14 +10,12 @@ Design how the parts fit, so it stays healthy for years and stays cheap until su
 
 ## Ask
 
-Follow `references/grilling.md`: build the tree, ask the frontier in rounds, recommend an answer for each. Look up what you can (the load sums, the provider limits). Decisions to cover:
+Follow `references/grilling.md`: draft the tree, never ask twice, look up what you can (the load sums, the provider limits). These are already settled, so read them and never ask them again: users and peak (`06-stack.md` Expected usage), futures (BRD section 15 and the stack's sweep), data location, deletion and retention (BRD section 10), the stack itself. Only these are usually still open:
 
-1. Users expected in the first month, after a year, and on the busiest day of the year for this product (exam season, a sale, a launch). The peak, not the average, is the real test.
-2. How many years should it live, and who keeps it running?
-3. What is worse: being down for an hour, or paying more each month?
-4. How much data could be lost in a disaster: none, minutes, a day?
-5. Is anything coming that we should leave room for: another country, an audience such as younger or older users, partners using our API, a second product?
-6. Data that must stay in a region, be deleted on request, or be kept for a fixed time (from the laws section of the BRD).
+1. **Downtime or cost**: what is worse, being down for an hour on the busiest day, or paying more each month? (big)
+2. **Data loss**: how much could be lost in a disaster: none, minutes, a day? (big: it sets the backups and their cost)
+3. **Lifetime and care**: how many years should it last before a rebuild, and who keeps it running? Skip it if the BRD or an earlier answer says.
+4. **The hard parts**: for each dangerous rule (two people wanting the last slot, a payment confirmed twice), lay out two or three ways to handle it and recommend one, as `grilling.md`'s big decisions.
 
 ## Design
 
@@ -25,8 +23,7 @@ Start from the simplest shape that works: one application with clear modules, an
 
 1. **Load**: turn users into requests per second, at average and peak, and storage per year. Show the sums.
 2. **Parts and data flow**: one mermaid diagram.
-3. **Data model**: main tables, keys, and the constraints that protect the business rules. Put critical rules in the database, so a bug can't break them: one slot, one booking; one payout per lesson.
-4. **API**: main operations with input, output, errors and who may call them.
+3. **Data model**, 4. **API** and **Permissions** (every role against every action): the contract tickets build against, written as [references/contract.md](references/contract.md) says. Put critical rules in the database, so a bug can't break them: one slot, one booking; one payout per lesson.
 5. **The hard parts**: for each, the failure first, then the answer. Take them from the BRD's rules and the scenarios asked about: two people wanting the last slot, a hold that expires during payment, a payment confirmation arriving twice or never, a refund after a cancellation, a payout to the wrong person. Draw the sequence for the most dangerous one.
 6. **Security and privacy**: who can see what, personal data, secrets, limits on abuse, the audit trail.
 7. **When it breaks**: what fails if each outside service is down, backups, and how a restore gets tested.
@@ -64,6 +61,6 @@ Take prices from official pricing pages today, with links, for the region near t
 
 ## File
 
-Design in five lines · Answers used · Load · Diagram · Modules and seams (with the two interfaces compared) · Data model · API · Hard parts · Security · Failures · Running it · Decisions · Yearly care · Cost.
+Design in five lines · Answers used · Load · Diagram · Modules and seams (with the two interfaces compared) · Data model · API · Permissions · Hard parts · Security · Failures · Running it · Decisions · Yearly care · Cost.
 
-Check every must requirement and business rule against the design, and list any that isn't covered. Then return; the conductor reports it and carries on.
+Check every must requirement and business rule against the design, and list any that isn't covered. Then return; Arc Pilot reports it and carries on.

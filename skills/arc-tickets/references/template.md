@@ -62,6 +62,10 @@ What a reader might expect here, and the ticket that has it.
   - Every "Done when" line is proven by at least one case.
   - Think of: wrong input, no permission, double tap, two people at once, slow or lost network, time running out, long names, other languages, small screens.
   - `Run` is `auto` (a test in the code) or `manual` (a person looks).
-  - `Result` stays empty until it is run.
+  - `Result` stays empty until it is run; then `pass`, `fail`, or `deferred` (a `manual` check nobody could run here, left for a person before real users).
+- **Done when** lines are goals a developer can check alone (what a test or the screen shows), never the steps to get there; the steps go in **How**.
+- **How** is detailed enough to build the ticket from it alone: the steps in order, each naming the module it touches. Settle every small job it needs (a date format, rounding money, a slug) in this order and stop at the first fit: what the project already has (the language, the framework, a package already installed); a small package, with its licence, last release and open security advisories looked up today and named, or written `unverified`; otherwise "write it", in a line or two.
+- **Make the change easy first**: when existing code is in the way, the first step tidies it without changing behaviour.
+- **Existing code** (the feature track): before changing behaviour others rely on, one early ticket writes tests that pin what the code does today, wrong-looking results included, and every ticket that changes that code needs it. A bug they reveal is reported, not fixed there.
 - A `task` has the steps for the person, and one case that proves it worked.
 - Write `|` inside a cell as `\|`.

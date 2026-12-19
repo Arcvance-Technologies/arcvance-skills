@@ -71,7 +71,24 @@ export const TRACKS = {
     market: 'a feature of an existing product: its market is the product\'s',
     ideas: 'a feature of an existing product: the product is already decided',
   },
+  // Built for a known client or the owner's own team: nobody has to be won over, so there is no market to size.
+  // Ideas still runs, with the short set of questions (arc-ideas).
+  client: {
+    market: 'a build for a known client or team: there is no market to size',
+  },
 };
+
+// The phases in plain words, for what the state tool prints to the owner.
+export const PHASE_WORDS = {
+  discover: 'checking whether it already exists', reverse: 'taking apart the top-rated product', market: 'sizing the market',
+  ideas: 'new ideas and the verdict', brd: 'the requirements interview', stack: 'the expected usage and the tech stack',
+  system: 'the system design', design: 'the screens and the prototype', tickets: 'writing the tickets', implement: 'building the tickets',
+};
+const VERDICT_WORDS = { 'build it': 'to build it as planned', 'change it': 'to change it first', "don't build it": 'not to build it', 'not proven': 'that it is not proven yet' };
+export function verdictOf(text) {
+  const first = (String(text).split('\n').map((l) => l.trim()).find(Boolean) ?? '').toLowerCase().replace(/[*_]/g, '').replace(/['’]/g, "'");
+  return Object.keys(VERDICT_WORDS).find((v) => first.startsWith(v) || first.startsWith(v.replace("'", ''))) ?? null;
+}
 
 const readJson = (f, fallback) => {
   if (!fs.existsSync(f)) return fallback;
@@ -87,8 +104,19 @@ const writeJson = (f, v) => {
 const now = () => new Date().toISOString();
 
 export function findRoot(start) {
+  let repo = null; // the first repository crossed on the way up
   for (let d = path.resolve(start); ; d = path.dirname(d)) {
-    if (fs.existsSync(path.join(d, '.arcvance', 'config.json'))) return d;
+    const file = path.join(d, '.arcvance', 'config.json');
+    if (fs.existsSync(file)) {
+      if (!repo) return d;
+      // A setup belongs to one project: a repository below it borrows it only when it is the code folder
+      // the owner chose for it (I1, saved as codeFolder), such as ./app with its own git.
+      let code = null;
+      try { code = readJson(file, {}).codeFolder; } catch { return null; } // a broken setup above is not this project's
+      const folder = code ? path.resolve(d, code) : null;
+      return folder && folder !== d && (repo === folder || repo.startsWith(folder + path.sep)) ? d : null;
+    }
+    if (!repo && fs.existsSync(path.join(d, '.git'))) repo = d;
     if (d === path.dirname(d)) return null;
   }
 }
@@ -132,6 +160,7 @@ function upgrade(s) {
   if (s.phases.verdict && !s.phases.ideas) s.phases.ideas = s.phases.verdict;
   delete s.phases.verdict;
   for (const e of s.events ?? []) if (e.phase === 'verdict') e.phase = 'ideas';
+  for (const e of s.events ?? []) if (e.phase === LEGACY_PILOT) e.phase = PILOT;
   for (const a of s.answers ?? []) if (a.phase === 'verdict') a.phase = 'ideas';
   s.open ??= s.question ? [{ ...s.question, phase: s.question.phase === 'verdict' ? 'ideas' : s.question.phase }] : [];
   delete s.question;
@@ -154,6 +183,8 @@ export function whoami(root) {
 }
 const label = (p) => (p ? `${p.name} <${p.id}>` : 'nobody yet (the first to answer or decide becomes the owner)');
 const firstLine = (t) => String(t).trim().split('\n')[0].replace(/\s+/g, ' ').toLowerCase();
+
+export const setupWords = (x) => `tickets go to ${x.tracker || 'not chosen'}${x.trackerTarget && x.trackerTarget !== 'none' ? ` (${x.trackerTarget})` : ''}; explanations in ${x.style || 'simple'} words`;
 
 const nextPhase = (s) => PHASES.find((p) => !SETTLED.has(s.phases[p]?.status));
 
@@ -193,6 +224,10 @@ function arcStart(lines) {
   return null;
 }
 
+// Arc Pilot's own tokens; token files from before the rename call it 'conductor'.
+const PILOT = 'arc-pilot';
+const LEGACY_PILOT = 'conductor';
+
 export function measure(transcript, timeline) {
   const lines = parseLines(transcript);
   const start = arcStart(lines);
@@ -200,12 +235,12 @@ export function measure(transcript, timeline) {
   const totals = {};
   // Setup happens before the idea has a name, so it is charged to the idea that follows.
   const at = (ts) => timeline.filter((e) => e.at <= ts).at(-1)
-    ?? (timeline[0] && { slug: timeline[0].slug, phase: 'conductor' });
+    ?? (timeline[0] && { slug: timeline[0].slug, phase: PILOT });
   const count = (msgs, forced) => {
     for (const m of msgs) {
       if (m.at < start) continue;
       const e = at(m.at);
-      const key = `${e?.slug ?? '-'}/${forced ?? e?.phase ?? 'conductor'}`;
+      const key = `${e?.slug ?? '-'}/${forced ?? e?.phase ?? PILOT}`;
       const bucket = ((totals[key] ??= {})[m.model] ??= emptyCount());
       addCount(bucket, {
         in: m.u.input_tokens, out: m.u.output_tokens,
@@ -259,8 +294,8 @@ function hook() {
   } catch { /* quiet on purpose */ }
 }
 
-// The conductor runs until the owner says stop. When Claude is about to end its turn in a session that
-// ran the conductor, and the next step needs nobody, it is sent back to work. It may stop when a question
+// Arc Pilot runs until the owner says stop. When Claude is about to end its turn in a session that
+// ran Arc Pilot, and the next step needs nobody, it is sent back to work. It may stop when a question
 // or an approval waits for the owner, when everything is finished, when the owner said stop (ARC stop),
 // or when nothing changed since the last time it was sent back, so it can never loop.
 export function keepGoing(root, st, input, transcript) {
@@ -269,8 +304,8 @@ export function keepGoing(root, st, input, transcript) {
   if (!s || s.paused) return null;
   const me = whoami(root);
   if (!me || (s.owner && s.owner.id !== me.id)) return null;
-  if (!/arc\.mjs\\?"? next\b/.test(fs.readFileSync(transcript, 'utf8'))) return null; // the conductor never ran here
-  if (s.open?.length || s.reviewDue || !nextPhase(s)) return null; // a question or the 15-answer review waits for the owner
+  if (!/arc\.mjs\\?"? next\b/.test(fs.readFileSync(transcript, 'utf8'))) return null; // Arc Pilot never ran here
+  if (s.open?.length || s.reviewDue || openConflict(s) || !nextPhase(s)) return null; // a question, a conflict or the 15-answer review waits for the owner
   const at = (status) => PHASES.find((p) => s.phases[p]?.status === status);
   if (at('review')) return null;
   const step = at('doing') ? `phase ${at('doing')}, which is unfinished` : at('stale') ? `rechecking ${at('stale')}` : `phase ${nextPhase(s)}`;
@@ -278,7 +313,7 @@ export function keepGoing(root, st, input, transcript) {
   const memo = path.join(os.tmpdir(), `arcvance-keepgoing-${String(input.session_id ?? 'x').replace(/[^\w-]/g, '')}.json`);
   if (input.stop_hook_active && readJson(memo, {}).mark === mark) return null; // sent back already, and nothing moved
   writeJson(memo, { mark });
-  return `Arcvance is not finished: next is ${step}. Run the conductor's state tool with next and carry on in this turn, without asking whether to continue. Stop only for a question the owner must answer, or if the owner said stop: then run its stop command.`;
+  return `Arcvance is not finished: next is ${step}. Run Arc Pilot's state tool with next and carry on in this turn, without asking whether to continue. Stop only for a question the owner must answer, or if the owner said stop: then run its stop command.`;
 }
 
 function tokenReport(st, slug) {
@@ -287,7 +322,8 @@ function tokenReport(st, slug) {
   if (fs.existsSync(dir)) {
     for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.json'))) {
       for (const [key, models] of Object.entries(readJson(path.join(dir, f), {}))) {
-        const [idea, phase] = key.split('/');
+        const [idea, saved] = key.split('/');
+        const phase = saved === LEGACY_PILOT ? PILOT : saved;
         if (idea !== slug) continue;
         for (const [model, c] of Object.entries(models)) addCount(((rows[phase] ??= {})[model] ??= emptyCount()), c);
       }
@@ -300,7 +336,7 @@ const k = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1000 ? `${(n / 10
 
 function printTokens(st, slug) {
   const rows = tokenReport(st, slug);
-  const order = [...PHASES, 'conductor'].filter((p) => rows[p]);
+  const order = [...PHASES, PILOT].filter((p) => rows[p]);
   if (!order.length) return console.log('No tokens recorded yet. They are written when a turn ends.');
   const total = emptyCount();
   console.log('phase | model | input | output | cache read | cache write');
@@ -424,7 +460,7 @@ export function writeIndex(folder) {
   const milestones = group((t) => [t.milestone || '-']);
   const made = [MARK[0],
     '## Progress', table(['Milestone', 'Tickets', 'Done', 'QA cases', 'QA passed'], [...milestones.map(([m, ts]) => total(m, ts)), total('**All**', list)]),
-    '## All tickets', table(['ID', 'Title', 'Type', 'Priority', 'Size', 'Status', 'Needs', 'Connects', 'QA'], list.map((t) => [t.id, `[${t.title.replace(/[[\]|]/g, '\\$&')}](tickets/${t.file})`, t.type, t.priority, t.size, t.status, t.needs.join(', ') || '-', t.connects.join(', ') || '-', `${t.qa.filter((c) => c.result === 'pass').length}/${t.qa.length}`])),
+    '## All tickets', table(['ID', 'Title', 'Type', 'Priority', 'Size', 'Status', 'Needs', 'Connects', 'QA'], list.map((t) => [t.id, `[${t.title.replace(/[[\]|]/g, '\\$&')}](tickets/${t.file})`, t.type, t.priority, t.size, t.status, t.needs.join(', ') || '-', t.connects.join(', ') || '-', `${t.qa.filter((c) => c.result === 'pass').length}/${t.qa.length}${t.qa.some((c) => c.result === 'deferred') ? ` (${t.qa.filter((c) => c.result === 'deferred').length} deferred)` : ''}`])),
     '## Order', ['```mermaid', 'graph LR', ...list.map((t) => `  T${t.id}["${t.id} ${t.area.replace(/["[\]]/g, '')}"]`), ...list.flatMap((t) => t.needs.map((n) => `  T${n} --> T${t.id}`)), '```'].join('\n'),
     '## Requirements covered', table(['Requirement', 'Tickets'], group((t) => t.covers).map(([id, ts]) => [id, ts.map((t) => t.id).join(', ')])),
     '## Areas', table(['Area', 'Own tickets', 'Connected tickets'], group((t) => [t.area || '-']).map(([a, ts]) => [a, ts.map((t) => t.id).join(', '), [...new Set(ts.flatMap((t) => [...t.needs, ...t.connects.map(Number)]))].filter((n) => !ts.some((t) => t.id === n)).sort((x, y) => x - y).join(', ') || '-'])),
@@ -439,11 +475,80 @@ export function writeIndex(folder) {
 function checkBrd(folder, file) {
   const text = fs.readFileSync(path.join(folder, file), 'utf8');
   const bad = [];
-  for (let n = 1; n <= 14; n++) if (!new RegExp(`^##\\s+${n}\\.`, 'm').test(text)) bad.push(`section ${n} is missing (the 14 sections of arc-brd)`);
+  for (let n = 1; n <= 15; n++) if (!new RegExp(`^##\\s+${n}\\.`, 'm').test(text)) bad.push(`section ${n} is missing (the 15 sections of arc-brd${n === 15 ? ': 15 is the future sweep' : ''})`);
   if (!/^\|\s*F\d+\s*\|/m.test(text)) bad.push('no requirement row with an id like F1');
   if (!/\bR\d+\b/.test(text)) bad.push('no business rule with an id like R1');
   if (!/status:\s*(draft|approved)/i.test(text)) bad.push('no "Status: draft" or "Status: approved" line');
   if (!fs.existsSync(path.join(folder, '05-glossary.md'))) bad.push('05-glossary.md is missing: settle the product\'s words while asking');
+  if (!bad.length) bad.push(...checkSpec(folder, mustIds(text)));
+  return bad;
+}
+
+// The must requirements: rows like "| F3 | text | must | ... |".
+const mustIds = (text) => [...String(text).matchAll(/^\|\s*(F\d+)\s*\|[^|\n]*\|\s*must\s*\|/gim)].map((m) => m[1].toUpperCase());
+const mentions = (text, id) => new RegExp(`\\b${id}\\b`).test(text);
+
+// Spec check: an independent reader turned every must requirement into a story with a pass rule, and found nothing vague left.
+function checkSpec(folder, musts) {
+  const f = path.join(folder, '05-spec-check.md');
+  const how = 'start the arcvance-skills:spec agent on 05-brd.md (arc-spec), fix what it flags, then run it again';
+  if (!fs.existsSync(f)) return [`05-spec-check.md is missing: ${how}`];
+  const text = fs.readFileSync(f, 'utf8');
+  const bad = [];
+  if (!/^Result:\s*clear\b/im.test(text)) bad.push(`05-spec-check.md does not say "Result: clear": ${how}`);
+  const lost = musts.filter((id) => !mentions(text, id));
+  if (lost.length) bad.push(`the spec check has no story for ${lost.join(', ')}: every must requirement needs one`);
+  return bad;
+}
+
+// The rows of every markdown table in a file, as trimmed cells, header and divider rows left out.
+const tableRows = (text) => String(text).split('\n').filter((l) => /^\s*\|.*\|\s*$/.test(l))
+  .map((l) => l.trim().slice(1, -1).split(/(?<!\\)\|/).map((c) => c.trim()))
+  .filter((cells) => !cells.every((c) => /^:?-{3,}:?$/.test(c)));
+// The result a row records: the first cell after the name that is one of the given words.
+const resultOf = (cells, words) => cells.slice(1).map((c) => c.toLowerCase().replace(/[*_`]/g, '')).find((c) => words.includes(c)) ?? null;
+// A result written as a list line, such as "- No secret in the repository: fail, API key in config.js".
+const listRow = (line, words) => {
+  const m = line.match(/^\s*[-*]\s+(.+?):\s*\**([a-z]+)\b/i);
+  return m && words.includes(m[2].toLowerCase()) ? [m[1].replace(/[*_`]/g, '').trim(), m[2]] : null;
+};
+// Newest at the top (arc-accept, arc-security): the first row for a name is its latest result, and the older ones are history.
+// Returns name -> { result, label }, in the order first seen.
+function latest(text, words, nameOf) {
+  const seen = new Map();
+  for (const line of String(text).split('\n')) {
+    const cells = /^\s*\|.*\|\s*$/.test(line) ? tableRows(line)[0] : listRow(line, words);
+    if (!cells) continue;
+    const result = resultOf(cells, words);
+    const name = result && nameOf(cells);
+    if (name && !seen.has(name)) seen.set(name, { result, label: cells[0] });
+  }
+  return seen;
+}
+
+// Acceptance and security, before the build is called finished: the running product against the spec and the permissions.
+export function checkFinish(folder, s) {
+  const bad = [];
+  const brd = s.phases.brd?.file && fs.existsSync(path.join(folder, s.phases.brd.file)) ? fs.readFileSync(path.join(folder, s.phases.brd.file), 'utf8') : '';
+  const acc = path.join(folder, '11-acceptance.md');
+  if (!fs.existsSync(acc)) bad.push('11-acceptance.md is missing: start the arcvance-skills:accept agent (arc-accept) on the running product');
+  else {
+    const text = fs.readFileSync(acc, 'utf8');
+    const lost = mustIds(brd).filter((id) => !mentions(text, id));
+    if (lost.length) bad.push(`the acceptance review does not check ${lost.join(', ')}`);
+    const results = latest(text, ['pass', 'partial', 'missing', 'deferred'], (cells) => cells[0].match(/^F\d+$/i)?.[0].toUpperCase());
+    const missing = [...results].filter(([, r]) => r.result === 'missing' || r.result === 'partial').map(([id]) => id);
+    if (missing.length) bad.push(`the acceptance review found ${missing.join(', ')} missing or partial: build or fix them first`);
+  }
+  const sec = path.join(folder, '12-security.md');
+  if (!fs.existsSync(sec)) bad.push('12-security.md is missing: start the arcvance-skills:security agent (arc-security) on the running product');
+  else {
+    const text = fs.readFileSync(sec, 'utf8');
+    const results = latest(text, ['pass', 'fail'], (cells) => cells[0].toLowerCase());
+    if (!results.size) bad.push('12-security.md has no tested row: every role against every action in the permissions table, and the basics');
+    const failed = [...results.values()].filter((r) => r.result === 'fail').map((r) => r.label);
+    if (failed.length) bad.push(`the security check failed for: ${failed.join('; ')}`);
+  }
   return bad;
 }
 
@@ -451,10 +556,12 @@ function recordQa(dir, rawArgs) {
   // A pass is a claim that someone ran the case, so it must say what was run and what was seen.
   const at = rawArgs.indexOf('--evidence');
   const evidence = at >= 0 ? String(rawArgs[at + 1] ?? '').trim() : '';
-  const [id, result, ...which] = at >= 0 ? rawArgs.filter((_, i) => i !== at && i !== at + 1) : rawArgs;
+  const [id, verb, ...which] = at >= 0 ? rawArgs.filter((_, i) => i !== at && i !== at + 1) : rawArgs;
   const t = readTickets(dir).find((x) => x.id === Number(id));
-  if (!t || !['pass', 'fail'].includes(result) || !which.length) throw new Error('usage: qa <ticket> <pass|fail> <QA-id> [<QA-id> ...] --evidence "<what was run and what was seen>"');
-  if (result === 'pass' && evidence.length < 12) throw new Error('a pass needs --evidence "<the command or steps you ran and what you saw>"; a case nobody ran is not a pass');
+  if (!t || !['pass', 'fail', 'defer'].includes(verb) || !which.length) throw new Error('usage: qa <ticket> <pass|fail|defer> <QA-id> [<QA-id> ...] --evidence "<what was run and what was seen, or for defer: what it needs and who runs it>"');
+  if (verb === 'pass' && evidence.length < 12) throw new Error('a pass needs --evidence "<the command or steps you ran and what you saw>"; a case nobody ran is not a pass');
+  if (verb === 'defer' && evidence.length < 12) throw new Error('a deferred check needs --evidence "<what it needs, such as a real phone, and who will run it>"');
+  const result = verb === 'defer' ? 'deferred' : verb;
   const file = path.join(dir, t.file);
   let text = fs.readFileSync(file, 'utf8');
   if (evidence) {
@@ -464,6 +571,8 @@ function recordQa(dir, rawArgs) {
   for (const w of which) {
     const c = qaCases(text).find((x) => x.id === w);
     if (!c) throw new Error(`ticket ${t.id} has no case ${w}`);
+    // Only a check a person must do can wait; an automatic test that cannot run is a problem to fix, not to defer.
+    if (result === 'deferred' && c.run !== 'manual') throw new Error(`${w} runs automatically; only a manual check can be deferred`);
     const row = [c.id, c.type, c.start, c.steps, c.expected, c.run, result];
     // Replace the case's own line inside the QA table, never a look-alike elsewhere in the file.
     const lines = text.split('\n');
@@ -475,8 +584,15 @@ function recordQa(dir, rawArgs) {
   }
   fs.writeFileSync(file, text);
   writeIndex(path.dirname(dir));
-  const left = qaCases(text).filter((c) => c.result !== 'pass');
-  console.log(left.length ? `saved; not passed yet: ${left.map((c) => `${c.id} (${c.run})`).join(', ')}` : `saved; all QA cases of ticket ${t.id} passed`);
+  const left = qaCases(text).filter((c) => !settledCase(c));
+  const later = qaCases(text).filter((c) => c.result === 'deferred');
+  console.log(left.length ? `saved; not passed yet: ${left.map((c) => `${c.id} (${c.run})`).join(', ')}` : `saved; all QA cases of ticket ${t.id} ${later.length ? `passed or deferred (a person still checks ${later.map((c) => c.id).join(', ')})` : 'passed'}`);
+}
+
+// A manual check deferred to a person does not hold up the ticket, or the tickets that wait for it.
+const settledCase = (c) => c.result === 'pass' || (c.result === 'deferred' && c.run === 'manual');
+export function deferredChecks(dir) {
+  return readTickets(dir).flatMap((t) => qaCases(fs.readFileSync(path.join(dir, t.file), 'utf8')).filter((c) => c.result === 'deferred').map((c) => `${c.id} (ticket ${t.id})`));
 }
 
 function tickets(dir, args, m = models({})) {
@@ -490,6 +606,9 @@ function tickets(dir, args, m = models({})) {
     console.log(`finished: ${list.filter((t) => t.status === 'done').length}/${list.length}\nnext ticket: ${next ? `${next.id}${open ? ' (already begun, continue it)' : ''} [developer model ${pick.model}: ${pick.why}; reviewer model ${m.think}]` : 'none'}`);
     return;
   }
+  const r = args.indexOf('--review');
+  const review = r >= 0 ? String(args[r + 1] ?? '').trim() : '';
+  if (r >= 0) args = args.filter((_, i) => i !== r && i !== r + 1);
   const t = list.find((x) => x.id === Number(args[0]));
   const to = args[1];
   if (!t) throw new Error(`no ticket ${args[0]}`);
@@ -502,19 +621,30 @@ function tickets(dir, args, m = models({})) {
   if (to === 'review' && t.status !== 'doing') throw new Error(`ticket ${t.id} was not started`);
   if (to === 'done' && t.status !== 'review') throw new Error(`ticket ${t.id} has not been reviewed`);
   const file = path.join(dir, t.file);
+  let later = [];
   if (to === 'done') {
-    const left = qaCases(fs.readFileSync(file, 'utf8')).filter((c) => c.result !== 'pass');
+    // The reviewer is a separate agent: its verdict is recorded, so "reviewed" is never only declared.
+    const cases = qaCases(fs.readFileSync(file, 'utf8'));
+    const left = cases.filter((c) => !settledCase(c));
     if (left.length) throw new Error(`QA not passed: ${left.map((c) => `${c.id} (${c.run})`).join(', ')}`);
+    if (!/\bPASS\b/.test(review) || review.length < 20) throw new Error(`ticket ${t.id} needs the independent reviewer's verdict: ticket ${t.id} done --review "PASS: <reviewer agent and model, what it ran and checked>"`);
+    later = cases.filter((c) => c.result === 'deferred').map((c) => c.id);
   }
-  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^status:.*$/m, `status: ${to}`));
+  let text = fs.readFileSync(file, 'utf8').replace(/^status:.*$/m, `status: ${to}`);
+  if (review) {
+    const line = `- ${now().slice(0, 10)} ${review.replace(/\s+/g, ' ')}`;
+    text = text.includes('\n## Review\n') ? text.replace('\n## Review\n', `\n## Review\n${line}\n`) : `${text.trimEnd()}\n\n## Review\n${line}\n`;
+  }
+  fs.writeFileSync(file, text);
   writeIndex(path.dirname(dir));
   const pick = ticketModel(fs.readFileSync(file, 'utf8'), m);
-  console.log(`ticket ${t.id}: ${to}${to === 'doing' ? ` [developer model ${pick.model}: ${pick.why}; reviewer model ${m.think}]` : ''}`);
+  console.log(`ticket ${t.id}: ${to}${to === 'doing' ? ` [developer model ${pick.model}: ${pick.why}; reviewer model ${m.think}]` : ''}${later.length ? `; a person still checks ${later.join(', ')} (deferred, does not hold up later tickets)` : ''}`);
 }
 
 // ---------- discover facts the flow needs ----------
 
 // Discover answers "does this exist anywhere?" in two lines, so the next step can be chosen without reading the file.
+const STORE = /\b(apps\.apple\.com|itunes\.apple\.com|play\.google\.com)\b/i;
 export function discoverFacts(text) {
   const exists = text.match(/^\**exists:?\**:?\s*(yes|partly|no)\b/im)?.[1].toLowerCase() ?? null;
   const top = text.match(/^\**top rated:?\**:?\s*(.+)$/im)?.[1].trim() ?? null;
@@ -533,12 +663,57 @@ function guardOwner(s, me, cmd) {
 
 function sinceReview(s) { return s.answers.length - s.reviewed; }
 
+// The review shows the question as the owner saw it, never the card's id line.
 function printReview(s) {
   const from = s.reviewed;
   const list = s.answers.slice(from);
   if (!list.length) return console.log('nothing answered since the last review');
   console.log(`answers ${from + 1} to ${s.answers.length} (fix one with: revise <number> "<new answer>")`);
-  list.forEach((a, i) => console.log(`${from + i + 1}. (${a.phase}) ${a.question.split('\n')[0]} => ${a.answer}${a.was ? `  [was: ${a.was.at(-1)}]` : ''}`));
+  list.forEach((a, i) => console.log(`${from + i + 1}. (${a.phase}) ${readCard(a.question).question || a.question.split('\n')[0]} => ${a.answer}${a.was ? `  [was: ${a.was.at(-1)}]` : ''}`));
+  if (s.open.length) console.log(`after the review: ${s.open.length} question(s) of this round still to ask`);
+}
+
+// ---------- rounds of questions: calls of at most four, cut so the review comes after exactly 15 answers ----------
+
+export const PER_CALL = 4; // AskUserQuestion shows at most four questions, each with at most four options
+export function callPlan(since, count) {
+  const calls = [];
+  let left = since;
+  for (let i = 0; i < count;) {
+    const size = Math.min(PER_CALL, REVIEW_EVERY - left, count - i);
+    calls.push({ from: i + 1, to: i + size, review: left + size >= REVIEW_EVERY });
+    left = left + size >= REVIEW_EVERY ? 0 : left + size;
+    i += size;
+  }
+  return calls;
+}
+const callWords = (c) => (c.from === c.to ? `question ${c.from}` : `questions ${c.from}-${c.to}`);
+
+// Does a reply pick this option? Typed answers (the tool's Other) match none, and that is allowed.
+// exact: the reply is the option's label or whole text, as the question tool returns a pick, and nothing more.
+const key = (t) => String(t ?? '').toLowerCase().replace(/\(recommended\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+export function picks(reply, option, exact = false) {
+  const r = key(reply);
+  const o = key(option);
+  const head = key(String(option).split(/:|\s\(|\s[-–—]\s|;/)[0]);
+  if (!r || !o) return false;
+  if (r === o || r === head) return true;
+  return !exact && ((head && r.startsWith(`${head} `)) || o.startsWith(`${r} `));
+}
+
+// A reply that is exactly another question's option, and none of its own, was given out of order.
+// A typed reply that only starts like another question's option ("Yes, but web first") is the owner's own words.
+export function checkOrder(cards, replies) {
+  const opts = cards.map((c) => readCard(c.text).options.filter((o) => !/^not sure/i.test(o)));
+  const notes = [];
+  replies.forEach((reply, i) => {
+    if (PENDING.test(String(reply).trim()) || !opts[i].length) return;
+    if (opts[i].some((o) => picks(reply, o))) return;
+    const other = opts.findIndex((list, j) => j !== i && list.some((o) => picks(reply, o, true)));
+    if (other >= 0) throw new Error(`reply ${i + 1} ("${String(reply).slice(0, 60)}") is an option of question ${other + 1}, not of question ${i + 1} ("${readCard(cards[i].text).question}"). Give the replies in the order of the questions; nothing was saved`);
+    notes.push(i);
+  });
+  return notes;
 }
 
 // Questions the owner could not answer: the work carries on, and the client is asked.
@@ -547,7 +722,33 @@ function printWaiting(folder, s) {
   if (list.length) console.log(`waiting for the client: answer ${list.map((a) => a.n).join(', ')}; report to send: ${documentFiles(folder).report}`);
 }
 
-// One directive for the conductor: what to do now, worked out from what is saved, never from memory.
+// One directive for Arc Pilot: what to do now, worked out from what is saved, never from memory.
+// ---------- conflicts between answers ----------
+// A later answer can undo an earlier one (answer 15 against answer 1). It is caught when it is given,
+// put to the owner at once, and settled in the record, so no later phase is built on both.
+const conflictRefusal = (s) => { const c = openConflict(s); return `conflict ${c.id} is open: answer ${c.newer} against answer ${c.earlier}. Ask the owner which holds and resolve ${c.id} before any other question (run next to see it)`; };
+const openConflict = (s) => (s.conflicts ?? []).find((c) => c.status === 'open');
+const STOP_WORDS = new Set('about after again also because been before being between both could does each from have here into just more most much must only other over same should some such than that their them then there these they this those through under very want what when where which while will with would your yours choose other type pick recommended client sure'.split(' '));
+const words = (t) => new Set(String(t).toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)?.filter((w) => !STOP_WORDS.has(w)) ?? []);
+const answerText = (a) => `${readCard(a.question).question || a.question} ${a.answer}`;
+// Earlier answers on the same subject as answer n: shared words in their questions and answers. A hint, not a verdict.
+export function related(s, n, limit = 3) {
+  const mine = words(answerText(s.answers[n - 1]));
+  return s.answers.slice(0, n - 1).map((a, i) => ({ n: i + 1, a, hits: [...words(answerText(a))].filter((w) => mine.has(w)).length }))
+    .filter((x) => x.hits >= 2).sort((x, y) => y.hits - x.hits || x.n - y.n).slice(0, limit);
+}
+const quote = (a, n) => `answer ${n} (${a.phase}): "${readCard(a.question).question || a.question.split('\n')[0]}" => "${a.answer}"`;
+function conflictPrompt(s, c) {
+  const e = s.answers[c.earlier - 1];
+  const l = s.answers[c.newer - 1];
+  return [`CONFLICT ${c.id}: answer ${c.newer} does not fit answer ${c.earlier}: ${c.why}`,
+    'Ask the owner now, before any other question, quoting both:',
+    `  Earlier, ${quote(e, c.earlier)}`,
+    `  Now, ${quote(l, c.newer)}`,
+    `  Options: Keep answer ${c.earlier} (change answer ${c.newer} to fit) | Switch to answer ${c.newer} (change answer ${c.earlier}) | Change both, plus Other`,
+    `Then: resolve ${c.id} earlier "<answer ${c.newer}, reworded to fit>" | resolve ${c.id} newer "<answer ${c.earlier}, reworded to fit>" | resolve ${c.id} both "<answer ${c.earlier}>" "<answer ${c.newer}>"`].join('\n');
+}
+
 function next(st, slug, s, me, m) {
   const folder = path.join(st.base, slug);
   const model = (p) => ` [model ${m[TIER[p]]}]`;
@@ -559,6 +760,8 @@ function next(st, slug, s, me, m) {
   const say = (d) => console.log(`NEXT ${d}`);
   if (!me) return say('identity: nobody is signed in. Ask the user to set git config user.email, then run next again.');
   if (s.owner && s.owner.id !== me.id) return say(`read-only: ${label(s.owner)} owns this idea. Show where it stands; ask nothing and change nothing.`);
+  const clash = openConflict(s);
+  if (clash) { say(`conflict ${clash.id}: answer ${clash.newer} against answer ${clash.earlier}; ask the owner which holds, then resolve ${clash.id}`); return console.log(conflictPrompt(s, clash)); }
   if (s.reviewDue) return say(`review: ${sinceReview(s)} answers since the last review. Run review, show them to the owner with any conflicts you found, ask them to confirm or change, then review done.`);
   if (s.open.length) {
     say(`ask: ${s.open.length} open question(s) of ${s.open[0].phase}; put them again, then answer`);
@@ -577,6 +780,8 @@ function next(st, slug, s, me, m) {
     const file = s.phases.discover?.file;
     const facts = file && fs.existsSync(path.join(folder, file)) ? discoverFacts(fs.readFileSync(path.join(folder, file), 'utf8')) : {};
     if (facts.exists === 'no') return say('skip reverse "discover found nothing like it to take apart"');
+    // An App Store or Play Store page cannot be opened from here: take apart the product's website or web app instead.
+    if (facts.top && STORE.test(facts.top)) return say(`run reverse: target ${facts.top}. That is an app-store page, which cannot be opened here: take apart the product's own website or web app; with neither, skip reverse "only a store app, no device to open it"${model(p)}`);
     if (facts.top) return say(`run reverse: target ${facts.top}${model(p)}`);
   }
   say(`run ${p}${ASKS.has(p) ? ': asks first' : ''}${model(p)}`);
@@ -784,7 +989,7 @@ function doctor(dir, st) {
 // ---------- commands ----------
 
 let afterSuccess = null;
-const COMMANDS = 'status, next, stop, why, impact, doctor, documents, config, new, use, owner, track, intent, start, done, approve, skip, reopen, note, ask, answer, client, review, revise, log, tokens, tickets, tickets check, ticket, qa';
+const COMMANDS = 'status, next, stop, why, impact, doctor, documents, config, new, use, owner, track, intent, start, done, approve, skip, reopen, note, ask, answer, client, review, revise, log, tokens, tickets, tickets check, ticket, qa, conflict, resolve';
 
 // After a change: add it to the idea's history, then write the documents again from the new state.
 function keep(st, slug, me, cfg, cmd, args) {
@@ -859,6 +1064,7 @@ function run(argv) {
   const cfg = st.config();
   const me = whoami(root);
   if (cmd === 'new' || cmd === 'use') {
+    let afterNew = '';
     const slug = args[0] ?? '';
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug === 'usage') throw new Error('the name must be lowercase-kebab-case');
     if (cmd === 'new') {
@@ -869,11 +1075,15 @@ function run(argv) {
       if (!args[1]) throw new Error('usage: new <name> "<request in the user\'s words>"');
       if (st.state(slug)) throw new Error(`"${slug}" already exists; run: use ${slug}`);
       if (!me) throw new Error('nobody is signed in: set your git identity first (git config user.email "<you>"); the idea belongs to the person who starts it');
-      st.saveState(slug, { request: args[1], created: now(), owner: { ...me, since: now() }, track, phases: {}, open: [], answers: [], reviewed: 0, events: [{ at: now(), phase: 'conductor' }] });
+      const earlier = st.ideas();
+      // The setup answers are part of the record too, and a second idea says plainly that it reuses them.
+      const setup = { tracker: cfg.tracker ?? '', trackerTarget: cfg.trackerTarget ?? '', style: cfg.style ?? '', reused: earlier.length ? earlier : undefined };
+      st.saveState(slug, { request: args[1], created: now(), owner: { ...me, since: now() }, track, setup, phases: {}, open: [], answers: [], reviewed: 0, events: [{ at: now(), phase: PILOT }] });
+      afterNew = `\nsetup: ${setupWords(setup)}${earlier.length ? `\nREUSED SETUP: these answers were given for ${earlier.join(', ')}. Tell the owner in one line, and change any with config before the first question` : ''}`;
     } else if (!st.state(slug)) throw new Error(`no idea named "${slug}"`);
     st.saveConfig({ ...cfg, active: slug });
     afterSuccess = () => keep(st, slug, me, cfg, cmd, args);
-    return console.log(`active: ${slug}${cmd === 'new' ? `\nowner: ${label(me)}\ntrack: ${st.state(slug).track}` : ''}`);
+    return console.log(`active: ${slug}${cmd === 'new' ? `\nowner: ${label(me)}\ntrack: ${st.state(slug).track}${afterNew}` : ''}`);
   }
 
   const slug = cfg.active;
@@ -904,7 +1114,7 @@ function run(argv) {
   }
   if (!s) throw new Error('no active idea; run: new <name> "<request>"');
   if (cmd === 'next') {
-    // Running the conductor again after a stop picks the run back up.
+    // Running Arc Pilot again after a stop picks the run back up.
     if (s.paused && me && s.owner?.id === me.id) { delete s.paused; st.saveState(slug, s); }
     return next(st, slug, s, me, models(cfg));
   }
@@ -940,7 +1150,7 @@ function run(argv) {
   }
 
   // The questionnaire and the decisions belong to the owner alone.
-  if (['stop', 'owner', 'track', 'intent', 'ask', 'answer', 'client', 'revise', 'approve', 'skip', 'reopen'].includes(cmd) || (cmd === 'review' && args[0] === 'done')) guardOwner(s, me, cmd);
+  if (['stop', 'owner', 'track', 'intent', 'ask', 'answer', 'client', 'revise', 'approve', 'skip', 'reopen', 'conflict', 'resolve'].includes(cmd) || (cmd === 'review' && args[0] === 'done')) guardOwner(s, me, cmd);
 
   if (cmd === 'stop') {
     s.paused = { at: now(), by: me.id };
@@ -974,17 +1184,33 @@ function run(argv) {
   }
   if (cmd === 'answer') {
     if (!s.open.length) throw new Error('no open question');
-    if (args.length !== s.open.length || args.some((x) => !String(x).trim())) {
-      throw new Error(`give one reply per open question, in order: ${s.open.length} open, ${args.length} given`);
+    if (openConflict(s)) throw new Error(conflictRefusal(s));
+    if (s.reviewDue) throw new Error(`a review is due first: ${sinceReview(s)} answers to check (run review)`);
+    // One AskUserQuestion call at a time: exactly its replies, in order.
+    const call = callPlan(sinceReview(s), s.open.length)[0];
+    const size = call.to;
+    if (args.length !== size || args.some((x) => !String(x).trim())) {
+      throw new Error(size === s.open.length
+        ? `give one reply per open question, in order: ${s.open.length} open, ${args.length} given`
+        : `give one reply per question of this call, in order: ${callWords(call)} of ${s.open.length} open, ${args.length} given`);
     }
-    const saved = s.open.map((q, i) => savedAnswer(q, args[i], me.id));
+    const asked = s.open.slice(0, size);
+    const typed = checkOrder(asked, args);
+    const saved = asked.map((q, i) => savedAnswer(q, args[i], me.id));
     const first = s.answers.length + 1;
     s.answers.push(...saved);
-    s.open = [];
+    s.open = s.open.slice(size);
     let out = 'saved';
+    for (const i of typed) out += `\nanswer ${first + i} is the owner's own words (it matches none of the options): check it reads as an answer to "${readCard(asked[i].text).question}"`;
     saved.forEach((a, i) => {
       if (a.pending) out += `\nanswer ${first + i} waits for the client; carry on, ${a.assumed ? `assuming: ${a.assumed}` : 'and say what you assume'}`;
     });
+    saved.forEach((_, i) => {
+      const n = first + i;
+      const near = related(s, n);
+      if (near.length) out += `\nCHECK answer ${n} against earlier answers on the same subject: ${near.map((x) => quote(x.a, x.n)).join('; ')}. If they disagree, run conflict ${n} <earlier> "<why>" and ask the owner before anything else`;
+    });
+    if (s.open.length) out += `\n${s.open.length} question(s) of this round still open: ask them next${sinceReview(s) >= REVIEW_EVERY ? ', after the review' : ''}`;
     if (sinceReview(s) >= REVIEW_EVERY) {
       s.reviewDue = true;
       out += `\nREVIEW DUE: ${sinceReview(s)} answers since the last review. Run review, show them to the owner with any conflicts you found, and ask them to confirm or change them. Then review done, before any new question.`;
@@ -994,12 +1220,45 @@ function run(argv) {
   }
   if (cmd === 'review') {
     if (args[0] !== 'done') return printReview(s);
-    if (s.open.length) throw new Error('answer the open questions first');
+    if (!sinceReview(s)) throw new Error('nothing answered since the last review');
+    const from = s.reviewed + 1;
     s.reviewed = s.answers.length;
     s.reviewDue = false;
-    s.reviews = [...(s.reviews ?? []), { at: now(), upTo: s.reviewed, by: me.id, note: args[1] ?? '' }];
+    s.reviews = [...(s.reviews ?? []), { at: now(), from, upTo: s.reviewed, by: me.id, note: args[1] ?? '' }];
     st.saveState(slug, s);
-    return console.log(`review saved; next review after ${REVIEW_EVERY} more answers`);
+    return console.log(`review saved; next review after ${REVIEW_EVERY} more answers${s.open.length ? `. Now ask the ${s.open.length} open question(s) left from this round` : ''}`);
+  }
+  if (cmd === 'conflict') {
+    const [newer, earlier] = [Number(args[0]), Number(args[1])];
+    const why = String(args[2] ?? '').trim();
+    if (!s.answers[newer - 1] || !s.answers[earlier - 1] || earlier >= newer || why.length < 8) throw new Error(`usage: conflict <later answer> <earlier answer> "<why they do not fit>"; answers 1-${s.answers.length}, the earlier one first in time`);
+    if (openConflict(s)) throw new Error(conflictRefusal(s));
+    const c = { id: (s.conflicts?.length ?? 0) + 1, newer, earlier, why, at: now(), by: me.id, status: 'open' };
+    s.conflicts = [...(s.conflicts ?? []), c];
+    st.saveState(slug, s);
+    return console.log(conflictPrompt(s, c));
+  }
+  if (cmd === 'resolve') {
+    const c = (s.conflicts ?? []).find((x) => x.id === Number(args[0]));
+    const how = args[1];
+    if (!c || c.status !== 'open' || !['earlier', 'newer', 'both'].includes(how) || !args[2] || (how === 'both' && !args[3])) {
+      throw new Error('usage: resolve <conflict> earlier "<later answer, reworded to fit>" | newer "<earlier answer, reworded to fit>" | both "<earlier answer>" "<later answer>"');
+    }
+    const change = how === 'earlier' ? [[c.newer, args[2]]] : how === 'newer' ? [[c.earlier, args[2]]] : [[c.earlier, args[2]], [c.newer, args[3]]];
+    for (const [n, text] of change) {
+      const a = s.answers[n - 1];
+      a.was = [...(a.was ?? []), a.answer];
+      a.answer = text;
+      a.revised = now();
+      a.conflict = c.id;
+      delete a.pending;
+    }
+    Object.assign(c, { status: 'resolved', how, resolved: now() });
+    st.saveState(slug, s);
+    const touched = [...new Set(change.map(([n]) => s.answers[n - 1].phase))];
+    const written = touched.filter((p) => SETTLED.has(s.phases[p]?.status) || s.phases[p]?.status === 'review');
+    const kept = how === 'earlier' ? `answer ${c.earlier} kept` : how === 'newer' ? `answer ${c.newer} kept` : 'both changed';
+    return console.log(`conflict ${c.id} settled: ${kept}; changed ${change.map(([n]) => `answer ${n}`).join(' and ')}${written.length ? `. Already written from the old answer: ${written.join(', ')}. Run impact ${change[0][0]}, then reopen only what it lists` : ''}`);
   }
   if (cmd === 'revise') {
     const n = Number(args[0]);
@@ -1046,6 +1305,10 @@ function run(argv) {
       const bad = checkBrd(path.join(st.base, slug), a);
       if (bad.length) throw new Error(`the requirements are not ready:\n- ${bad.join('\n- ')}`);
     }
+    if (phase === 'system') {
+      const lost = ['Data model', 'API', 'Permissions'].filter((h) => !new RegExp(`^##\\s+.*${h}`, 'mi').test(text));
+      if (lost.length) throw new Error(`the system file needs the data and API contract (arc-system/references/contract.md): ${lost.map((h) => `"## ${h}"`).join(', ')} missing`);
+    }
     if (phase === 'stack' && !/^##\s+.*Expected usage/mi.test(text)) {
       throw new Error('the stack file needs a "## Expected usage" section: users at launch, after one year and at peak, requests and data, and the monthly running cost, shown to the owner before the stack questions');
     }
@@ -1059,21 +1322,32 @@ function run(argv) {
     if (phase === 'implement') {
       const open = readTickets(path.join(st.base, slug, 'tickets')).filter((t) => ['doing', 'review'].includes(t.status));
       if (open.length) throw new Error(`still in progress: ${open.map((t) => t.id).join(', ')}`);
+      const bad = checkFinish(path.join(st.base, slug), s);
+      if (bad.length) throw new Error(`the build is not finished:\n- ${bad.join('\n- ')}`);
     }
     const wait = waitsForApproval(cfg, phase, text);
     s.phases[phase] = { status: wait ? 'review' : 'done', file: a, summary: b, at: now() };
     if (phase === 'ideas' && dontBuild(text)) s.phases[phase].verdict = 'dont-build';
     if (!wait && GATED.has(phase)) s.phases[phase].approved = 'auto';
-    s.events.push({ at: now(), phase: 'conductor' });
-    if (wait) out = ' (waits for the user to approve)';
-    else if (GATED.has(phase)) out = '; carry on to the next phase. The owner can change it or stop at any time';
+    s.events.push({ at: now(), phase: PILOT });
+    // Plain words for the owner: a bare "Build it" here read like an order to them.
+    const verdict = phase === 'ideas' && verdictOf(text);
+    if (verdict) out += `; the verdict is ${VERDICT_WORDS[verdict]}`;
+    const after = nextPhase(s);
+    if (wait) out += ' (waits for the owner to approve)';
+    else if (after) out += `; next: ${PHASE_WORDS[after]} (${after}). The owner can change it or stop at any time`;
+    else out += '; every phase is finished';
+    if (phase === 'implement') {
+      const later = deferredChecks(path.join(st.base, slug, 'tickets'));
+      if (later.length) out += `\nstill to check by a person before real users: ${later.join(', ')}`;
+    }
   } else if (cmd === 'approve') {
     if (cur.status !== 'review') throw new Error(`${phase} is not waiting for approval`);
     s.phases[phase] = { ...cur, status: 'done', approved: now(), by: me.id };
   } else if (cmd === 'skip') {
     if (!a) throw new Error('usage: skip <phase> "<reason>"');
     s.phases[phase] = { status: 'skipped', summary: a, at: now() };
-    s.events.push({ at: now(), phase: 'conductor' });
+    s.events.push({ at: now(), phase: PILOT });
   } else if (cmd === 'reopen') {
     const stale = [];
     for (const p of PHASES.slice(PHASES.indexOf(phase))) {
@@ -1088,14 +1362,22 @@ function run(argv) {
   } else if (cmd === 'ask') {
     const cards = args.slice(1).map((x) => String(x).trim()).filter(Boolean);
     if (!cards.length) throw new Error('usage: ask <phase> "<question card>" ["<card>" ...]');
-    if (cards.length > 4) throw new Error('at most four questions at a time');
+    if (!cur.status || cur.status === 'skipped') throw new Error(`${phase} has not started, so it cannot ask yet: run start ${phase} first`);
+    if (openConflict(s)) throw new Error(conflictRefusal(s));
     if (s.reviewDue) throw new Error(`a review is due first: ${sinceReview(s)} answers to check (run review)`);
     if (s.open.length) throw new Error(`a question is already open: ${s.open[0].text}`);
+    cards.forEach((c, i) => {
+      const n = readCard(c).options.length;
+      if (n > PER_CALL) throw new Error(`question ${i + 1} has ${n} options; the question tool shows at most ${PER_CALL}. Keep 2 or 3 real options and Not sure, or split a long pick-list into two cards`);
+    });
     for (const c of cards) {
       const old = s.answers.find((x) => firstLine(x.question) === firstLine(c));
-      if (old) throw new Error(`already answered, never ask again: ${old.question.split('\n')[0]} => ${old.answer}`);
+      if (old) throw new Error(`already answered, never ask again: ${readCard(old.question).question || old.question.split('\n')[0]} => ${old.answer}`);
     }
     s.open = cards.map((text) => ({ phase, text, at: now() }));
+    const calls = callPlan(sinceReview(s), cards.length);
+    out = calls.length === 1 ? `; ask ${callWords(calls[0])} in one AskUserQuestion call${calls[0].review ? ', then the 15-answer review' : ''}`
+      : `; ask them in ${calls.length} AskUserQuestion calls, answering after each: ${calls.map((c, i) => `call ${i + 1} = ${callWords(c)}${c.review ? ' (then the 15-answer review)' : ''}`).join(', ')}`;
   }
   st.saveState(slug, s);
   console.log(`${cmd} ${phase}: saved${out}`);

@@ -19,4 +19,4 @@ Review in two passes and say which pass each finding is from. **Pass 1, spec**: 
 
 Report only what you confirmed, with file and line, what goes wrong, and for whom. Taste is not a finding.
 
-Return first `PASS` or `FIX`. `FIX` is for a missed "Done when" line, a failed QA case, a bug, a security hole or a test that proves nothing. Then one line per QA case: its id and pass, fail, or "needs a person", with what you saw. Then the findings, worst first, then minor notes on their own, then the commands you ran and their result.
+Return first `PASS` or `FIX`, with a one-line reason: Arc Pilot writes that line into the ticket as the review record. `FIX` is for a missed "Done when" line, a failed QA case, a bug, a security hole or a test that proves nothing. Then one line per QA case: its id and pass, fail, or "needs a person" (with "no device here" when it needs a real phone, camera or printer), with what you saw. Then the findings, worst first, then minor notes on their own, then the commands you ran and their result.

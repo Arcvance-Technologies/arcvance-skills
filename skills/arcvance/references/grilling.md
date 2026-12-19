@@ -8,13 +8,47 @@ A phase that "asks" does not read out a fixed list. It interviews the user until
 - **Decisions**: goals, money, risk appetite, taste, who matters most, what to cut. Only the user, or their client, can make these. Ask. Never answer your own question, except as a marked assumption when they cannot (see "Not sure, or skipped").
 - A fact the user alone holds (their budget, their team's skills, their existing customers) is asked as a decision.
 
-## First: what do you already know?
+## Draft first, then ask
 
-Before building the tree, check what the request, the earlier files and the repository already answer.
+Before the first question, read every source (the request, the earlier phase files, `adr/`, the glossary, the repository, and `.arcvance/lessons.md`, what earlier projects here learned too late) and draft the whole tree. A lesson that fits this phase becomes a question asked early or a check, never a silent assumption. Mark each decision:
 
-- **Everything that matters is known** (a small, clear change): do not interview. Say what you will do and the defaults you chose, then do it.
-- **Something non-trivial is missing**: interview, but only about that.
-- **Look before you ask.** Read the files and code the user pointed at, and keep reading until you can explain how things work today. Never ask what the project already answers, and never reopen what was decided.
+- **stated**: a source already says it. Note the file and section. It is not asked.
+- **inferred**: the sources imply it without saying it. Note the line it follows from.
+- **assumed**: nothing says it, but products of this kind have a standard answer. Take it, with a one-clause reason ("every booking app this size sends a reminder the day before").
+- **open**: no standard answer; it is a judgement call.
+
+Inferred, assumed and open decisions are asked, each with your draft as the recommendation. Stated ones never are.
+
+- **Never ask twice.** Before a decision joins a round, look for it in every earlier phase file and every saved answer (`ARC review` lists them). Settled anywhere means stated. It comes back only when something newer changes its meaning, and then the question is about the change, never the original question again.
+- **A small, clear change** with everything known: do not interview. Say what you will do and the defaults you chose, then do it.
+- **Look before you ask.** Read the files and code the user pointed at until you can explain how things work today.
+
+## Big decisions and small ones
+
+A decision is **big** when it is the owner's money, taste, policy or business rule; hard or costly to change once built; or would change the scope, cost or timeline. Everything else is **small**.
+
+- **Small**: one or two sentences of context, a recommendation with a one-clause reason, and the usual alternatives.
+- **Big**: every reasonable option side by side, the recommended one first. Each option's description says, in a sentence each:
+  - **Leads to**: what it makes easy or hard later, for the product and its users, and how hard it is to switch away;
+  - **Best for**: when to choose it; on the recommendation, also the one fact that would change your mind, so the owner knows what to check;
+  - **Evidence**: what backs it (an answer, a source, a real product that does it), or "my judgement" when nothing does. Never dress a guess as a finding.
+- **Look at real examples first.** Before recommending on a big decision, find three real products, case studies or official guides that take clearly different approaches, and say in the `why` line what you took from them.
+
+## Where the owner is
+
+Open every question with its place, so the owner always knows how far there is to go: `Requirements · Money (3 of about 12)`. Count only the decisions still to ask in this phase. When a layer of the tree is finished, sum up what it settled in two or three lines before the next layer, so the owner can catch a mistake while it is cheap.
+
+## Think ahead: the future sweep
+
+The requirements and stack phases sweep once, before their first round, for the futures the product should be ready for: what owners like this one usually ask for within a year (a second branch, a second language, online payments, an app, ten times the users). Each future gets one line: what, how likely (high, medium, low, with why), when (next version, within a year, someday), **now** (the cheap preparation that keeps the door open, with its cost in days, or "nothing"), **later** (the cost of adding it with no preparation), and your verdict: **build now**, **prepare now**, **just note it**, or **drop**.
+
+Ground every future in something real: an answer, a finding in discover or market, or what this kind of product is always asked for. A guess that would fit any product is not ready. Show the sweep as one card (**All fine** recommended, **Change some**, plus Other to add futures the owner or client has in mind). A **build now** and a costly **prepare now** then become big decisions in the round. Write the result as the file's `## Future` section; later phases read it and never sweep it again.
+
+## Push back once
+
+- Two sources that disagree are a question of their own. Never settle it quietly.
+- An answer that conflicts with a fact, an earlier answer or the standard for this kind of product gets your reason once ("Check every answer" below). Then their decision stands.
+- A technology named in an answer ("we need Firebase") is asked why: if the reason is a real constraint (an existing system, a contract, a client rule), it is one; otherwise record the reason and keep the technology as one candidate.
 
 ## Lay out the approaches
 
@@ -28,7 +62,7 @@ When a decision is hard to reverse (what to build first, which architecture, whi
 4. After each round the answers reshape the tree. Recompute the frontier, drop questions the answers made pointless, add the ones they opened.
 5. **Done** when the frontier is empty: every branch visited, every fact looked up, nothing silently assumed. What was left on a safe default is written down as an assumption with its owner.
 
-Four questions fit one AskUserQuestion call, so a bigger frontier becomes two calls in the same round. More than three rounds usually means the tree was not built carefully enough.
+Four questions fit one AskUserQuestion call, so a bigger frontier becomes two calls in the same round. Save the whole round with one `ARC ask`; it prints which cards go in each call, and cuts a call short where the 15-answer review falls. A card has at most four options; with more choices, split it into two cards. More than three rounds usually means the tree was not built carefully enough.
 
 ## Every question is multiple choice, with a way out
 
@@ -41,13 +75,15 @@ Four questions fit one AskUserQuestion call, so a bigger frontier becomes two ca
 
 ## A question card
 
-Each question you return to the conductor is one card:
+Each question you return to Arc Pilot is one card:
 
 ```
 id:        Q-<phase>-<n>
+where:     <phase> · <layer> (<n> of about <m>)
+weight:    big or small
 question:  one decision, one idea, never compound, in plain words
 why:       one line: what changes in the product if the answer changes
-options:   2 or 3 concrete choices, one per line starting "- ", the recommended one first, each with its consequence
+options:   2 or 3 concrete choices, one per line starting "- ", the recommended one first: "- Label: what it gives"; on a big decision add Leads to, Best for and Evidence
 other:     always allowed (the tool's "Other"): the user types their own answer, or starts a chat about it
 recommend: which option, and the reason in one line
 default:   required: what you will assume if the user skips it or does not know
@@ -56,7 +92,8 @@ needs:     ids of the questions that must be answered first, or none
 
 - Write the card in plain English a client understands: it goes into their report.
 - Word each question so "yes" accepts the recommendation, and end the question text with "Or choose Other to type your own."
-- Options are real alternatives with consequences ("Web only: cheapest, no app-store review"), never vague labels.
+- Options are real alternatives with consequences ("Web only: cheapest, no app-store review"), never vague labels. The label is short (a few words), so the owner can pick at a glance; the rest goes after the colon.
+- Explain every technical word in a few plain ones, inside the question ("an ORM, the code layer that talks to the database").
 - Include an example from the user's own domain, not a cinema or any other stock example.
 - Facts you already found go in the `why` line ("Sutton Trust: 29% of 11 to 17s have had a tutor"), so the user decides with the evidence in front of them.
 
@@ -83,15 +120,26 @@ When the user uses a fuzzy or overloaded word ("account", "student", "session", 
 The owner's words are the base. Keep them, extend them, and never replace them with your own or redo what is decided. But don't take them blindly: check each answer as it comes, against
 
 - **facts** you found: laws, platform rules, prices, what the competitors already do;
-- **earlier answers** and the glossary: does it contradict something decided?
+- **earlier answers**, in every phase, and the glossary: does it contradict something decided? Then follow "When a new answer undoes an earlier one" below;
 - **numbers**: does the budget cover the price, do the counts add up, is the deadline possible?
 - **the goal**: does it serve who the product is for?
 
 When an answer looks wrong, say so in one line, with the evidence, and ask it as a card: **Keep my answer**, **Use the fix** (recommended only when the evidence is strong), **Other**. Never change it silently. If they keep theirs, record it as decided, with their reason, and add the risk where it belongs. When an answer is fine, move on without praise.
 
+## When a new answer undoes an earlier one
+
+Rework starts when answer 15 quietly contradicts answer 1 and both get built. So every answer is checked against **every earlier answer, in every phase**, the moment it is given, not at the next review:
+
+1. `ARC answer` prints `CHECK answer N against earlier answers on the same subject` with the earlier questions and answers it found. It is a hint from shared words: read each one, and also look through the earlier phase files and the glossary yourself.
+2. If they disagree (one branch at launch, then "every branch sees all branches"; no online payments, then "send a payment link"), stop asking right then: `ARC conflict <new> <earlier> "<why they don't fit, in one line>"`. It prints the prompt; `ARC ask` and `ARC answer` refuse until it is settled.
+3. Ask it as one card, quoting both word for word, so the owner sees exactly what they said before: **Keep answer <earlier>** (the new one is changed to fit), **Switch to answer <new>** (the earlier one changes), **Change both**, plus Other. Recommend the one the evidence supports, with the reason.
+4. `ARC resolve <id> earlier|newer|both "<reworded answer>"`. The old wording is kept in the record. If a phase was already written from the changed answer, run `ARC impact <n>` and reopen only what it lists.
+
+Two answers that only look alike are fine: no conflict, move on. Never settle a conflict yourself, and never ask the earlier question again as if it were new.
+
 ## Confirm every 15 answers
 
-Long interviews drift. When `ARC answer` prints `REVIEW DUE`, stop asking and run `ARC review`. Show the owner the answers since the last review as a short table (number, question, what they chose or typed), then your checks: conflicts, gaps, anything a later answer changed. Ask them to confirm: **All correct, continue** (recommended), **Change some**, **Stop here**, plus Other. Each change is `ARC revise <number> "<new answer>"`. Then `ARC review done "<what changed>"`, and start the next round straight away. `ARC ask` refuses new questions until the owner has confirmed.
+Long interviews drift. When `ARC answer` prints `REVIEW DUE` (after exactly 15 answers, even in the middle of a round), stop asking and run `ARC review`. It lists each answer with its question in plain words: show the owner that as a short table (number, question, what they chose or typed), never the card ids, then your checks: conflicts, gaps, anything a later answer changed. Ask question R1 of `standard-questions.md`: **All correct, continue** (recommended), **Change some**, **Stop here**, plus Other. Each change is `ARC revise <number> "<new answer>"`. Then `ARC review done "<the owner's choice, and what changed>"`: it goes into the record. Ask the rest of the round, if any, then the next round straight away. `ARC ask` and `ARC answer` refuse until the owner has confirmed.
 
 ## Who answers
 
@@ -99,7 +147,7 @@ Only the idea's owner: the person signed in (their git identity) when the idea b
 
 ## Record as you go
 
-- `ARC ask <phase> "<card>" ["<card>" ...]` before asking (up to four, the ones in one AskUserQuestion call) and `ARC answer "<reply 1>" ["<reply 2>" ...]` after, one reply per card in the same order. Save each card whole, so a new session can ask it again word for word. `ARC ask` refuses a question already answered, so nothing is asked twice.
+- `ARC ask <phase> "<card>" ["<card>" ...]` before asking (the whole round) and `ARC answer "<reply 1>" ["<reply 2>" ...]` after each AskUserQuestion call, one reply per card of that call in the same order. `ARC` refuses replies in the wrong order, and points out a typed reply so you can check it answers its question. Save each card whole, so a new session can ask it again word for word. `ARC ask` refuses a question already answered, so nothing is asked twice.
 - Whatever the owner asks for or changes along the way: `ARC intent "<their words>"`. `ARC` writes all of it to `documents/record.md`; never edit that file.
 - A decision that is hard to reverse, surprising without context and a real trade-off gets a short decision record in `adr/NNNN-<slug>.md`: the choice, the options not taken, the reason, what would reopen it. If any of the three is missing, skip it.
 

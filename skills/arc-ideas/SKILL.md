@@ -10,14 +10,16 @@ Two jobs, in this order: find what nobody offers yet, then say truthfully whethe
 
 ## Ask what only the owner knows
 
-Follow `references/grilling.md` (in the arcvance references). One round, at most four cards, each multiple choice with a recommended option, skipping anything already answered:
+Follow `references/grilling.md` (in the arcvance references): draft first, and ask only what no earlier file or answer settles. One round, each card multiple choice with a recommended option drawn from the evidence so far ("Recommended: a salon chain's own project, since the request names three branches"):
 
-1. The goal: a business, a client's project, a feature in an existing product, or learning.
+1. The goal: a business, a client's project, a feature in an existing product, or learning. The track usually settles it already: then it is stated, not asked.
 2. Money and months they can put in before it must earn.
 3. What they have that others don't: customers, partners, data, a place, skill in the field.
 4. How the first hundred customers will hear about it.
 
 The goal sets the test. A learning project needs no market; a client project needs a paying client more than a new idea.
+
+**A client project** (track `client`: there is no `03-market.md`): ask only the second card (money and months), with the goal taken as "a client's project". Write 3 to 5 ideas, drawn from the gaps in discover and the client's own words, and score the verdict on pain, can be built, and timing and law; mark difference, reaching customers and money per sale `n/a: client build`. The verdict asks whether it is worth building for this client, not whether it is a business.
 
 ## New ideas
 
@@ -55,6 +57,8 @@ Write one decision on the first line (the state tool reads it: **Don't build it*
 
 Decision · Why, in three points · `## New ideas` (ranked, recommended marked) · Untested ideas · Dropped, and why · Scores · How it could fail · What would change our mind · Cheapest first test · What we assumed.
 
-The conductor asks the owner which ideas go into the product (multiple choice, the recommended ones pre-named, Other to type their own). The chosen ones are inputs for the requirements interview.
+Arc Pilot asks the owner which ideas go into the product (multiSelect cards of at most four options each, the recommended ones on the first, Other to type their own). The chosen ones are inputs for the requirements interview.
+
+When you report, say the decision in plain words ("worth building as planned", "worth building if narrowed to ...", "not worth building", "not proven yet"), not just its label.
 
 This is advice from public information, not financial or legal advice.

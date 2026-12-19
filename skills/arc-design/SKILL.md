@@ -34,6 +34,8 @@ Run job `questions` as `grilling.md` says. Look up first: the brand files in the
 - Tone of the words: how formal, which language level, what is never said (for children and money, this matters).
 - What this product must never look like.
 
+Draft first and never ask what the BRD or the stack settled (`grilling.md`). A visual question (layout, density, colour direction, navigation) is shown, not described: build a small option page, `prototype/options-<n>.html`, with each option on the same real screen of this product and real sample data, and ask with it open, its options named as on the page. One page per question; never build one for what a sentence settles.
+
 ## 3. Design
 
 1. **Screen map**: every screen, which journey step it serves, and how people move between them (mermaid). A screen that serves no journey goes.
@@ -52,10 +54,11 @@ Build `prototype/index.html` in the idea's folder, one file, made-up data, no pe
 - **UI question**: two or three directions of the main journey, switchable with a visible control, each differing in structure and feel, not only colour. Name the directions.
 - **Logic question**: the state model with buttons for every action, and the full state printed after each one.
 - Open it, click through the main journey and one failure path yourself, and check it prints no errors. Show it to the user and ask which direction to keep and what is wrong with it.
+- The owner may not be able to open the file where they are (a phone, a chat away from this computer). So before asking, give each direction as a short walkthrough in words: the main screen top to bottom, what one tap does, how it differs from the others. With a browser tool, add a screenshot of each direction's main screen and save it beside the prototype. Put the walkthroughs in `08-design.md` too.
 - The prototype is never the product. Fold the validated decision into `08-design.md`, and say in the file which parts the prototype settled. Keep the file only as a reference.
 
 ## 5. File
 
-Direction in three lines · What the prototype settled and what it did not · Screen map · Screens with states and text · Look · Components · Accessibility · Open points.
+Direction in three lines · Each direction in words (the walkthrough) · What the prototype settled and what it did not · Screen map · Screens with states and text · Look · Components · Accessibility · Open points.
 
-Run the pre-delivery checklist in `ui-rules.md` on the prototype and say which lines failed. Check that every must requirement has a screen or a reason not to, and that every word shown is a glossary word. Then return; the conductor reports it and carries on.
+Run the pre-delivery checklist in `ui-rules.md` on the prototype and say which lines failed. Check that every must requirement has a screen or a reason not to, and that every word shown is a glossary word. Then return; Arc Pilot reports it and carries on.

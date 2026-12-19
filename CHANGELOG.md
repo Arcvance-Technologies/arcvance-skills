@@ -4,6 +4,34 @@ All notable changes to `@arcvance-technologies/skills` are listed here. The proj
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-18
+
+Improvements from a test run on two projects (a salon system and an event system), where every question was answered with the recommended option.
+
+### Changed
+- **The conductor is now called Arc Pilot**, in the skills, the agents, the state tool's messages, the README and the overview page. The command stays `/arcvance`. Token counts saved under the old name show as `arc-pilot`.
+- **The same questions, in the same words, every time.** Setup, the track, where the code goes, committing, the 15-answer review and approving a phase now come from one file, `references/standard-questions.md`, so two projects never word them differently.
+- **Rounds of any size.** `ask` takes a whole round and prints which questions go in each question screen (four at most). Answers are saved one screen at a time; a reply given in the wrong order is refused, and a typed reply is pointed out so it can be checked. A question with more than four options is refused, and the ideas selection is split over two cards.
+- **The review comes after exactly 15 answers**, even in the middle of a round, lists each answer with its question instead of an id, and is written into the record with what the owner chose.
+- **Setup answers are in the record.** A second idea in the same project says it reuses the setup instead of asking again, and a setup in a folder above the repository is no longer borrowed, unless that repository is the code folder chosen for it.
+- **A third track for a client or your own team**: the market is skipped and the ideas phase asks only about money and months.
+- A phase that has not started cannot ask questions.
+- Finishing a phase says the next one in plain words, and the ideas verdict in a sentence, not a bare label.
+- Discover gives the top-rated product's own website, not its app-store page; reverse skips a product that is only in the stores. Market searches in local languages and marks every number as sourced or estimate.
+- **A conflict between answers is caught when it happens.** Every answer is checked against every earlier one, in every phase (`answer` prints the earlier answers on the same subject). When one undoes another, `conflict <new> <earlier> "<why>"` stops all questions and prints both questions and answers word for word with three choices: keep the earlier, switch to the new, or change both. `resolve` saves the choice, keeps the old wording, and names what was already written from it. Conflicts are listed in the record.
+- **New spec check** (`arc-spec`, agent `spec`): every requirement read back as a story with a pass rule, and anything vague, missing or contradictory flagged. `done brd` needs `05-spec-check.md` with `Result: clear` and a story for every must requirement.
+- **Data and API contract** in the system design: `done system` needs `## Data model`, `## API` and `## Permissions` (every role against every action), written as `arc-system/references/contract.md` says. Tickets build against it; a change reopens the system design.
+- **New acceptance review** (`arc-accept`) **and security check** (`arc-security`), after each milestone and before the build is finished. `done implement` needs `11-acceptance.md` with every must requirement checked and none missing or partial, and `12-security.md` with no failed row.
+- **Lessons learned**: `/retro` appends evidence-backed lessons to `.arcvance/lessons.md`, and every interview reads it while drafting.
+- **Interviews drafted first, never asked twice.** Every phase drafts its decisions from what is already written, marks each stated, inferred, assumed or open, and asks only what no earlier file or answer settles. The system phase no longer asks again about users, futures or data location.
+- **Big decisions come with the full picture**: each option says what it leads to later, when it fits best and what backs it, after looking at three real examples. Small decisions get a one-line reason. Every question opens with its place (`Stack · Database (2 of about 9)`), and each finished part is summed up.
+- **A future sweep** opens the requirements (product futures, now the BRD's section 15) and the stack (technical futures): how likely each is, what it costs to prepare now and to add later, and a suggestion.
+- The stack questions, what each layer covers and what a good pick weighs are in `arc-stack/references/layers.md`. Design shows visual questions on an option page. Discover names the substitutes people use today and what its findings mean for later phases. Tickets say how to settle each small job, tidy code first, and pin existing behaviour with tests before changing it. Building reports a check with no command as skipped, never passed.
+- **The stack phase asks you to choose the stack itself**: one question per layer the product needs (hosting, database, backend, frontend, data access, sign-in, files, jobs, messages, payments, backups), each with a recommended option and its version, cost and licence from official pages. It no longer asks what the team knows, and it reads budget, data location, licences and lifetime from earlier answers instead of asking again.
+- Stack verification covers Docker image tags and database and server versions, not only code packages.
+- Design describes each prototype direction in words (and screenshots when a browser is available), for an owner who cannot open the file.
+- A finished ticket needs the reviewer's verdict, written into the ticket. A manual check that needs a real device can be deferred, so later tickets go ahead; finishing the build lists every deferred check.
+
 ## [0.1.2] - 2026-12-18
 
 ### Changed
