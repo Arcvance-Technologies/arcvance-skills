@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Interview first, then write the document everyone agrees on before any technology is chosen: `05-brd.md` and `05-glossary.md`.
 
-Read `references/grilling.md` (how to ask) and `references/probes.md` (what to ask for this kind of product) in the arcvance skill folder before anything else.
+Read `references/grilling.md` (how to ask) and `references/probes.md` (what to ask) in the arcvance skill folder first.
 
 ## 1. Classify and read
 
@@ -24,7 +24,7 @@ Draft the whole tree first, each decision marked stated, inferred, assumed or op
 2. **Future sweep** before the first round (`grilling.md`, "Think ahead"): the product futures owners like this one ask for within a year, each with now and later cost and a verdict. Keep it to the product; technical futures belong to the stack.
 3. **Rounds**, as `grilling.md` describes: big decisions first, each option with what it leads to, when it fits best and what backs it. First round: who matters most, the success number, the first version's edge, the money model. Later: the rules that follow, and the scenarios. Sum up each finished layer in two lines.
 
-Do not ask about a technology. Do not ask what you can look up. Do not pad.
+Never ask about a technology, what you can look up, or to pad.
 
 Stop when the frontier is empty. A decision the user leaves to you takes your recommendation and is listed under assumptions with an owner.
 
@@ -59,10 +59,10 @@ Version · Date · Status: draft
 ```
 
 - **From** points to where a requirement came from: the question id (`Q-brd-3`), the chosen idea (`idea 2`), or a discover or market finding. A requirement with no origin is cut or asked about. `ARC why` and `ARC impact` follow these ids from code back to evidence, so write them exactly. A rule that came from an answer names its id too: `R2: ... (Q-brd-5)`.
-- **Done when** is something a person can check by using the product.
-- Priorities are must, should, could. If more than about 60% is must, push back and cut.
+- **Done when**: something a person checks by using the product.
+- Priorities: must, should, could. Over about 60% must: push back and cut.
 - A requirement or rule that rests on an assumed answer says "(assumed)" after its text, and keeps its question id in **From**.
-- No technology names, except where the user has a real limit, such as an existing system.
+- No technology names, except a real limit such as an existing system.
 - Section 14 makes the interview auditable: a reader can see what was asked and what was assumed.
 - Section 15 lists every future with all six parts, a dropped one too, because its later cost is why it was dropped. A **prepare now** item becomes a requirement or rule here.
 
@@ -72,6 +72,6 @@ Version · Date · Status: draft
 - Does every probe you chose, and every inventory line, show up as a requirement, a rule, a later item or an assumption? One with no trace was skipped: go back.
 - Does every chosen idea appear as requirements, and every doubt in the verdict appear under risks, each with an answer?
 
-Fix, then return the scope, the rules, the assumptions and the open questions rather than the whole file; Arc Pilot reports them and carries on. Set the status to approved when you finish. A later change raises the version and adds a line on what changed.
+Fix, then return the scope, the rules, the assumptions and the open questions, not the whole file. An independent spec check (`arc-spec`) then reads it back as stories and flags anything vague, missing or contradictory; apply the answers to its flags until it is clear. Set the status to approved when you finish. A later change raises the version and adds a line on what changed.
 
 The state tool refuses `done brd` unless the 15 sections, at least one F and one R id, the status line and `05-glossary.md` exist.

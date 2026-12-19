@@ -5,7 +5,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { PHASES, ticketModel, existingCode } from '../skills/arcvance/scripts/arc.mjs';
+import { PHASES, ticketModel, existingCode, checkFinish } from '../skills/arcvance/scripts/arc.mjs';
 import { REQUIRED, check, render } from '../skills/arcvance/scripts/report.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -172,7 +172,7 @@ test('hooks are silent outside Arcvance projects and on bad input', () => {
 test('every phase has a skill, and only Arc Pilot costs tokens when idle', () => {
   const dirs = fs.readdirSync(path.join(repo, 'skills')).sort();
   // Phase skills, Arc Pilot, and four standalone skills the user calls by name (all hidden from the model, so no idle cost).
-  assert.deepEqual(dirs, ['arcvance', 'explain', 'grill', 'questionnaire', 'retro', ...[...PHASES, 'setup'].map((p) => `arc-${p}`)].sort());
+  assert.deepEqual(dirs, ['arcvance', 'explain', 'grill', 'questionnaire', 'retro', ...[...PHASES, 'setup', 'spec', 'accept', 'security'].map((p) => `arc-${p}`)].sort());
   for (const n of dirs) {
     const text = fs.readFileSync(path.join(repo, 'skills', n, 'SKILL.md'), 'utf8');
     const [, fm] = text.split('---\n');
@@ -187,7 +187,7 @@ test('every phase has a skill, and only Arc Pilot costs tokens when idle', () =>
 
 test('every skill has its own agent, with a short description', () => {
   const dir = path.join(repo, 'agents');
-  assert.deepEqual(fs.readdirSync(dir).sort(), [...PHASES, 'review', 'setup', 'grill', 'questionnaire', 'retro', 'explain'].map((p) => `${p}.md`).sort());
+  assert.deepEqual(fs.readdirSync(dir).sort(), [...PHASES, 'review', 'setup', 'grill', 'questionnaire', 'retro', 'explain', 'spec', 'accept', 'security'].map((p) => `${p}.md`).sort());
   for (const f of fs.readdirSync(dir)) {
     const text = fs.readFileSync(path.join(dir, f), 'utf8');
     assert.ok(text.match(/^description: (.*)$/m)[1].length < 70, f);
@@ -313,6 +313,7 @@ test('a QA pass needs evidence of what was run, and keeps it', () => {
   assert.equal(text.split('## QA evidence').length, 2);
 });
 
+const SPEC = 'Result: clear\n| Story | From | Passes when |\n|---|---|---|\n| S1 A parent can book a lesson | F1 | the booking shows in their list |';
 const BRD = (extra = '') => [
   '# Tutors: Business Requirements', 'Version 1 · Status: draft',
   ...Array.from({ length: 15 }, (_, i) => `## ${i + 1}. Section ${i + 1}`),
@@ -331,6 +332,11 @@ test('the requirements phase needs a complete file and a glossary', () => {
   fs.writeFileSync(f, BRD());
   fails(d, /05-glossary\.md is missing/, 'done', 'brd', '05-brd.md', 's');
   fs.writeFileSync(path.join(d, '.arcvance/movies/05-glossary.md'), '**Lesson**: 60 minutes with one tutor.');
+  fails(d, /05-spec-check\.md is missing: start the arcvance-skills:spec agent/, 'done', 'brd', '05-brd.md', 's');
+  const spec = path.join(d, '.arcvance/movies/05-spec-check.md');
+  fs.writeFileSync(spec, 'Result: flags\n- R1 does not say what happens when a lesson runs over');
+  fails(d, /does not say "Result: clear"[\s\S]*no story for F1/, 'done', 'brd', '05-brd.md', 's');
+  fs.writeFileSync(spec, SPEC);
   assert.match(ok(d, 'done', 'brd', '05-brd.md', 's'), /next: the expected usage and the tech stack \(stack\)/);
 });
 
@@ -340,6 +346,7 @@ test('the stack file must show the expected usage and carry a verification table
   finish(d, 'ideas');
   fs.writeFileSync(path.join(d, '.arcvance/movies/05-glossary.md'), 'x');
   fs.writeFileSync(path.join(d, '.arcvance/movies/05-brd.md'), BRD());
+  fs.writeFileSync(path.join(d, '.arcvance/movies/05-spec-check.md'), SPEC);
   ok(d, 'start', 'brd'); ok(d, 'done', 'brd', '05-brd.md', 's'); ok(d, 'start', 'stack');
   const f = path.join(d, '.arcvance/movies/06-stack.md');
   fs.writeFileSync(f, '# Stack\nNext.js');
@@ -348,6 +355,12 @@ test('the stack file must show the expected usage and carry a verification table
   fails(d, /## Verification/, 'done', 'stack', '06-stack.md', 's');
   fs.writeFileSync(f, '# Stack\n## Expected usage\n| Users at launch | 500 |\n## Verification\n| Next.js | 15 | MIT | free | https://nextjs.org | 2026-12-16 | verified |');
   assert.match(ok(d, 'done', 'stack', '06-stack.md', 's'), /next: the system design \(system\)/);
+  ok(d, 'start', 'system');
+  const sys = path.join(d, '.arcvance/movies/07-system.md');
+  fs.writeFileSync(sys, '# System\n## Data model\nlesson(id, tutor_id)');
+  fails(d, /data and API contract[\s\S]*"## API", "## Permissions" missing/, 'done', 'system', '07-system.md', 's');
+  fs.writeFileSync(sys, '# System\n## Data model\nlesson\n## API\nPOST /lessons\n## Permissions\n| Role | Book a lesson |\n|---|---|\n| Parent | allow |');
+  assert.match(ok(d, 'done', 'system', '07-system.md', 's'), /next: the screens/);
 });
 
 test('the questioning guides exist and every asking phase points to them', () => {
@@ -541,6 +554,44 @@ test('a card\'s place and weight are read apart from its other fields', async ()
   assert.deepEqual(c.options, ['PostgreSQL 17: free', 'MySQL 8.4: free']);
 });
 
+test('a later answer that undoes an earlier one is caught, put to the owner, and settled in the record', () => {
+  const d = idea();
+  ok(d, 'start', 'discover');
+  ok(d, 'ask', 'discover', 'id: Q-discover-1\nquestion: How many branches will the salon have at launch?\noptions:\n- One branch (Recommended)\n- Three branches');
+  ok(d, 'answer', 'One branch');
+  ok(d, 'ask', 'discover', 'id: Q-discover-2\nquestion: Should staff see bookings across every branch?\noptions:\n- Each branch sees only its own (Recommended)\n- Every branch sees all branches');
+  const out = ok(d, 'answer', 'Every branch sees all branches');
+  assert.match(out, /CHECK answer 2 against earlier answers on the same subject: answer 1 \(discover\): "How many branches will the salon have at launch\?" => "One branch"/);
+  fails(d, /usage: conflict/, 'conflict', '1', '2', 'wrong order');
+  const prompt = ok(d, 'conflict', '2', '1', 'one branch at launch, but staff are to see several branches');
+  assert.match(prompt, /CONFLICT 1: answer 2 does not fit answer 1/);
+  assert.match(prompt, /Earlier, answer 1 \(discover\): "How many branches will the salon have at launch\?" => "One branch"/);
+  assert.match(prompt, /Keep answer 1 \(change answer 2 to fit\) \| Switch to answer 2 \(change answer 1\) \| Change both/);
+  assert.match(ok(d, 'next'), /NEXT conflict 1: answer 2 against answer 1/);
+  fails(d, /conflict 1 is open/, 'ask', 'discover', 'Which colour?');
+  assert.match(ok(d, 'resolve', '1', 'newer', 'Three branches'), /conflict 1 settled: answer 2 kept; changed answer 1/);
+  const status = ok(d, 'review');
+  assert.match(status, /1\. \(discover\) How many branches will the salon have at launch\? => Three branches  \[was: One branch\]/);
+  const rec = fs.readFileSync(path.join(d, '.arcvance/movies/documents/record.md'), 'utf8');
+  assert.match(rec, /answer 2 did not fit answer 1: one branch at launch[\s\S]*Settled [\d-]+: kept answer 2/);
+  assert.doesNotMatch(ok(d, 'next'), /NEXT conflict/);
+});
+
+test('the build is finished only after the acceptance review and the security check pass', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arc-finish-'));
+  fs.writeFileSync(path.join(dir, '05-brd.md'), '| F1 | Parent books | must | x | Q-brd-1 |\n| F2 | Tutor rates | could | x | idea 1 |');
+  const s = { phases: { brd: { file: '05-brd.md' } } };
+  assert.match(checkFinish(dir, s).join('\n'), /11-acceptance\.md is missing[\s\S]*12-security\.md is missing/);
+  fs.writeFileSync(path.join(dir, '11-acceptance.md'), '| Req | Story | Result |\n| F1 | A parent can book | missing |');
+  fs.writeFileSync(path.join(dir, '12-security.md'), '| Staff sees another branch | deny | fail |');
+  const bad = checkFinish(dir, s).join('\n');
+  assert.match(bad, /found F1 missing or partial/);
+  assert.match(bad, /security check failed for: Staff sees another branch/);
+  fs.writeFileSync(path.join(dir, '11-acceptance.md'), '| Req | Story | Result |\n| F1 | A parent can book | pass |');
+  fs.writeFileSync(path.join(dir, '12-security.md'), '| Staff sees another branch | deny | pass |');
+  assert.deepEqual(checkFinish(dir, s), []);
+});
+
 test('setup answers are in the record, and a second idea says it reuses them', () => {
   const d = project();
   ok(d, 'config', 'tracker', 'local', 'style', 'simple');
@@ -670,7 +721,7 @@ test('thinking work goes to the strong model, routine building to the cheaper on
   assert.match(ok(d, 'next'), /NEXT run discover \[model haiku\]/);
   assert.match(ok(d, 'status'), /models: research haiku, thinking sonnet, building sonnet/);
   assert.match(fs.readFileSync(path.join(d, '.arcvance/me.json'), 'utf8'), /modelThink/, 'model choices follow the person, not the project');
-  for (const f of ['brd', 'stack', 'system', 'design', 'ideas', 'tickets', 'review']) assert.match(fs.readFileSync(path.join(repo, `agents/${f}.md`), 'utf8'), /^model: opus$/m, f);
+  for (const f of ['brd', 'stack', 'system', 'design', 'ideas', 'tickets', 'review', 'spec', 'accept', 'security']) assert.match(fs.readFileSync(path.join(repo, `agents/${f}.md`), 'utf8'), /^model: opus$/m, f);
   for (const f of ['discover', 'reverse', 'market', 'implement']) assert.match(fs.readFileSync(path.join(repo, `agents/${f}.md`), 'utf8'), /^model: sonnet$/m, f);
 });
 

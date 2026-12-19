@@ -10,7 +10,7 @@ A phase that "asks" does not read out a fixed list. It interviews the user until
 
 ## Draft first, then ask
 
-Before the first question, read every source (the request, the earlier phase files, `adr/`, the glossary, the repository) and draft the whole tree. Mark each decision:
+Before the first question, read every source (the request, the earlier phase files, `adr/`, the glossary, the repository, and `.arcvance/lessons.md`, what earlier projects here learned too late) and draft the whole tree. A lesson that fits this phase becomes a question asked early or a check, never a silent assumption. Mark each decision:
 
 - **stated**: a source already says it. Note the file and section. It is not asked.
 - **inferred**: the sources imply it without saying it. Note the line it follows from.
@@ -120,11 +120,22 @@ When the user uses a fuzzy or overloaded word ("account", "student", "session", 
 The owner's words are the base. Keep them, extend them, and never replace them with your own or redo what is decided. But don't take them blindly: check each answer as it comes, against
 
 - **facts** you found: laws, platform rules, prices, what the competitors already do;
-- **earlier answers** and the glossary: does it contradict something decided?
+- **earlier answers**, in every phase, and the glossary: does it contradict something decided? Then follow "When a new answer undoes an earlier one" below;
 - **numbers**: does the budget cover the price, do the counts add up, is the deadline possible?
 - **the goal**: does it serve who the product is for?
 
 When an answer looks wrong, say so in one line, with the evidence, and ask it as a card: **Keep my answer**, **Use the fix** (recommended only when the evidence is strong), **Other**. Never change it silently. If they keep theirs, record it as decided, with their reason, and add the risk where it belongs. When an answer is fine, move on without praise.
+
+## When a new answer undoes an earlier one
+
+Rework starts when answer 15 quietly contradicts answer 1 and both get built. So every answer is checked against **every earlier answer, in every phase**, the moment it is given, not at the next review:
+
+1. `ARC answer` prints `CHECK answer N against earlier answers on the same subject` with the earlier questions and answers it found. It is a hint from shared words: read each one, and also look through the earlier phase files and the glossary yourself.
+2. If they disagree (one branch at launch, then "every branch sees all branches"; no online payments, then "send a payment link"), stop asking right then: `ARC conflict <new> <earlier> "<why they don't fit, in one line>"`. It prints the prompt; `ARC ask` and `ARC answer` refuse until it is settled.
+3. Ask it as one card, quoting both word for word, so the owner sees exactly what they said before: **Keep answer <earlier>** (the new one is changed to fit), **Switch to answer <new>** (the earlier one changes), **Change both**, plus Other. Recommend the one the evidence supports, with the reason.
+4. `ARC resolve <id> earlier|newer|both "<reworded answer>"`. The old wording is kept in the record. If a phase was already written from the changed answer, run `ARC impact <n>` and reopen only what it lists.
+
+Two answers that only look alike are fine: no conflict, move on. Never settle a conflict yourself, and never ask the earlier question again as if it were new.
 
 ## Confirm every 15 answers
 

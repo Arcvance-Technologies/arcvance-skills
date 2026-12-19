@@ -80,6 +80,7 @@ export function record(name, s, order) {
     part('Where it stands', phases.length ? table(['Phase', 'Status', 'File', 'Summary', 'Approved'], phases) : ''),
     part('Questions and answers', (s.answers ?? []).map((a, i) => answered(a, i + 1)).join('\n\n')),
     part('Asked, not answered yet', (s.open ?? []).map((q) => { const c = readCard(q.text); return `- (${q.phase}) ${c.question}${c.options.length ? ` Options: ${c.options.join(' · ')}` : ''}`; }).join('\n')),
+    part('Conflicts between answers', (s.conflicts ?? []).map((c) => `- ${day(c.at)}: answer ${c.newer} did not fit answer ${c.earlier}: ${flat(c.why)}. ${c.status === 'open' ? 'Waiting for the owner.' : `Settled ${day(c.resolved)}: ${c.how === 'earlier' ? `kept answer ${c.earlier}` : c.how === 'newer' ? `kept answer ${c.newer}` : 'changed both'}.`}`).join('\n')),
     part('Reviews', (s.reviews ?? []).map((r) => `- ${day(r.at)}, ${r.by}: Review of answers ${r.from ?? 1} to ${r.upTo}: ${r.note ? flat(r.note) : 'confirmed'}`).join('\n')),
     part('History', (s.history ?? []).map((h) => `- ${h.at.slice(0, 16).replace('T', ' ')} ${h.by}: ${flat(h.what)}`).join('\n')),
   ].filter(Boolean).join('\n\n') + '\n';

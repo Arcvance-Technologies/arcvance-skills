@@ -14,6 +14,7 @@ Cut the whole plan into tickets in one go, so the team sees everything before wo
 - **First ticket**: the thinnest working path, deployed, with automatic checks running.
 - Then the riskiest part early. For reservations, that is two people wanting one seat.
 - One ticket is at most about a day's work and one review. Bigger ones are split.
+- Build against the data and API contract in `07-system.md`: name the tables, operations and permission cells each ticket uses. A ticket that would change the contract is not written; say so, and the owner decides whether to reopen the system design.
 - Number tickets 1, 2, 3 in the order to build them. A ticket never waits for a later number. Keep waiting chains short.
 - Things only a person can do, such as opening a payment account, are `task` tickets and start early, because approvals take time.
 - Each milestone ends with one `qa` ticket: the full journeys, on real devices, in every supported language. Checks that need a real phone, camera or printer go there, not in a ticket others wait on, so nothing is held up by a device nobody has yet.

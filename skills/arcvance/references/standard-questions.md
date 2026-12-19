@@ -56,3 +56,10 @@ Saved as `codeFolder` and `commitMode` (`per-ticket`, `ask`, `never`). Record bo
 - Approve (Recommended)
 - Change something
 - Stop here
+
+## A conflict between two answers
+
+**C1. Earlier you said "<answer N>"; now "<answer M>". Which holds?** The question text quotes both questions and answers word for word, with their numbers (`ARC conflict` prints them).
+- Keep answer N (Recommended when the evidence supports it): answer M is reworded to fit
+- Switch to answer M: answer N changes, and what was built on it is rechecked
+- Change both: type how

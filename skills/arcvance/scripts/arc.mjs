@@ -296,7 +296,7 @@ export function keepGoing(root, st, input, transcript) {
   const me = whoami(root);
   if (!me || (s.owner && s.owner.id !== me.id)) return null;
   if (!/arc\.mjs\\?"? next\b/.test(fs.readFileSync(transcript, 'utf8'))) return null; // Arc Pilot never ran here
-  if (s.open?.length || s.reviewDue || !nextPhase(s)) return null; // a question or the 15-answer review waits for the owner
+  if (s.open?.length || s.reviewDue || openConflict(s) || !nextPhase(s)) return null; // a question, a conflict or the 15-answer review waits for the owner
   const at = (status) => PHASES.find((p) => s.phases[p]?.status === status);
   if (at('review')) return null;
   const step = at('doing') ? `phase ${at('doing')}, which is unfinished` : at('stale') ? `rechecking ${at('stale')}` : `phase ${nextPhase(s)}`;
@@ -471,6 +471,48 @@ function checkBrd(folder, file) {
   if (!/\bR\d+\b/.test(text)) bad.push('no business rule with an id like R1');
   if (!/status:\s*(draft|approved)/i.test(text)) bad.push('no "Status: draft" or "Status: approved" line');
   if (!fs.existsSync(path.join(folder, '05-glossary.md'))) bad.push('05-glossary.md is missing: settle the product\'s words while asking');
+  if (!bad.length) bad.push(...checkSpec(folder, mustIds(text)));
+  return bad;
+}
+
+// The must requirements: rows like "| F3 | text | must | ... |".
+const mustIds = (text) => [...String(text).matchAll(/^\|\s*(F\d+)\s*\|[^|\n]*\|\s*must\s*\|/gim)].map((m) => m[1].toUpperCase());
+const mentions = (text, id) => new RegExp(`\\b${id}\\b`).test(text);
+
+// Spec check: an independent reader turned every must requirement into a story with a pass rule, and found nothing vague left.
+function checkSpec(folder, musts) {
+  const f = path.join(folder, '05-spec-check.md');
+  const how = 'start the arcvance-skills:spec agent on 05-brd.md (arc-spec), fix what it flags, then run it again';
+  if (!fs.existsSync(f)) return [`05-spec-check.md is missing: ${how}`];
+  const text = fs.readFileSync(f, 'utf8');
+  const bad = [];
+  if (!/^Result:\s*clear\b/im.test(text)) bad.push(`05-spec-check.md does not say "Result: clear": ${how}`);
+  const lost = musts.filter((id) => !mentions(text, id));
+  if (lost.length) bad.push(`the spec check has no story for ${lost.join(', ')}: every must requirement needs one`);
+  return bad;
+}
+
+// Acceptance and security, before the build is called finished: the running product against the spec and the permissions.
+export function checkFinish(folder, s) {
+  const bad = [];
+  const brd = s.phases.brd?.file && fs.existsSync(path.join(folder, s.phases.brd.file)) ? fs.readFileSync(path.join(folder, s.phases.brd.file), 'utf8') : '';
+  const acc = path.join(folder, '11-acceptance.md');
+  if (!fs.existsSync(acc)) bad.push('11-acceptance.md is missing: start the arcvance-skills:accept agent (arc-accept) on the running product');
+  else {
+    const text = fs.readFileSync(acc, 'utf8');
+    const lost = mustIds(brd).filter((id) => !mentions(text, id));
+    if (lost.length) bad.push(`the acceptance review does not check ${lost.join(', ')}`);
+    const missing = [...text.matchAll(/^\|\s*(F\d+)\s*\|.*\|\s*(missing|partial)\s*\|/gim)].map((m) => m[1]);
+    if (missing.length) bad.push(`the acceptance review found ${missing.join(', ')} missing or partial: build or fix them first`);
+  }
+  const sec = path.join(folder, '12-security.md');
+  if (!fs.existsSync(sec)) bad.push('12-security.md is missing: start the arcvance-skills:security agent (arc-security) on the running product');
+  else {
+    const text = fs.readFileSync(sec, 'utf8');
+    if (!/^\|.*\|\s*(pass|fail)\s*\|/im.test(text)) bad.push('12-security.md has no tested row: every role against every action in the permissions table');
+    const failed = [...text.matchAll(/^\|\s*([^|\n]+?)\s*\|.*\|\s*fail\s*\|/gim)].map((m) => m[1]);
+    if (failed.length) bad.push(`the security check failed for: ${failed.join('; ')}`);
+  }
   return bad;
 }
 
@@ -642,6 +684,32 @@ function printWaiting(folder, s) {
 }
 
 // One directive for Arc Pilot: what to do now, worked out from what is saved, never from memory.
+// ---------- conflicts between answers ----------
+// A later answer can undo an earlier one (answer 15 against answer 1). It is caught when it is given,
+// put to the owner at once, and settled in the record, so no later phase is built on both.
+const conflictRefusal = (s) => { const c = openConflict(s); return `conflict ${c.id} is open: answer ${c.newer} against answer ${c.earlier}. Ask the owner which holds and resolve ${c.id} before any other question (run next to see it)`; };
+const openConflict = (s) => (s.conflicts ?? []).find((c) => c.status === 'open');
+const STOP_WORDS = new Set('about after again also because been before being between both could does each from have here into just more most much must only other over same should some such than that their them then there these they this those through under very want what when where which while will with would your yours choose other type pick recommended client sure'.split(' '));
+const words = (t) => new Set(String(t).toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)?.filter((w) => !STOP_WORDS.has(w)) ?? []);
+const answerText = (a) => `${readCard(a.question).question || a.question} ${a.answer}`;
+// Earlier answers on the same subject as answer n: shared words in their questions and answers. A hint, not a verdict.
+export function related(s, n, limit = 3) {
+  const mine = words(answerText(s.answers[n - 1]));
+  return s.answers.slice(0, n - 1).map((a, i) => ({ n: i + 1, a, hits: [...words(answerText(a))].filter((w) => mine.has(w)).length }))
+    .filter((x) => x.hits >= 2).sort((x, y) => y.hits - x.hits || x.n - y.n).slice(0, limit);
+}
+const quote = (a, n) => `answer ${n} (${a.phase}): "${readCard(a.question).question || a.question.split('\n')[0]}" => "${a.answer}"`;
+function conflictPrompt(s, c) {
+  const e = s.answers[c.earlier - 1];
+  const l = s.answers[c.newer - 1];
+  return [`CONFLICT ${c.id}: answer ${c.newer} does not fit answer ${c.earlier}: ${c.why}`,
+    'Ask the owner now, before any other question, quoting both:',
+    `  Earlier, ${quote(e, c.earlier)}`,
+    `  Now, ${quote(l, c.newer)}`,
+    `  Options: Keep answer ${c.earlier} (change answer ${c.newer} to fit) | Switch to answer ${c.newer} (change answer ${c.earlier}) | Change both, plus Other`,
+    `Then: resolve ${c.id} earlier "<answer ${c.newer}, reworded to fit>" | resolve ${c.id} newer "<answer ${c.earlier}, reworded to fit>" | resolve ${c.id} both "<answer ${c.earlier}>" "<answer ${c.newer}>"`].join('\n');
+}
+
 function next(st, slug, s, me, m) {
   const folder = path.join(st.base, slug);
   const model = (p) => ` [model ${m[TIER[p]]}]`;
@@ -653,6 +721,8 @@ function next(st, slug, s, me, m) {
   const say = (d) => console.log(`NEXT ${d}`);
   if (!me) return say('identity: nobody is signed in. Ask the user to set git config user.email, then run next again.');
   if (s.owner && s.owner.id !== me.id) return say(`read-only: ${label(s.owner)} owns this idea. Show where it stands; ask nothing and change nothing.`);
+  const clash = openConflict(s);
+  if (clash) { say(`conflict ${clash.id}: answer ${clash.newer} against answer ${clash.earlier}; ask the owner which holds, then resolve ${clash.id}`); return console.log(conflictPrompt(s, clash)); }
   if (s.reviewDue) return say(`review: ${sinceReview(s)} answers since the last review. Run review, show them to the owner with any conflicts you found, ask them to confirm or change, then review done.`);
   if (s.open.length) {
     say(`ask: ${s.open.length} open question(s) of ${s.open[0].phase}; put them again, then answer`);
@@ -880,7 +950,7 @@ function doctor(dir, st) {
 // ---------- commands ----------
 
 let afterSuccess = null;
-const COMMANDS = 'status, next, stop, why, impact, doctor, documents, config, new, use, owner, track, intent, start, done, approve, skip, reopen, note, ask, answer, client, review, revise, log, tokens, tickets, tickets check, ticket, qa';
+const COMMANDS = 'status, next, stop, why, impact, doctor, documents, config, new, use, owner, track, intent, start, done, approve, skip, reopen, note, ask, answer, client, review, revise, log, tokens, tickets, tickets check, ticket, qa, conflict, resolve';
 
 // After a change: add it to the idea's history, then write the documents again from the new state.
 function keep(st, slug, me, cfg, cmd, args) {
@@ -1041,7 +1111,7 @@ function run(argv) {
   }
 
   // The questionnaire and the decisions belong to the owner alone.
-  if (['stop', 'owner', 'track', 'intent', 'ask', 'answer', 'client', 'revise', 'approve', 'skip', 'reopen'].includes(cmd) || (cmd === 'review' && args[0] === 'done')) guardOwner(s, me, cmd);
+  if (['stop', 'owner', 'track', 'intent', 'ask', 'answer', 'client', 'revise', 'approve', 'skip', 'reopen', 'conflict', 'resolve'].includes(cmd) || (cmd === 'review' && args[0] === 'done')) guardOwner(s, me, cmd);
 
   if (cmd === 'stop') {
     s.paused = { at: now(), by: me.id };
@@ -1075,6 +1145,7 @@ function run(argv) {
   }
   if (cmd === 'answer') {
     if (!s.open.length) throw new Error('no open question');
+    if (openConflict(s)) throw new Error(conflictRefusal(s));
     if (s.reviewDue) throw new Error(`a review is due first: ${sinceReview(s)} answers to check (run review)`);
     // One AskUserQuestion call at a time: exactly its replies, in order.
     const call = callPlan(sinceReview(s), s.open.length)[0];
@@ -1095,6 +1166,11 @@ function run(argv) {
     saved.forEach((a, i) => {
       if (a.pending) out += `\nanswer ${first + i} waits for the client; carry on, ${a.assumed ? `assuming: ${a.assumed}` : 'and say what you assume'}`;
     });
+    saved.forEach((_, i) => {
+      const n = first + i;
+      const near = related(s, n);
+      if (near.length) out += `\nCHECK answer ${n} against earlier answers on the same subject: ${near.map((x) => quote(x.a, x.n)).join('; ')}. If they disagree, run conflict ${n} <earlier> "<why>" and ask the owner before anything else`;
+    });
     if (s.open.length) out += `\n${s.open.length} question(s) of this round still open: ask them next${sinceReview(s) >= REVIEW_EVERY ? ', after the review' : ''}`;
     if (sinceReview(s) >= REVIEW_EVERY) {
       s.reviewDue = true;
@@ -1112,6 +1188,38 @@ function run(argv) {
     s.reviews = [...(s.reviews ?? []), { at: now(), from, upTo: s.reviewed, by: me.id, note: args[1] ?? '' }];
     st.saveState(slug, s);
     return console.log(`review saved; next review after ${REVIEW_EVERY} more answers${s.open.length ? `. Now ask the ${s.open.length} open question(s) left from this round` : ''}`);
+  }
+  if (cmd === 'conflict') {
+    const [newer, earlier] = [Number(args[0]), Number(args[1])];
+    const why = String(args[2] ?? '').trim();
+    if (!s.answers[newer - 1] || !s.answers[earlier - 1] || earlier >= newer || why.length < 8) throw new Error(`usage: conflict <later answer> <earlier answer> "<why they do not fit>"; answers 1-${s.answers.length}, the earlier one first in time`);
+    if (openConflict(s)) throw new Error(conflictRefusal(s));
+    const c = { id: (s.conflicts?.length ?? 0) + 1, newer, earlier, why, at: now(), by: me.id, status: 'open' };
+    s.conflicts = [...(s.conflicts ?? []), c];
+    st.saveState(slug, s);
+    return console.log(conflictPrompt(s, c));
+  }
+  if (cmd === 'resolve') {
+    const c = (s.conflicts ?? []).find((x) => x.id === Number(args[0]));
+    const how = args[1];
+    if (!c || c.status !== 'open' || !['earlier', 'newer', 'both'].includes(how) || !args[2] || (how === 'both' && !args[3])) {
+      throw new Error('usage: resolve <conflict> earlier "<later answer, reworded to fit>" | newer "<earlier answer, reworded to fit>" | both "<earlier answer>" "<later answer>"');
+    }
+    const change = how === 'earlier' ? [[c.newer, args[2]]] : how === 'newer' ? [[c.earlier, args[2]]] : [[c.earlier, args[2]], [c.newer, args[3]]];
+    for (const [n, text] of change) {
+      const a = s.answers[n - 1];
+      a.was = [...(a.was ?? []), a.answer];
+      a.answer = text;
+      a.revised = now();
+      a.conflict = c.id;
+      delete a.pending;
+    }
+    Object.assign(c, { status: 'resolved', how, resolved: now() });
+    st.saveState(slug, s);
+    const touched = [...new Set(change.map(([n]) => s.answers[n - 1].phase))];
+    const written = touched.filter((p) => SETTLED.has(s.phases[p]?.status) || s.phases[p]?.status === 'review');
+    const kept = how === 'earlier' ? `answer ${c.earlier} kept` : how === 'newer' ? `answer ${c.newer} kept` : 'both changed';
+    return console.log(`conflict ${c.id} settled: ${kept}; changed ${change.map(([n]) => `answer ${n}`).join(' and ')}${written.length ? `. Already written from the old answer: ${written.join(', ')}. Run impact ${change[0][0]}, then reopen only what it lists` : ''}`);
   }
   if (cmd === 'revise') {
     const n = Number(args[0]);
@@ -1158,6 +1266,10 @@ function run(argv) {
       const bad = checkBrd(path.join(st.base, slug), a);
       if (bad.length) throw new Error(`the requirements are not ready:\n- ${bad.join('\n- ')}`);
     }
+    if (phase === 'system') {
+      const lost = ['Data model', 'API', 'Permissions'].filter((h) => !new RegExp(`^##\\s+.*${h}`, 'mi').test(text));
+      if (lost.length) throw new Error(`the system file needs the data and API contract (arc-system/references/contract.md): ${lost.map((h) => `"## ${h}"`).join(', ')} missing`);
+    }
     if (phase === 'stack' && !/^##\s+.*Expected usage/mi.test(text)) {
       throw new Error('the stack file needs a "## Expected usage" section: users at launch, after one year and at peak, requests and data, and the monthly running cost, shown to the owner before the stack questions');
     }
@@ -1171,6 +1283,8 @@ function run(argv) {
     if (phase === 'implement') {
       const open = readTickets(path.join(st.base, slug, 'tickets')).filter((t) => ['doing', 'review'].includes(t.status));
       if (open.length) throw new Error(`still in progress: ${open.map((t) => t.id).join(', ')}`);
+      const bad = checkFinish(path.join(st.base, slug), s);
+      if (bad.length) throw new Error(`the build is not finished:\n- ${bad.join('\n- ')}`);
     }
     const wait = waitsForApproval(cfg, phase, text);
     s.phases[phase] = { status: wait ? 'review' : 'done', file: a, summary: b, at: now() };
@@ -1210,6 +1324,7 @@ function run(argv) {
     const cards = args.slice(1).map((x) => String(x).trim()).filter(Boolean);
     if (!cards.length) throw new Error('usage: ask <phase> "<question card>" ["<card>" ...]');
     if (!cur.status || cur.status === 'skipped') throw new Error(`${phase} has not started, so it cannot ask yet: run start ${phase} first`);
+    if (openConflict(s)) throw new Error(conflictRefusal(s));
     if (s.reviewDue) throw new Error(`a review is due first: ${sinceReview(s)} answers to check (run review)`);
     if (s.open.length) throw new Error(`a question is already open: ${s.open[0].text}`);
     cards.forEach((c, i) => {

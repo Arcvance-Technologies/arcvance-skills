@@ -88,15 +88,16 @@ flowchart TD
   D --> R["2. Reverse: take apart the top-rated product (skipped if none)"]
   R --> M["3. Market: countries and revenue"]
   M --> V{"4. Ideas nobody has, and the verdict"}
-  V -->|Build it| B["5. BRD"]
+  V -->|Build it| B["5. BRD, then the spec check"]
   V -->|Change it| D
   V -->|Do not build| X["Stop, or go on knowing the risk"]
   B --> T["6. Stack"]
-  T --> Y["7. System design"]
+  T --> Y["7. System design, with the data and API contract"]
   Y --> G["8. Design"]
   G --> K["9. Tickets, all at once"]
   K --> I["10. Implement, ticket by ticket"]
-  I --> Z["Working, tested code"]
+  I --> Q["Acceptance review and security check, each milestone"]
+  Q --> Z["Working, tested code"]
 ```
 
 Discover, reverse and market don't depend on each other, so they can run in any order. Discover and market can also run side by side. From the ideas phase on, each phase starts when the one before it is finished or skipped.
@@ -112,7 +113,7 @@ Discover, reverse and market don't depend on each other, so they can run in any 
 | 4 | **Ideas** | Turns the gaps and complaints into ideas no studied product has, scored by value, effort and how hard to copy. You choose which go in. Then the verdict: build it, change it, don't, or not proven. Only **Don't build it** stops the run for your decision | Yes | `ideas` |
 | 5 | **BRD** | Interviews you first, in rounds, with questions chosen for your kind of product and a recommended answer for each. Then writes the requirements, business rules, scope, risks, plan and a glossary | Yes | `brd` |
 | 6 | **Stack** | First shows the expected usage: users at launch, after a year and at peak, load, data and the monthly cost. Then researches each layer on official pages and asks you to choose it, one question each: hosting, database, backend, frontend, sign-in, files and the rest the product needs, each with a recommended option, its version, cost and licence. Writes the result with a verification table of versions, licences and prices | Yes | `stack` |
-| 7 | **System** | Designs data, API, failures and security to last for years, with the monthly cost at launch, 10× and 100× | Yes | `system` |
+| 7 | **System** | Fixes the data and API contract in one place (every table and field, every API operation, and every role against every action), then designs failures and security to last for years, with the monthly cost at launch, 10× and 100× | Yes | `system` |
 | 8 | **Design** | Screens, flows, every state and the real words shown, with a clickable prototype of two or three directions to try | Yes | `design` |
 | 9 | **Tickets** | Creates all tickets at once, with QA cases and connected areas | | `tickets` |
 | 10 | **Implement** | Builds, reviews and tests every ticket, one after another, without asking between them | Once, where the code goes | `implement` and `review` |
@@ -147,6 +148,16 @@ You are often not the one who decides: your client is. Every question has **Not 
 Permission to spend, publish, push, deploy or delete is never assumed: that always waits for your yes. Before a ticket that rests on an unconfirmed answer is built, you are told.
 
 `documents/record.md` keeps everything: what you asked for, in your words, every question with its options and answer, what was assumed, what the client said, changes, reviews and each step, with who and when. It is written from the saved state after every change and is meant to be committed with the project.
+
+### Fewer surprises later: guards against rework
+
+Most rework starts with a gap caught too late. Five guards catch it early:
+
+- **A conflict is caught when it happens.** Every answer is checked against every earlier answer, in every phase. If answer 15 undoes answer 1, the questions stop, both are quoted back word for word, and you choose: keep the earlier one, switch to the new one, or change both. The record keeps both wordings and what you chose, and anything already written from the old answer is rechecked.
+- **Spec check** (after the requirements): an independent agent reads every requirement back as a "a user can..." story with a pass rule, and flags anything vague, missing or contradictory. The requirements are not finished until it is clear.
+- **Data and API contract** (in the system design): every table and field, every API operation, and every role against every action, written once before the tickets. Tickets build against it; a change to it reopens the system design instead of drifting halfway.
+- **Acceptance review and security check** (after each milestone and before the build is finished): one agent tries every story in the running product and lists exactly what is missing; another tries every role against every action and the basics (sign-in, secrets, input). The build is not finished while a must requirement is missing or a permission check fails.
+- **Lessons learned**: `/retro` saves what went wrong to `.arcvance/lessons.md`, and every later interview in the project reads it, so the next one asks the right question early.
 
 ### Who answers, and the 15-answer review
 
@@ -269,6 +280,9 @@ flowchart LR
 | Design | `arc-design` | `design`, a product designer |
 | Tickets | `arc-tickets` | `tickets`, a delivery planner |
 | Implement | `arc-implement` | `implement`, a developer, and `review`, an independent reviewer |
+| Spec check | `arc-spec` | `spec`, reads the requirements back as stories before anything is built |
+| Acceptance review | `arc-accept` | `accept`, checks the running product story by story after each milestone |
+| Security check | `arc-security` | `security`, tries every role against every action |
 | Grill | `grill` | `grill`, an interviewer |
 | Questionnaire | `questionnaire` | `questionnaire`, writes the document for someone else |
 | Explain | `explain` | `explain`, says it again in plain words |
@@ -307,6 +321,7 @@ Everything is saved in your project:
 .arcvance/
   config.json              project settings
   me.json                  your own explanation style and models, kept out of git
+  lessons.md               what earlier ideas here learned too late, read by every interview
   usage/                   token counts by session
   <idea>/activity.jsonl    who did what and when, kept out of git
   movie-reservation/       one folder for each idea
@@ -321,14 +336,17 @@ Everything is saved in your project:
     04-ideas.md            new ideas, ranked, and the verdict
     05-brd.md
     05-glossary.md         the product's own words, used by every later phase
+    05-spec-check.md       every requirement as a story with a pass rule, and what was flagged
     adr/                   short records of hard-to-reverse decisions
     06-stack.md
-    07-system.md
+    07-system.md           design, with the data and API contract and the permissions table
     08-design.md
     prototype/index.html   throwaway clickable prototype
     09-tickets.md          list, order and progress, updated automatically
     tickets/               one file for each ticket
     10-implement.md        build log
+    11-acceptance.md       the running product checked story by story
+    12-security.md         every role tried against every action
 ```
 
 The HTML reports are single files that open in any browser and can be sent to anyone. Sourced numbers link to their source, estimates are striped, and missing data says "not found".
