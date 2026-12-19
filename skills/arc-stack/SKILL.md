@@ -44,24 +44,13 @@ For each layer the demands need, and only those:
 
 ## 4. Ask: one card per stack choice
 
-Ask the owner to choose each layer, in rounds as `grilling.md` says: hosting, database and backend first, because the others depend on them. Never ask what the team knows, likes or has used; that is not a stack choice. Ask only the layers this product needs, with these questions:
+Read [references/layers.md](references/layers.md): the question for each layer, what it covers, and what a good pick weighs. Then, as `grilling.md` says:
 
-| Layer | Question |
-|---|---|
-| Hosting | Where should it run? |
-| Database | Which database should it use? |
-| Backend | Which backend language and framework? |
-| Frontend | Which frontend framework? |
-| Mobile | Which way to build the mobile app? (only if the BRD needs one) |
-| Data access | How should the code talk to the database? |
-| Sign-in | How should people sign in? |
-| Files | Where should uploaded files be kept? |
-| Background jobs | How should scheduled and background jobs run? |
-| Messages | Which service sends email, SMS or push? |
-| Payments | Which payment provider? |
-| Backups and monitoring | How should it be backed up and watched? |
+1. **Inventory**: every demand from step 2, every future in the BRD's section 15 marked build now or prepare now, and every quality target ends on a layer that meets it. One with no layer is still open.
+2. **Future sweep**, technical futures only, as `layers.md` says. It opens the first round, after the Expected usage card.
+3. **Rounds**: hosting, shape, database and backend first, because the others hang on them. Ask only the layers the product needs, with the questions in `layers.md`, word for word; prune the rest with a reason. Never ask what the team knows, likes or has used; that is not a stack choice.
 
-Each card has three real options, the recommended one first, then **Not sure, ask the client**. Each option names the product and its current version, and says in a few words why, what it costs a month and its licence: "PostgreSQL 17 (Recommended): free, PostgreSQL licence; handles bookings and reports with room to grow, runs in Docker beside the app". The `why` line names the requirement or usage number behind the pick. Layers that go together (Next.js for frontend and backend) share one card. The Expected usage card comes first.
+Each card has three real options, the recommended one first, then **Not sure, ask the client**. Each option names the product and its current version, and says why, its monthly cost and its licence: "PostgreSQL 17 (Recommended): free, PostgreSQL licence; bookings and reports are related records, runs in Docker beside the app". Big layers add what each option leads to, when it fits best and what backs it. Sum up each finished layer in two lines.
 
 ## 5. Decide
 

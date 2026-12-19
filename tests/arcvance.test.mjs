@@ -315,7 +315,7 @@ test('a QA pass needs evidence of what was run, and keeps it', () => {
 
 const BRD = (extra = '') => [
   '# Tutors: Business Requirements', 'Version 1 · Status: draft',
-  ...Array.from({ length: 14 }, (_, i) => `## ${i + 1}. Section ${i + 1}`),
+  ...Array.from({ length: 15 }, (_, i) => `## ${i + 1}. Section ${i + 1}`),
   '| ID | Requirement | Priority | Done when | From |', '|---|---|---|---|---|', '| F1 | Parent books | must | booked | user |',
   'R1 A lesson is 60 minutes.', extra].join('\n');
 
@@ -326,6 +326,8 @@ test('the requirements phase needs a complete file and a glossary', () => {
   const f = path.join(d, '.arcvance/movies/05-brd.md');
   fs.writeFileSync(f, 'only a few words');
   fails(d, /section 1 is missing[\s\S]*no requirement row[\s\S]*05-glossary\.md is missing/, 'done', 'brd', '05-brd.md', 's');
+  fs.writeFileSync(f, BRD().replace('## 15. Section 15', ''));
+  fails(d, /section 15 is missing \(the 15 sections of arc-brd: 15 is the future sweep\)/, 'done', 'brd', '05-brd.md', 's');
   fs.writeFileSync(f, BRD());
   fails(d, /05-glossary\.md is missing/, 'done', 'brd', '05-brd.md', 's');
   fs.writeFileSync(path.join(d, '.arcvance/movies/05-glossary.md'), '**Lesson**: 60 minutes with one tutor.');
@@ -517,10 +519,26 @@ test('the review comes after exactly 15 answers with rounds of four, and shows q
 
 test('the stack phase asks the owner to choose each layer, not what the team knows', () => {
   const stack = fs.readFileSync(path.join(repo, 'skills/arc-stack/SKILL.md'), 'utf8');
+  const layers = fs.readFileSync(path.join(repo, 'skills/arc-stack/references/layers.md'), 'utf8');
   for (const q of ['Where should it run?', 'Which database should it use?', 'Which backend language and framework?', 'Which frontend framework?', 'How should people sign in?'])
-    assert.ok(stack.includes(q), q);
+    assert.ok(layers.includes(q), q);
+  assert.match(stack, /references\/layers\.md/);
   assert.match(stack, /Never ask what the team knows/);
-  assert.doesNotMatch(stack, /What the team already knows well/);
+  for (const t of [stack, layers]) assert.doesNotMatch(t, /What the team already knows well/);
+});
+
+test('interviews draft first, give big decisions the full picture, and sweep the future', () => {
+  const g = fs.readFileSync(path.join(repo, 'skills/arcvance/references/grilling.md'), 'utf8');
+  for (const w of ['Draft first, then ask', 'Never ask twice', '**Leads to**', '**Best for**', '**Evidence**', 'Where the owner is', 'Think ahead: the future sweep', 'Push back once']) assert.ok(g.includes(w), w);
+  assert.match(fs.readFileSync(path.join(repo, 'skills/arc-brd/SKILL.md'), 'utf8'), /## 15\. Future/);
+  assert.doesNotMatch(fs.readFileSync(path.join(repo, 'skills/arc-system/SKILL.md'), 'utf8'), /^1\. Users expected/m);
+});
+
+test('a card\'s place and weight are read apart from its other fields', async () => {
+  const { readCard } = await import(path.join(repo, 'skills/arcvance/scripts/documents.mjs'));
+  const c = readCard('id: Q-stack-2\nwhere: Stack · Database (2 of about 9)\nweight: big\nquestion: Which database should it use?\noptions:\n- PostgreSQL 17 (Recommended): free\n- MySQL 8.4: free\nneeds: none');
+  assert.equal(c.question, 'Which database should it use?');
+  assert.deepEqual(c.options, ['PostgreSQL 17: free', 'MySQL 8.4: free']);
 });
 
 test('setup answers are in the record, and a second idea says it reuses them', () => {

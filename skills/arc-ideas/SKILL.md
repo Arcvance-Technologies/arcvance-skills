@@ -10,9 +10,9 @@ Two jobs, in this order: find what nobody offers yet, then say truthfully whethe
 
 ## Ask what only the owner knows
 
-Follow `references/grilling.md` (in the arcvance references). One round, at most four cards, each multiple choice with a recommended option, skipping anything already answered:
+Follow `references/grilling.md` (in the arcvance references): draft first, and ask only what no earlier file or answer settles. One round, each card multiple choice with a recommended option drawn from the evidence so far ("Recommended: a salon chain's own project, since the request names three branches"):
 
-1. The goal: a business, a client's project, a feature in an existing product, or learning.
+1. The goal: a business, a client's project, a feature in an existing product, or learning. The track usually settles it already: then it is stated, not asked.
 2. Money and months they can put in before it must earn.
 3. What they have that others don't: customers, partners, data, a place, skill in the field.
 4. How the first hundred customers will hear about it.

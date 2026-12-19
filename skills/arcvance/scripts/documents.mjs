@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const FIELD = /^\s*(id|question|why|options|other|recommend|default|needs)\s*:\s*(.*)$/i;
+const FIELD = /^\s*(id|where|weight|question|why|options|other|recommend|default|needs)\s*:\s*(.*)$/i;
 const flat = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
 // A question card as grilling.md lays it out. A card that is only a sentence is its own question.

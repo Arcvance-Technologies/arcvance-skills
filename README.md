@@ -130,6 +130,11 @@ Discover, reverse and market don't depend on each other, so they can run in any 
 
 Arcvance interviews you instead of reading out a fixed list. For the requirements, stack and design phases the specialist builds a tree of decisions, looks up every fact it can find itself, and asks only the decisions that are yours, a few at a time, each with a recommended answer and the evidence behind it. Your answers open the next round. The questions depend on the product: a children's tutoring marketplace gets safeguarding, consent, vetting and commission questions, not a seat-booking script. Every question, the options, the recommendation and your answer are kept in the BRD. See `skills/arcvance/references/grilling.md` and `probes.md`.
 
+- **Drafted first, never asked twice.** Before the first question it drafts every decision from what is already written, and asks only what no earlier file or answer settles.
+- **Big decisions come with the full picture.** For money, taste, rules and anything hard to undo, each option says what it leads to later, when it fits best, and what backs it (a source, a real product, or "my judgement"). Small ones get a one-line reason.
+- **You always know where you are**: each question opens with its place, such as `Stack · Database (2 of about 9)`, and each finished part is summed up in two lines.
+- **It thinks ahead.** Requirements and stack start with a short list of likely futures (a second branch, online payments, ten times the users), what it costs to keep each door open now, what it costs later without that, and a suggestion: build now, prepare now, just note it, or drop.
+
 ### When you don't know an answer
 
 You are often not the one who decides: your client is. Every question has **Not sure, ask the client**, and you can skip any of them. Arcvance does not stop:

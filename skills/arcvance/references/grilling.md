@@ -8,13 +8,47 @@ A phase that "asks" does not read out a fixed list. It interviews the user until
 - **Decisions**: goals, money, risk appetite, taste, who matters most, what to cut. Only the user, or their client, can make these. Ask. Never answer your own question, except as a marked assumption when they cannot (see "Not sure, or skipped").
 - A fact the user alone holds (their budget, their team's skills, their existing customers) is asked as a decision.
 
-## First: what do you already know?
+## Draft first, then ask
 
-Before building the tree, check what the request, the earlier files and the repository already answer.
+Before the first question, read every source (the request, the earlier phase files, `adr/`, the glossary, the repository) and draft the whole tree. Mark each decision:
 
-- **Everything that matters is known** (a small, clear change): do not interview. Say what you will do and the defaults you chose, then do it.
-- **Something non-trivial is missing**: interview, but only about that.
-- **Look before you ask.** Read the files and code the user pointed at, and keep reading until you can explain how things work today. Never ask what the project already answers, and never reopen what was decided.
+- **stated**: a source already says it. Note the file and section. It is not asked.
+- **inferred**: the sources imply it without saying it. Note the line it follows from.
+- **assumed**: nothing says it, but products of this kind have a standard answer. Take it, with a one-clause reason ("every booking app this size sends a reminder the day before").
+- **open**: no standard answer; it is a judgement call.
+
+Inferred, assumed and open decisions are asked, each with your draft as the recommendation. Stated ones never are.
+
+- **Never ask twice.** Before a decision joins a round, look for it in every earlier phase file and every saved answer (`ARC review` lists them). Settled anywhere means stated. It comes back only when something newer changes its meaning, and then the question is about the change, never the original question again.
+- **A small, clear change** with everything known: do not interview. Say what you will do and the defaults you chose, then do it.
+- **Look before you ask.** Read the files and code the user pointed at until you can explain how things work today.
+
+## Big decisions and small ones
+
+A decision is **big** when it is the owner's money, taste, policy or business rule; hard or costly to change once built; or would change the scope, cost or timeline. Everything else is **small**.
+
+- **Small**: one or two sentences of context, a recommendation with a one-clause reason, and the usual alternatives.
+- **Big**: every reasonable option side by side, the recommended one first. Each option's description says, in a sentence each:
+  - **Leads to**: what it makes easy or hard later, for the product and its users, and how hard it is to switch away;
+  - **Best for**: when to choose it; on the recommendation, also the one fact that would change your mind, so the owner knows what to check;
+  - **Evidence**: what backs it (an answer, a source, a real product that does it), or "my judgement" when nothing does. Never dress a guess as a finding.
+- **Look at real examples first.** Before recommending on a big decision, find three real products, case studies or official guides that take clearly different approaches, and say in the `why` line what you took from them.
+
+## Where the owner is
+
+Open every question with its place, so the owner always knows how far there is to go: `Requirements · Money (3 of about 12)`. Count only the decisions still to ask in this phase. When a layer of the tree is finished, sum up what it settled in two or three lines before the next layer, so the owner can catch a mistake while it is cheap.
+
+## Think ahead: the future sweep
+
+The requirements and stack phases sweep once, before their first round, for the futures the product should be ready for: what owners like this one usually ask for within a year (a second branch, a second language, online payments, an app, ten times the users). Each future gets one line: what, how likely (high, medium, low, with why), when (next version, within a year, someday), **now** (the cheap preparation that keeps the door open, with its cost in days, or "nothing"), **later** (the cost of adding it with no preparation), and your verdict: **build now**, **prepare now**, **just note it**, or **drop**.
+
+Ground every future in something real: an answer, a finding in discover or market, or what this kind of product is always asked for. A guess that would fit any product is not ready. Show the sweep as one card (**All fine** recommended, **Change some**, plus Other to add futures the owner or client has in mind). A **build now** and a costly **prepare now** then become big decisions in the round. Write the result as the file's `## Future` section; later phases read it and never sweep it again.
+
+## Push back once
+
+- Two sources that disagree are a question of their own. Never settle it quietly.
+- An answer that conflicts with a fact, an earlier answer or the standard for this kind of product gets your reason once ("Check every answer" below). Then their decision stands.
+- A technology named in an answer ("we need Firebase") is asked why: if the reason is a real constraint (an existing system, a contract, a client rule), it is one; otherwise record the reason and keep the technology as one candidate.
 
 ## Lay out the approaches
 
@@ -45,9 +79,11 @@ Each question you return to Arc Pilot is one card:
 
 ```
 id:        Q-<phase>-<n>
+where:     <phase> · <layer> (<n> of about <m>)
+weight:    big or small
 question:  one decision, one idea, never compound, in plain words
 why:       one line: what changes in the product if the answer changes
-options:   2 or 3 concrete choices, one per line starting "- ", the recommended one first, each with its consequence
+options:   2 or 3 concrete choices, one per line starting "- ", the recommended one first: "- Label: what it gives"; on a big decision add Leads to, Best for and Evidence
 other:     always allowed (the tool's "Other"): the user types their own answer, or starts a chat about it
 recommend: which option, and the reason in one line
 default:   required: what you will assume if the user skips it or does not know
@@ -56,7 +92,8 @@ needs:     ids of the questions that must be answered first, or none
 
 - Write the card in plain English a client understands: it goes into their report.
 - Word each question so "yes" accepts the recommendation, and end the question text with "Or choose Other to type your own."
-- Options are real alternatives with consequences ("Web only: cheapest, no app-store review"), never vague labels.
+- Options are real alternatives with consequences ("Web only: cheapest, no app-store review"), never vague labels. The label is short (a few words), so the owner can pick at a glance; the rest goes after the colon.
+- Explain every technical word in a few plain ones, inside the question ("an ORM, the code layer that talks to the database").
 - Include an example from the user's own domain, not a cinema or any other stock example.
 - Facts you already found go in the `why` line ("Sutton Trust: 29% of 11 to 17s have had a tutor"), so the user decides with the evidence in front of them.
 

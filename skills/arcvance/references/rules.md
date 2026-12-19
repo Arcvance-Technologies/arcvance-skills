@@ -12,7 +12,7 @@ Prefer official pages, filings, regulators and app stores over blogs. Two source
 
 **Language.** Talk and write in plain English. Explain a hard word in a few simple ones. With `style: simple`, avoid jargon altogether.
 
-**Questions.** Ask only what changes the result and what you can't find yourself. At most four at a time. Always recommend one answer. "You decide" means take the recommendation and record it as an assumption.
+**Questions.** Ask only what changes the result and what you can't find yourself, never twice. A round goes to the owner four questions to a screen. Always recommend one answer; on a big decision, say for each option what it leads to, when it fits best and what backs it (`grilling.md`). "You decide" means take the recommendation and record it as an assumption.
 
 **Official libraries only.** Use the vendor's own SDK, or the package the framework's own documentation recommends. Confirm on the official docs or registry that it exists, is maintained, and has a licence that fits. Read the docs for the installed version instead of relying on memory. When nothing official exists, say so, show the options, and let the user choose.
 

@@ -10,14 +10,12 @@ Design how the parts fit, so it stays healthy for years and stays cheap until su
 
 ## Ask
 
-Follow `references/grilling.md`: build the tree, ask the frontier in rounds, recommend an answer for each. Look up what you can (the load sums, the provider limits). Decisions to cover:
+Follow `references/grilling.md`: draft the tree, never ask twice, look up what you can (the load sums, the provider limits). These are already settled, so read them and never ask them again: users and peak (`06-stack.md` Expected usage), futures (BRD section 15 and the stack's sweep), data location, deletion and retention (BRD section 10), the stack itself. Only these are usually still open:
 
-1. Users expected in the first month, after a year, and on the busiest day of the year for this product (exam season, a sale, a launch). The peak, not the average, is the real test.
-2. How many years should it live, and who keeps it running?
-3. What is worse: being down for an hour, or paying more each month?
-4. How much data could be lost in a disaster: none, minutes, a day?
-5. Is anything coming that we should leave room for: another country, an audience such as younger or older users, partners using our API, a second product?
-6. Data that must stay in a region, be deleted on request, or be kept for a fixed time (from the laws section of the BRD).
+1. **Downtime or cost**: what is worse, being down for an hour on the busiest day, or paying more each month? (big)
+2. **Data loss**: how much could be lost in a disaster: none, minutes, a day? (big: it sets the backups and their cost)
+3. **Lifetime and care**: how many years should it last before a rebuild, and who keeps it running? Skip it if the BRD or an earlier answer says.
+4. **The hard parts**: for each dangerous rule (two people wanting the last slot, a payment confirmed twice), lay out two or three ways to handle it and recommend one, as `grilling.md`'s big decisions.
 
 ## Design
 

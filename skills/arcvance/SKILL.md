@@ -48,12 +48,12 @@ Run `ARC next`. It works out the step from what is saved, never from your memory
 Every question is multiple choice, in AskUserQuestion. The agent returns one round of question cards (`grilling.md`), as many as the round needs:
 
 1. `ARC ask <phase> "<card 1>" "<card 2>" ...`, the whole round, each card whole. It prints which cards go in each AskUserQuestion call. "already answered": drop that card.
-2. Ask one call: 2 or 3 real options, the recommended one first and marked, then **Not sure, ask the client**, and the tool's **Other** to type anything.
+2. Ask one call: each question opens with the card's `where`; 2 or 3 real options, the recommended one first and marked, each label short with the rest (and a big decision's leads to, best for, evidence) as its description, then **Not sure, ask the client**; the tool adds **Other**. An option page: open it first.
 3. `ARC answer "<reply 1>" "<reply 2>" ...`: that call's replies, in its order, word for word. "own words": check the typed reply answers its question. Then the next call.
 4. **Don't know or skip: carry on.** Reply `@unsure` (Not sure) or `@skip` (skipped, blank, "you decide"), say what is assumed, never push. A typed question or doubt is a chat: answer it, then ask again.
 5. `REVIEW DUE`, even mid-round: the owner confirms the last 15 answers (`grilling.md`), then the rest of the round.
 
-Send the answers, assumed ones too, to the same agent with SendMessage. It returns any problem as a card first, then the next round, until `frontier empty`.
+Send the answers, assumed ones too, to the same agent with SendMessage. It returns any problem as a card first, then the next round, until `frontier empty`: show its summary and ask the owner to confirm it.
 
 ## The client
 
@@ -62,10 +62,10 @@ Send the answers, assumed ones too, to the same agent with SendMessage. It retur
 ## Finish and approve
 
 1. Save as you go: `ARC note <phase> "<done; left; draft file>"` after anything worth keeping.
-2. `ARC done <phase> "<file>" "<summary>"`. A refusal names what is missing; send it back to the agent.
+2. `ARC done <phase> "<file>" "<summary>"`. A refusal names what is missing: back to the agent.
 3. Report in three lines at most, most important first, with the file's path (the `.html` for discover and market). Say the next phase as `ARC done` names it, then start it at once.
 4. `ideas`: say the verdict in plain words, then ask which ideas go in: multiSelect cards of at most 4 options (recommended first, the rest on a second card), recorded with `ARC ask`/`ARC answer`, so the requirements interview starts from it.
-5. `stack`: before its questions, show the agent's **Expected usage** brief (users, load, data, monthly cost) as a short table, then ask the stack questions.
+5. `stack`: show the **Expected usage** brief as a short table before its questions.
 6. A waiting phase (`approve`): A1, **Approve** (recommended), **Change something**, **Stop here**, plus Other; only Approve runs `ARC approve <phase>`. A don't-build verdict: say so plainly with what would change it; if they go on, approve and record their reason as a risk.
 
 ## Other requests
@@ -73,13 +73,12 @@ Send the answers, assumed ones too, to the same agent with SendMessage. It retur
 - Any new wish or change, before acting on it: `ARC intent "<their words>"`.
 - "What's next", "status": `ARC next`, in two lines.
 - "Build ticket 3", "next ticket": the `implement` phase with that ticket.
-- "Tokens": `ARC tokens` as a table; money only from today's official price page.
-- "What did we do": `ARC log` (private to this machine).
+- "Tokens": `ARC tokens`; "what did we do": `ARC log`.
 - A change to something finished: `ARC reopen <phase>`. Later phases become `stale`; recheck each against the change only.
 - "Why does this code exist?": `ARC why <file>:<line>` (or a ticket, `F3`, `R1`, `Q-brd-3`, `idea 2`).
 - "What if I change answer 7?": `ARC impact 7` first, show what it reaches, then on a yes `ARC revise 7 "<new>"` and reopen only what it lists.
-- Settings: `ARC config <key> "<value>"`. Models: `modelResearch`, `modelThink`, `modelBuild` (`haiku`, `sonnet`, `opus`, or a model id).
-- Setup doubts, odd failures: `ARC doctor`.
+- Settings: `ARC config <key> "<value>"`; models: `modelResearch`, `modelThink`, `modelBuild`.
+- Odd failures: `ARC doctor`.
 
 ## Keep it cheap
 

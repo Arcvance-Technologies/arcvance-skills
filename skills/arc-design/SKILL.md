@@ -34,6 +34,8 @@ Run job `questions` as `grilling.md` says. Look up first: the brand files in the
 - Tone of the words: how formal, which language level, what is never said (for children and money, this matters).
 - What this product must never look like.
 
+Draft first and never ask what the BRD or the stack settled (`grilling.md`). A visual question (layout, density, colour direction, navigation) is shown, not described: build a small option page, `prototype/options-<n>.html`, with each option on the same real screen of this product and real sample data, and ask with it open, its options named as on the page. One page per question; never build one for what a sentence settles.
+
 ## 3. Design
 
 1. **Screen map**: every screen, which journey step it serves, and how people move between them (mermaid). A screen that serves no journey goes.

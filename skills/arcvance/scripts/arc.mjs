@@ -466,7 +466,7 @@ export function writeIndex(folder) {
 function checkBrd(folder, file) {
   const text = fs.readFileSync(path.join(folder, file), 'utf8');
   const bad = [];
-  for (let n = 1; n <= 14; n++) if (!new RegExp(`^##\\s+${n}\\.`, 'm').test(text)) bad.push(`section ${n} is missing (the 14 sections of arc-brd)`);
+  for (let n = 1; n <= 15; n++) if (!new RegExp(`^##\\s+${n}\\.`, 'm').test(text)) bad.push(`section ${n} is missing (the 15 sections of arc-brd${n === 15 ? ': 15 is the future sweep' : ''})`);
   if (!/^\|\s*F\d+\s*\|/m.test(text)) bad.push('no requirement row with an id like F1');
   if (!/\bR\d+\b/.test(text)) bad.push('no business rule with an id like R1');
   if (!/status:\s*(draft|approved)/i.test(text)) bad.push('no "Status: draft" or "Status: approved" line');

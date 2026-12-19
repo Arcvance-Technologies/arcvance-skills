@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Requirements (BRD)
 
-Gather requirements properly, then write the document everyone agrees on before any technology is chosen. Write `05-brd.md` and `05-glossary.md`. Sources: the files before it, and the user's answers. This phase is an interview first and a document second.
+Interview first, then write the document everyone agrees on before any technology is chosen: `05-brd.md` and `05-glossary.md`.
 
 Read `references/grilling.md` (how to ask) and `references/probes.md` (what to ask for this kind of product) in the arcvance skill folder before anything else.
 
@@ -18,7 +18,11 @@ Read `references/grilling.md` (how to ask) and `references/probes.md` (what to a
 
 ## 2. Build the tree, then ask in rounds
 
-Build the design tree silently. Then run job `questions` as `grilling.md` describes: the frontier first, at most four question cards per call, each with a recommended option, its reason and its default. Typical first round: who matters most, the one success number, the first version's edge, and the money model. Typical later rounds: the rules that follow from those answers, and the scenarios.
+Draft the whole tree first, each decision marked stated, inferred, assumed or open, with its source (`grilling.md`). Then:
+
+1. **Inventory.** List every capability the request, the chosen ideas and the probes need. Each one must end as a requirement, a rule, a later-version item, or "not doing" with the reason. One with no home is still open.
+2. **Future sweep** before the first round (`grilling.md`, "Think ahead"): the product futures owners like this one ask for within a year, each with now and later cost and a verdict. Keep it to the product; technical futures belong to the stack.
+3. **Rounds**, as `grilling.md` describes: big decisions first, each option with what it leads to, when it fits best and what backs it. First round: who matters most, the success number, the first version's edge, the money model. Later: the rules that follow, and the scenarios. Sum up each finished layer in two lines.
 
 Do not ask about a technology. Do not ask what you can look up. Do not pad.
 
@@ -51,6 +55,7 @@ Version · Date · Status: draft
 ## 12. Risks             including the verdict's doubts from 04-ideas, each with an answer
 ## 13. Assumptions and open questions   each with an owner ("client" for every answer waiting for them)
 ## 14. Questions asked   every question, the options, the recommendation, the answer (copy from the state tool's record)
+## 15. Future           each future: what, how likely, when, now, later, verdict (build now / prepare now / note / drop)
 ```
 
 - **From** points to where a requirement came from: the question id (`Q-brd-3`), the chosen idea (`idea 2`), or a discover or market finding. A requirement with no origin is cut or asked about. `ARC why` and `ARC impact` follow these ids from code back to evidence, so write them exactly. A rule that came from an answer names its id too: `R2: ... (Q-brd-5)`.
@@ -59,13 +64,14 @@ Version · Date · Status: draft
 - A requirement or rule that rests on an assumed answer says "(assumed)" after its text, and keeps its question id in **From**.
 - No technology names, except where the user has a real limit, such as an existing system.
 - Section 14 makes the interview auditable: a reader can see what was asked and what was assumed.
+- Section 15 lists every future with all six parts, a dropped one too, because its later cost is why it was dropped. A **prepare now** item becomes a requirement or rule here.
 
 ## 5. Check, then hand over
 
 - Does every journey have its failure path? Does every must have a check? Does anything contradict the glossary or another rule?
-- Does every probe you chose show up as a requirement, a rule or an assumption? A probe with no trace was skipped: go back.
+- Does every probe you chose, and every inventory line, show up as a requirement, a rule, a later item or an assumption? One with no trace was skipped: go back.
 - Does every chosen idea appear as requirements, and every doubt in the verdict appear under risks, each with an answer?
 
 Fix, then return the scope, the rules, the assumptions and the open questions rather than the whole file; Arc Pilot reports them and carries on. Set the status to approved when you finish. A later change raises the version and adds a line on what changed.
 
-The state tool refuses `done brd` unless the 14 sections, at least one F and one R id, the status line and `05-glossary.md` exist.
+The state tool refuses `done brd` unless the 15 sections, at least one F and one R id, the status line and `05-glossary.md` exist.
