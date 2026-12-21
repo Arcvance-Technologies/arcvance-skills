@@ -14,16 +14,16 @@ Arcvance's skills were reviewed against the agent-skill repositories that develo
 
 | Skill | Idea | In Arcvance |
 |---|---|---|
-| grilling, grill-me, grill-with-docs | Interview on a design tree, a whole frontier per round, a recommended answer for each, facts looked up by sub-agents, docs written as you go | `references/grilling.md`, `/arcvance-skills:grill`, glossary and `adr/` in the requirements phase |
-| to-questionnaire | Grill the send, not the subject; hand a document to the person who knows | `/arcvance-skills:questionnaire` |
-| wait-what | Re-pitch the last message in simple language with the glossary | `/arcvance-skills:explain` |
+| grilling, grill-me, grill-with-docs | Interview on a design tree, a whole frontier per round, a recommended answer for each, facts looked up by sub-agents, docs written as you go | `references/grilling.md`, `/grill`, glossary and `adr/` in the requirements phase |
+| to-questionnaire | Grill the send, not the subject; hand a document to the person who knows | `/questionnaire` |
+| wait-what | Re-pitch the last message in simple language with the glossary | `/explain` |
 | domain-modeling | Glossary and decision records, updated the moment a term or decision settles | `05-glossary.md`, `adr/` |
 | to-spec, to-tickets, wayfinder | Tracer-bullet tickets with blocking edges; map of decision tickets for huge work | `arc-tickets`; the verdict and requirements phases |
 | tdd | Seams agreed first; red before green; anti-patterns (tautological, mock drift, horizontal slicing) | `engineering-rules.md` section 5 |
 | diagnosing-bugs | The feedback loop is the skill | `engineering-rules.md` section 7 |
 | code-review | Two axes, Standards and Spec, in fresh contexts | `agents/review.md` and section 10 |
 | implement, implement-spec | Fresh context per ticket; review after each | `arc-implement` |
-| retro | Fix the environment, not only the code; mechanical mistakes become checks | `/arcvance-skills:retro` |
+| retro | Fix the environment, not only the code; mechanical mistakes become checks | `/retro` |
 | writing-for-agents | Context pointers, progressive disclosure, avoiding sprawl | Short SKILL.md files with `references/`, a size test |
 | handoff, teach, ask-matt | Handoff documents, a learning workspace, a router over skills | Not adopted: Arcvance saves state in `.arcvance/` and Arc Pilot is its router |
 
@@ -40,18 +40,3 @@ Arcvance's skills were reviewed against the agent-skill repositories that develo
 
 - Whole-process frameworks that own the workflow. Arcvance keeps its own state tool and approvals so the user stays in control.
 - Large rule databases (hundreds of style rows). The design phase asks the user and uses a short ladder instead.
-
-## A team's own delivery-pipeline collection (reference only, December 2026)
-
-The team shared a large internal collection of delivery skills to read for ideas, not to copy. Nothing from it is copied here; these are the ideas it confirmed, and what Arcvance does differently to stay small.
-
-| Idea it confirmed | Arcvance's own version |
-|---|---|
-| An Arc Pilot that works out the next step from what is on disk, never from memory | `arc.mjs next`: one `NEXT` line computed from `state.json` and the discover file; Arc Pilot runs the loop with no "shall I go on?" between phases |
-| A half-finished interview survives a cleared conversation | Open question cards are saved whole with `ask`; `answer` takes one reply per card; `status` and `next` show them again |
-| Interviews checked against earlier decisions | Every answer is checked against facts, earlier answers and numbers; a clash comes back as a card with the evidence and a fix, and the owner keeps the last word |
-| Personal settings kept out of git | `me.json` and each idea's `activity.jsonl` trail are git-ignored |
-
-Where it was heavy, on purpose not followed: about 50 pipeline skills and 11,000 lines of skill text, a separate scan sub-agent per scope, model tiers to configure, and guardrail hooks to install. Arcvance has 11 phase skills under 80 lines each, one script that holds the rules (so the model does not have to remember them), and checks that refuse incomplete work instead of long instructions asking for it.
-
-Added in 0.6.0 because the owner asked: a worldwide "does it exist?" check before anything else, the top-rated product as the default reverse-engineering target, an ideas phase for what nobody offers, a single owner per idea, and a review every 15 answers.

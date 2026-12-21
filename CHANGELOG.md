@@ -4,6 +4,9 @@ All notable changes to `@arcvance-technologies/skills` are listed here. The proj
 
 ## [Unreleased]
 
+### Changed
+- Docs: removed the link to the website's private repository, replaced an example that named a real organisation as its source, and corrected old command names in `docs/knowledge.md`.
+
 ## [0.1.3] - 2026-12-18
 
 Improvements from a test run on two projects (a salon system and an event system), where every question was answered with the recommended option.

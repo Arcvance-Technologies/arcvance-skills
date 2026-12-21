@@ -20,8 +20,6 @@ It runs from one step to the next on its own and keeps going until you say stop.
 
 **[skills.arcvance.in](https://skills.arcvance.in)** explains how Arcvance works and every skill step by step.
 
-Its source is in its own repository, [arcvance-skills-site](https://github.com/Arcvance-Technologies/arcvance-skills-site). When a skill changes here, update `lib/skills.ts` there.
-
 ## Install
 
 You need [Claude Code](https://code.claude.com/docs) and [Node.js](https://nodejs.org) 18 or newer.
@@ -195,7 +193,7 @@ src/pay.js:42
   └ ticket 5 [Payments] Parent pays for a lesson [done]
     └ F4 Parent pays by card before a lesson is confirmed  (must)
       └ answer 7 (brd, asha@…, 2026-12-16): Who pays for lessons? => Parents
-        └ evidence: Parents pay in most UK tutoring [fact: Sutton Trust 2023]
+        └ evidence: Parents pay for most lessons [fact: <source>, <date read>]
 ```
 
 And forwards, before you change your mind:
