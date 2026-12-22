@@ -89,12 +89,7 @@ export function record(name, s, order) {
 // ---------- the report for the client: only the request, the questions and the decisions ----------
 // No e-mail addresses, models, tokens or file names: this is sent outside the team.
 
-const WORDS = {
-  en: { code: 'en', title: 'questions for you', building: 'What we are building', ask: 'Please answer these', intro: 'We have carried on with the assumption shown under each question. Tell us where it is wrong.', why: 'Why it matters', options: 'Options', assumed: 'For now we have assumed', nothing: 'We have not assumed anything yet', right: 'The assumption is right', else: 'Something else', yours: 'Your answer', decided: 'Already decided (correct anything that is wrong)', q: 'Question', a: 'Answer', none: 'Nothing is waiting for your answer. Thank you.', how: 'Reply with the number and your answer, for example "3: Parents". Write "yes" if the assumption is right.', copy: 'Copy my answers', copied: 'Copied. Paste it into your reply.', yes: 'yes' },
-  hi: { code: 'hi', title: 'आपके लिए सवाल', building: 'हम क्या बना रहे हैं', ask: 'कृपया इनका जवाब दें', intro: 'हर सवाल के नीचे लिखी धारणा के साथ हमने काम आगे बढ़ाया है। जहाँ वह गलत हो, बताइए।', why: 'यह क्यों ज़रूरी है', options: 'विकल्प', assumed: 'अभी हमने यह माना है', nothing: 'अभी हमने कुछ नहीं माना है', right: 'यह धारणा सही है', else: 'कुछ और', yours: 'आपका जवाब', decided: 'तय हो चुका (कुछ गलत हो तो बताइए)', q: 'सवाल', a: 'जवाब', none: 'आपके जवाब का कोई सवाल बाकी नहीं है। धन्यवाद।', how: 'नंबर और अपना जवाब लिखकर भेजें, जैसे "3: Parents"। धारणा सही हो तो "yes" लिखें।', copy: 'मेरे जवाब कॉपी करें', copied: 'कॉपी हो गया। अपने जवाब में पेस्ट करें।', yes: 'yes' },
-  gu: { code: 'gu', title: 'તમારા માટે પ્રશ્નો', building: 'અમે શું બનાવી રહ્યા છીએ', ask: 'કૃપા કરીને આના જવાબ આપો', intro: 'દરેક પ્રશ્ન નીચે લખેલી ધારણા સાથે અમે કામ આગળ વધાર્યું છે. જ્યાં તે ખોટી હોય ત્યાં જણાવો.', why: 'આ કેમ મહત્વનું છે', options: 'વિકલ્પો', assumed: 'હાલ અમે આ ધાર્યું છે', nothing: 'હાલ અમે કંઈ ધાર્યું નથી', right: 'ધારણા સાચી છે', else: 'બીજું કંઈક', yours: 'તમારો જવાબ', decided: 'નક્કી થઈ ગયું (કંઈ ખોટું હોય તો જણાવો)', q: 'પ્રશ્ન', a: 'જવાબ', none: 'તમારા જવાબનો કોઈ પ્રશ્ન બાકી નથી. આભાર.', how: 'નંબર અને તમારો જવાબ લખીને મોકલો, જેમ કે "3: Parents". ધારણા સાચી હોય તો "yes" લખો.', copy: 'મારા જવાબ કૉપિ કરો', copied: 'કૉપિ થઈ ગયું. તમારા જવાબમાં પેસ્ટ કરો.', yes: 'yes' },
-};
-export const words = (docs) => WORDS[/hindi|हिन्दी|हिंदी/i.test(docs ?? '') ? 'hi' : /gujarati|ગુજરાતી/i.test(docs ?? '') ? 'gu' : 'en'];
+const WORDS = { code: 'en', title: 'questions for you', building: 'What we are building', ask: 'Please answer these', intro: 'We have carried on with the assumption shown under each question. Tell us where it is wrong.', why: 'Why it matters', options: 'Options', assumed: 'For now we have assumed', nothing: 'We have not assumed anything yet', right: 'The assumption is right', else: 'Something else', yours: 'Your answer', decided: 'Already decided (correct anything that is wrong)', q: 'Question', a: 'Answer', none: 'Nothing is waiting for your answer. Thank you.', how: 'Reply with the number and your answer, for example "3: Parents". Write "yes" if the assumption is right.', copy: 'Copy my answers', copied: 'Copied. Paste it into your reply.', yes: 'yes' };
 
 function clientParts(s) {
   const all = (s.answers ?? []).map((a, i) => ({ ...a, n: i + 1, card: readCard(a.question) }));
@@ -130,7 +125,7 @@ ${a.assumed ? choice(a.n, t.yes, t.right) : ''}${a.card.options.map((o) => choic
   return `<!doctype html>
 <html lang="${t.code}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(name)}: ${t.title}</title>
 <style>
-body{margin:0;background:#f7f8fb;color:#15203a;font:16px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans Devanagari","Noto Sans Gujarati",sans-serif}
+body{margin:0;background:#f7f8fb;color:#15203a;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:720px;margin:auto;padding:32px 16px 64px}h1{font-size:26px;line-height:1.25;margin:0 0 6px}h2{font-size:19px;margin:28px 0 6px}
 fieldset{background:#fff;border:1px solid #dde1ec;border-radius:12px;margin:14px 0;padding:14px 16px}legend{font-weight:600;padding:0 4px}
 label{display:block;padding:5px 0}input[type=text]{font:inherit;width:100%;box-sizing:border-box;padding:8px;border:1px solid #c6cbdb;border-radius:8px}
@@ -166,15 +161,14 @@ export function documentFiles(folder) {
   return { dir, record: path.join(dir, 'record.md'), report: path.join(dir, 'client-report.html'), text: path.join(dir, 'client-report.md') };
 }
 
-export function writeDocuments(folder, name, s, { order, docs }) {
+export function writeDocuments(folder, name, s, { order }) {
   const f = documentFiles(folder);
   fs.mkdirSync(f.dir, { recursive: true });
   fs.writeFileSync(f.record, record(name, s, order));
   // The client report appears once something has waited for the client, and then stays up to date.
   if ((s.answers ?? []).some((a) => a.pending || a.client)) {
-    const t = words(docs);
-    fs.writeFileSync(f.report, clientHtml(name, s, t));
-    fs.writeFileSync(f.text, clientMarkdown(name, s, t));
+    fs.writeFileSync(f.report, clientHtml(name, s, WORDS));
+    fs.writeFileSync(f.text, clientMarkdown(name, s, WORDS));
   }
   return f;
 }

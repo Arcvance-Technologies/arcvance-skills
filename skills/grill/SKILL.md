@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 A standalone interview. It works anywhere: before an idea has a name, in the middle of a phase, or on a decision that has nothing to do with software.
 
-The thinking happens in the `arcvance-skills:grill` agent; you ask. Start it with the topic, this folder and the answers so far. It looks up the facts, builds the design tree and returns one round of question cards (`${CLAUDE_SKILL_DIR}/../arcvance/references/grilling.md`). Ask each round in AskUserQuestion: the recommended option first, **Not sure**, and the tool's **Other**. Send the answers back to the same agent with SendMessage, and repeat until it returns `frontier empty`.
+The thinking happens in the `arcvance-skills:grill` agent; you ask. Start it with the topic, this folder, the skills folder `${CLAUDE_SKILL_DIR}/..` and the answers so far, and with the `modelThink` of `.arcvance/me.json` as its `model` when that is set. It looks up the facts, builds the design tree and returns one round of question cards (`${CLAUDE_SKILL_DIR}/../arcvance/references/grilling.md`). Ask each round in AskUserQuestion: the recommended option first, **Not sure**, and the tool's **Other**. Send the answers back to the same agent with SendMessage, and repeat until it returns `frontier empty`.
 
 The user's topic: $ARGUMENTS
 

@@ -1,5 +1,5 @@
 {
-  "kind": "market", "lang": "en", "title": "Sample market report", "subtitle": "Invented numbers, for testing only", "date": "2026-12-15",
+  "kind": "market", "title": "Sample market report", "subtitle": "Invented numbers, for testing only", "date": "2026-12-15",
   "summary": ["These numbers are invented to test the page.", "A missing number is shown as not found, never as zero."],
   "tiles": [{ "label": "Tickets sold", "value": "900M", "note": "invented", "src": ["a"] }, { "label": "Left per ticket", "value": "₹14", "note": "invented" }, { "label": "Best first country", "value": "India", "note": "invented" }],
   "charts": [

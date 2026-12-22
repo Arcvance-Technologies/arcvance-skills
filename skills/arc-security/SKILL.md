@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Security and permissions check
 
-A staff member who can see another branch's takings, or a customer who can open someone else's booking by changing a number in the address, is the kind of mistake tests written by the developer rarely catch. Run this with the acceptance review, after each milestone and before the build is called finished. Write `12-security.md`, one section per run, newest at the top: the state tool reads the newest row for each check, so a fixed failure is cleared by a newer `pass` row, never by editing the old one.
+A staff member who can see another branch's takings, or a customer who can open someone else's booking by changing a number in the address, is the kind of mistake tests written by the developer rarely catch. Run this with the acceptance review, after each milestone and before the build is called finished. Write `12-security.md`, one section per run, newest at the top: the state tool reads the newest row for each check, so a fixed failure is cleared by a newer `pass` row with the same words, never by editing the old one.
 
 Sources: the `## Permissions` table in `07-system.md` (every role against every action, allow or deny), `05-brd.md` section 10 (personal data), and the running product with its demo accounts, one per role. Test only this product, on this computer, with the demo accounts: never another system, and never real people's data.
 
@@ -20,7 +20,7 @@ For each cell of the permissions table, try the action as that role, through the
 | Receptionist refunds a payment | deny | fail | POST /payments/7/refund as receptionist → 200, refund made |
 
 - Try the denied actions the way a curious user would: change an id in the address, call the API directly, reuse another user's link.
-- `Result` is `pass` or `fail`. A cell you could not test is `fail` with the reason, never left out.
+- `Result` is one word alone, `pass` or `fail`; the state tool refuses anything else. A cell you could not test is `fail`, with the reason in the last column, never left out.
 
 ## 2. The basics
 
@@ -28,6 +28,6 @@ One row each, in a second table with the same columns (`| Check | Expected | Res
 
 ## 3. Result
 
-Under the tables: every `fail`, most dangerous first, with who could do what to whom, and the smallest ticket that fixes it. The state tool refuses `done implement` while the newest result of any row, a basic included, is `fail`.
+Under the tables: every `fail`, most dangerous first, with who could do what to whom, and the smallest ticket that fixes it. The state tool refuses `done implement` while the newest result of any row, a basic included, is not `pass`.
 
 Return the counts, the failures with their proposed tickets, and anything the permissions table itself is missing (an action no row covers). Change no code.

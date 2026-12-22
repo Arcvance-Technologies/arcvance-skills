@@ -87,7 +87,7 @@
 <body>
 <main>
   <h1>Arcvance skills: what exists and how the flow runs</h1>
-  <p class="lead">Version 0.1.4, 21 December 2026. One command, <code>/arcvance &lt;idea&gt;</code>, takes an idea from "does this already exist?" to working, tested code. It runs every step by itself and keeps going until the owner says stop, pausing only for their answers, their confirmation every 15 answers, a "Don't build it" verdict, and anything that leaves the computer.</p>
+  <p class="lead">Version 0.1.5, 22 December 2026. One command, <code>/arcvance &lt;idea&gt;</code>, takes an idea from "does this already exist?" to working, tested code. It runs every step by itself and keeps going until the owner says stop, pausing only for their answers, their confirmation every 15 answers, a "Don't build it" or "Change it" verdict, and anything that leaves the computer.</p>
 
   <nav aria-label="Sections">
     <a href="#count">Counts</a><a href="#flow">The flow</a><a href="#loop">How it runs itself</a><a href="#why">Ask why / what if</a><a href="#models">Which model</a><a href="#tracks">Product, client or feature</a><a href="#owner">Owner and review</a>
@@ -105,7 +105,7 @@
       <div class="stat"><b>14</b><span>specialist agents: 10 phases, a reviewer and 3 checkers</span></div>
       <div class="stat"><b>7</b><span>shared guides (questions, rules, UI, reports)</span></div>
       <div class="stat"><b>2</b><span>scripts: state tool and report maker</span></div>
-      <div class="stat"><b>65</b><span>automated tests, all passing</span></div>
+      <div class="stat"><b>84</b><span>automated tests, all passing</span></div>
     </div>
   </section>
 
@@ -131,7 +131,7 @@
       <div class="step"><div class="num">1</div><div class="body"><h3>Discover: does it exist anywhere in the world?</h3><p>Searches in several languages, both app stores, Product Hunt, startup databases and GitHub. Writes <code>Exists: yes / partly / no</code> and the <code>Top rated:</code> product (rating weighted by number of ratings). Then compares 5 to 8 products: journeys, rules, prices, complaints, gaps. HTML report with charts.</p><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-sonnet">Sonnet</span><span class="tag t-blue">arc-discover</span><span class="tag t-blue">01-discover.html</span></div></div></div>
       <div class="step"><div class="num">2</div><div class="body"><h3>Reverse: take apart the top-rated product</h3><p>Learns how it really works, with evidence, so our version can be built from scratch. Never gets around logins, paywalls or licences.</p><div class="branch">Exists: no → skipped automatically, with the reason saved.</div><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-sonnet">Sonnet</span><span class="tag t-blue">arc-reverse</span></div></div></div>
       <div class="step"><div class="num">3</div><div class="body"><h3>Market: how big, where, how much is left per sale</h3><p>Users, revenue and growth by country, leaders, payment habits and laws. Missing numbers say "not found". HTML report with charts.</p><div class="branch">Feature in an existing codebase → skipped (the market is the product's).</div><div class="tags"><span class="tag t-auto">runs by itself</span><span class="tag t-sonnet">Sonnet</span><span class="tag t-blue">arc-market</span><span class="tag t-blue">03-market.html</span></div></div></div>
-      <div class="step"><div class="num">4</div><div class="body"><h3>Ideas nobody has, and the verdict</h3><p>Turns counted complaints and gaps into 5 to 8 ideas no studied product offers, scored by value, effort and how hard to copy, each with the cheapest test. You pick which go in. Then an honest verdict: build it, change it, don't, or not proven. Only "Don't build it" stops for your decision.</p><div class="branch">Feature in an existing codebase → skipped (the product is already decided).</div><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">carries on</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-ideas</span></div></div></div>
+      <div class="step"><div class="num">4</div><div class="body"><h3>Ideas nobody has, and the verdict</h3><p>Turns counted complaints and gaps into 5 to 8 ideas no studied product offers, scored by value, effort and how hard to copy, each with the cheapest test. You pick which go in. Then an honest verdict: build it, change it, don't, or not proven. "Don't build it" and "Change it" stop for your decision.</p><div class="branch">Feature in an existing codebase → skipped (the product is already decided).</div><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">carries on</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-ideas</span></div></div></div>
 
       <div class="stage">Decide: product, then tech, then design</div>
       <div class="step"><div class="num">5</div><div class="body"><h3>Product interview → requirements (BRD)</h3><p>Grill-me style: a tree of decisions, asked in rounds, four questions to a screen, each with a recommended answer and the evidence. Questions fit the kind of product (children, payments, marketplace, regulated...). Drafts every decision first and never asks one twice; big decisions show what each option leads to, when it fits and what backs it. Starts with a sweep of likely futures. Writes 15 sections and a glossary.</p><div class="tags"><span class="tag t-ask">asks you</span><span class="tag t-ok">carries on</span><span class="tag t-opus">Opus</span><span class="tag t-blue">arc-brd</span></div></div></div>
@@ -166,7 +166,7 @@
           <tr><td><code>continue &lt;phase&gt;</code></td><td>Picks up a half-finished phase from its saved note; never restarts it</td></tr>
           <tr><td><code>ask</code></td><td>Puts the saved open questions to you again, word for word</td></tr>
           <tr><td><code>review</code></td><td>The 15-answer review: the answers are shown back with any conflicts, and you confirm or change them</td></tr>
-          <tr><td><code>approve &lt;phase&gt;</code></td><td>Only for a "Don't build it" verdict, or with <code>approvals ask</code>: Approve / Change something / Stop here</td></tr>
+          <tr><td><code>approve &lt;phase&gt;</code></td><td>For a "Don't build it" or "Change it" verdict, or with <code>approvals ask</code>: Approve / Change something / Stop here</td></tr>
           <tr><td><code>recheck &lt;phase&gt;</code></td><td>An earlier phase changed: redoes only what that change breaks</td></tr>
           <tr><td><code>read-only</code></td><td>You are not the owner: you see the status, nothing is asked</td></tr>
         </tbody>
@@ -237,7 +237,7 @@ recheck only what is listed above</pre>
       <div class="card"><h3>New product <span class="tag t-blue">track product</span></h3><p style="margin:4px 0 0;color:var(--muted)">Empty folder. The whole flow: exists? → reverse → market → ideas → product → stack → system → design → tickets → build.</p></div>
       <div class="card"><h3>Feature <span class="tag t-blue">track feature</span></h3><p style="margin:4px 0 0;color:var(--muted)">Existing code found (package.json, go.mod, pyproject.toml, Cargo.toml, pom.xml, Gemfile, composer.json, *.csproj...). Market and ideas are skipped; everything else runs.</p></div>
       <div class="card"><h3>Client project <span class="tag t-blue">track client</span></h3><p style="margin:4px 0 0;color:var(--muted)">A build for a known client or your own team. The market is skipped, and ideas asks only about money and months.</p></div>
-      <div class="card"><h3>Doctor</h3><p style="margin:4px 0 0;color:var(--muted)"><code>arc.mjs doctor</code> checks Node.js, the git identity, setup and language, shows the models, and suggests the track. Run first, on any machine.</p></div>
+      <div class="card"><h3>Doctor</h3><p style="margin:4px 0 0;color:var(--muted)"><code>arc.mjs doctor</code> checks Node.js, the git identity and setup, shows the models, and suggests the track. Run first, on any machine.</p></div>
     </div>
   </section>
 
@@ -258,25 +258,25 @@ recheck only what is listed above</pre>
       <table>
         <thead><tr><th>#</th><th>Skill</th><th>Kind</th><th>What it does</th><th>Writes</th><th class="n">Lines</th></tr></thead>
         <tbody>
-          <tr><td>1</td><td><code>arcvance</code></td><td><span class="tag t-blue">Arc Pilot</span></td><td>The only skill you need. Runs the whole flow from saved state, and answers <code>why</code> and <code>what if</code>.</td><td>state in <code>.arcvance/</code></td><td class="n">83</td></tr>
-          <tr><td>2</td><td><code>arc-setup</code></td><td>flow</td><td>Language, tracker, document language, style, signed-in identity.</td><td>config.json, me.json</td><td class="n">62</td></tr>
+          <tr><td>1</td><td><code>arcvance</code></td><td><span class="tag t-blue">Arc Pilot</span></td><td>The only skill you need. Runs the whole flow from saved state, and answers <code>why</code> and <code>what if</code>.</td><td>state in <code>.arcvance/</code></td><td class="n">85</td></tr>
+          <tr><td>2</td><td><code>arc-setup</code></td><td>flow</td><td>Tracker, explanation style, signed-in identity.</td><td>config.json, me.json</td><td class="n">56</td></tr>
           <tr><td>3</td><td><code>arc-discover</code></td><td>phase 1</td><td>Does it exist worldwide; top-rated product; comparison and gaps.</td><td>01-discover.md / .html</td><td class="n">48</td></tr>
-          <tr><td>4</td><td><code>arc-reverse</code></td><td>phase 2</td><td>Reverse engineers the top-rated product or a named target.</td><td>02-reverse-&lt;target&gt;.md</td><td class="n">73</td></tr>
-          <tr><td>5</td><td><code>arc-market</code></td><td>phase 3</td><td>Demand, revenue, competition and rules by country.</td><td>03-market.md / .html</td><td class="n">50</td></tr>
-          <tr><td>6</td><td><code>arc-ideas</code></td><td>phase 4</td><td>Ideas no studied product has, scored; then the verdict.</td><td>04-ideas.md</td><td class="n">60</td></tr>
-          <tr><td>7</td><td><code>arc-brd</code></td><td>phase 5</td><td>Product interview, then requirements and glossary.</td><td>05-brd.md, 05-glossary.md, adr/</td><td class="n">70</td></tr>
-          <tr><td>8</td><td><code>arc-stack</code></td><td>phase 6</td><td>Tech stack questions, checked on official pages.</td><td>06-stack.md</td><td class="n">56</td></tr>
-          <tr><td>9</td><td><code>arc-system</code></td><td>phase 7</td><td>System design that lasts, at the lowest cost.</td><td>07-system.md</td><td class="n">69</td></tr>
-          <tr><td>10</td><td><code>arc-design</code></td><td>phase 8</td><td>Design questions, screens, states, prototype.</td><td>08-design.md, prototype/</td><td class="n">61</td></tr>
-          <tr><td>11</td><td><code>arc-tickets</code></td><td>phase 9</td><td>All tickets at once with QA cases.</td><td>09-tickets.md, tickets/</td><td class="n">37</td></tr>
-          <tr><td>12</td><td><code>arc-implement</code></td><td>phase 10</td><td>Builds ticket by ticket with developer and reviewer.</td><td>code, 10-implement.md</td><td class="n">64</td></tr>
-          <tr><td>13</td><td><code>arc-spec</code></td><td>check</td><td>Reads the requirements back as stories with pass rules; flags anything vague, missing or contradictory.</td><td>05-spec-check.md</td><td class="n">45</td></tr>
-          <tr><td>14</td><td><code>arc-accept</code></td><td>check</td><td>After each milestone, tries every story in the running product and lists what is missing.</td><td>11-acceptance.md</td><td class="n">42</td></tr>
-          <tr><td>15</td><td><code>arc-security</code></td><td>check</td><td>Tries every role against every action from the permissions table, plus the basics.</td><td>12-security.md</td><td class="n">41</td></tr>
+          <tr><td>4</td><td><code>arc-reverse</code></td><td>phase 2</td><td>Reverse engineers the top-rated product or a named target.</td><td>02-reverse-&lt;target&gt;.md</td><td class="n">74</td></tr>
+          <tr><td>5</td><td><code>arc-market</code></td><td>phase 3</td><td>Demand, revenue, competition and rules by country.</td><td>03-market.md / .html</td><td class="n">52</td></tr>
+          <tr><td>6</td><td><code>arc-ideas</code></td><td>phase 4</td><td>Ideas no studied product has, scored; then the verdict.</td><td>04-ideas.md</td><td class="n">64</td></tr>
+          <tr><td>7</td><td><code>arc-brd</code></td><td>phase 5</td><td>Product interview, then requirements and glossary.</td><td>05-brd.md, 05-glossary.md, adr/</td><td class="n">77</td></tr>
+          <tr><td>8</td><td><code>arc-stack</code></td><td>phase 6</td><td>Tech stack questions, checked on official pages.</td><td>06-stack.md</td><td class="n">71</td></tr>
+          <tr><td>9</td><td><code>arc-system</code></td><td>phase 7</td><td>System design that lasts, at the lowest cost.</td><td>07-system.md</td><td class="n">66</td></tr>
+          <tr><td>10</td><td><code>arc-design</code></td><td>phase 8</td><td>Design questions, screens, states, prototype.</td><td>08-design.md, prototype/</td><td class="n">64</td></tr>
+          <tr><td>11</td><td><code>arc-tickets</code></td><td>phase 9</td><td>All tickets at once with QA cases.</td><td>09-tickets.md, tickets/</td><td class="n">35</td></tr>
+          <tr><td>12</td><td><code>arc-implement</code></td><td>phase 10</td><td>Builds ticket by ticket with developer and reviewer.</td><td>code, 10-implement.md</td><td class="n">57</td></tr>
+          <tr><td>13</td><td><code>arc-spec</code></td><td>check</td><td>Reads the requirements back as stories with pass rules; flags anything vague, missing or contradictory.</td><td>05-spec-check.md</td><td class="n">43</td></tr>
+          <tr><td>14</td><td><code>arc-accept</code></td><td>check</td><td>After each milestone, tries every story in the running product and lists what is missing.</td><td>11-acceptance.md</td><td class="n">36</td></tr>
+          <tr><td>15</td><td><code>arc-security</code></td><td>check</td><td>Tries every role against every action from the permissions table, plus the basics.</td><td>12-security.md</td><td class="n">33</td></tr>
           <tr><td>16</td><td><code>grill</code></td><td><span class="tag t-auto">extra</span></td><td><code>/grill</code> Interview me about any plan until we agree.</td><td>notes</td><td class="n">18</td></tr>
           <tr><td>17</td><td><code>questionnaire</code></td><td><span class="tag t-auto">extra</span></td><td><code>/questionnaire</code> A question you can't answer becomes a form for a lawyer, tutor, client or developer.</td><td>questionnaire file</td><td class="n">19</td></tr>
-          <tr><td>18</td><td><code>explain</code></td><td><span class="tag t-auto">extra</span></td><td><code>/explain</code> Re-explains the last message in simple words.</td><td>nothing</td><td class="n">18</td></tr>
-          <tr><td>19</td><td><code>retro</code></td><td><span class="tag t-auto">extra</span></td><td><code>/retro</code> Looks back at a run and proposes fixes to the skills.</td><td>proposals</td><td class="n">16</td></tr>
+          <tr><td>18</td><td><code>explain</code></td><td><span class="tag t-auto">extra</span></td><td><code>/explain</code> Re-explains the last message in simple words.</td><td>nothing</td><td class="n">20</td></tr>
+          <tr><td>19</td><td><code>retro</code></td><td><span class="tag t-auto">extra</span></td><td><code>/retro</code> Looks back at a run and proposes fixes to the skills.</td><td>proposals</td><td class="n">19</td></tr>
         </tbody>
       </table>
     </div>
@@ -323,7 +323,7 @@ recheck only what is listed above</pre>
     <h2 id="h-files">Files it creates in your project</h2>
 <pre class="card" style="overflow-x:auto;font:13.5px/1.6 ui-monospace,Menlo,Consolas,monospace;margin:0">.arcvance/
   config.json              project settings (shared)
-  me.json                  your language and style        (out of git)
+  me.json                  your style and models          (out of git)
   usage/                   token counts by session
   &lt;idea&gt;/
     state.json             progress, owner, questions, answers, reviews

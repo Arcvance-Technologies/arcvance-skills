@@ -36,7 +36,7 @@ For each flag, propose the fix as a question card in the format of `arcvance/ref
 
 ## 3. Result
 
-The first line is `Result: clear` only when there is no flag left except **Assumed** ones, each listed with its owner. Otherwise `Result: flags`, then the flags and their cards. Arc Pilot asks the cards, the BRD agent applies the answers, and you run again on the new BRD until it is clear.
+The first line is `Result: clear` (the state tool reads the first `Result:` line) only when there is no flag left except **Assumed** ones, each listed with its owner. Otherwise `Result: flags`, then the flags and their cards. Arc Pilot asks the cards, the BRD agent applies the answers, and you run again on the new BRD until it is clear.
 
 File: Result · Stories · Flags (with cards) · Assumed, waiting for the client.
 

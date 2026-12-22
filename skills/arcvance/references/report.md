@@ -8,7 +8,7 @@ People review the HTML; later phases read the short `.md`. You write only data. 
 
 ```json
 {
-  "kind": "market", "lang": "en", "title": "Movie reservation: market", "subtitle": "India first", "date": "2026-01-31",
+  "kind": "market", "title": "Movie reservation: market", "subtitle": "India first", "date": "2026-01-31",
   "summary": ["Three to six findings, the hardest truth first"],
   "tiles": [{ "label": "Tickets sold, India", "value": "900M", "note": "2025", "src": ["a"] }],
   "charts": [
@@ -44,4 +44,4 @@ Add more when they help: fees by app, revenue by company, users by age or device
 - `null` means not found, never zero. No data at all for a required chart: use `missing` and say where you looked.
 - `basis`: `fact` needs a source; `seen` and `guess` need a note or source. Estimates are drawn striped.
 - One unit per chart: same currency, same year. Convert, and put the rate and its date in the note.
-- `lang`: `en`. Write everything in English.
+- Write everything in English.

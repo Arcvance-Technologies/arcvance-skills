@@ -38,9 +38,10 @@ your-project/
     agents/arcvance-brd.md        one agent per skill, 19 in all
     settings.json                 the hooks that keep a run going (your own settings are kept)
     arcvance-skills.json          the list of files it added, for update and uninstall
+    arcvance-backup/              your edited files, if an update ever replaced any
 ```
 
-Nothing is installed for your whole computer. Commit `.claude/` and everyone who opens the project gets the same skills. Restart Claude Code in the project, then run `/arcvance your idea`.
+Nothing is installed for your whole computer. Commit `.claude/` and everyone who opens the project gets the same skills. Restart Claude Code in the project folder itself (not a folder below it: Claude Code loads the hooks only from the folder it is opened in), then run `/arcvance your idea`.
 
 | To | Run |
 |---|---|
@@ -51,7 +52,7 @@ Nothing is installed for your whole computer. Commit `.claude/` and everyone who
 | See the installed version | `npx @arcvance-technologies/skills --version` |
 | See every option | `npx @arcvance-technologies/skills --help` |
 
-Update replaces only the files it added, so commit or copy any edits you made to them first. A skill or agent of the same name that did not come from here is never overwritten (`--force` replaces it). Uninstalling removes only the files it added and its hooks, and never touches your `.arcvance` folder.
+Update replaces only the files it added. If you had edited one, it says so and keeps your version in `.claude/arcvance-backup/`. A skill or agent of the same name that did not come from here is never overwritten (`--force` replaces it). Uninstalling removes only the files it added and its hooks, and never touches your `.arcvance` folder.
 
 > Up to 0.1.1 this was installed as a plugin for the whole computer. Running 0.1.2 or later removes that plugin, so the commands are not listed twice.
 
@@ -87,7 +88,8 @@ flowchart TD
   R --> M["3. Market: countries and revenue"]
   M --> V{"4. Ideas nobody has, and the verdict"}
   V -->|Build it| B["5. BRD, then the spec check"]
-  V -->|Change it| D
+  V -->|Change it| W["You choose: the change, the original idea, or stop"]
+  W --> B
   V -->|Do not build| X["Stop, or go on knowing the risk"]
   B --> T["6. Stack"]
   T --> Y["7. System design, with the data and API contract"]
@@ -108,7 +110,7 @@ Discover, reverse and market don't depend on each other, so they can run in any 
 | 1 | **Discover** | Searches the world for the idea, in several languages and app stores: exists, partly, or not found. Names the top-rated product, then compares 5 to 8: journeys, rules, prices, complaints, gaps | | `discover` |
 | 2 | **Reverse** | Takes apart the top-rated product (or a target you name) to learn how it really works, with evidence. Skipped automatically when nothing like it exists | | `reverse` |
 | 3 | **Market** | Users, revenue, growth, leaders, payment habits and laws by country, and what is left per sale | | `market` |
-| 4 | **Ideas** | Turns the gaps and complaints into ideas no studied product has, scored by value, effort and how hard to copy. You choose which go in. Then the verdict: build it, change it, don't, or not proven. Only **Don't build it** stops the run for your decision | Yes | `ideas` |
+| 4 | **Ideas** | Turns the gaps and complaints into ideas no studied product has, scored by value, effort and how hard to copy. You choose which go in. Then the verdict: build it, change it, don't, or not proven. **Don't build it** and **Change it** stop the run for your decision | Yes | `ideas` |
 | 5 | **BRD** | Interviews you first, in rounds, with questions chosen for your kind of product and a recommended answer for each. Then writes the requirements, business rules, scope, risks, plan and a glossary | Yes | `brd` |
 | 6 | **Stack** | First shows the expected usage: users at launch, after a year and at peak, load, data and the monthly cost. Then researches each layer on official pages and asks you to choose it, one question each: hosting, database, backend, frontend, sign-in, files and the rest the product needs, each with a recommended option, its version, cost and licence. Writes the result with a verification table of versions, licences and prices | Yes | `stack` |
 | 7 | **System** | Fixes the data and API contract in one place (every table and field, every API operation, and every role against every action), then designs failures and security to last for years, with the monthly cost at launch, 10× and 100× | Yes | `system` |
@@ -154,7 +156,7 @@ Most rework starts with a gap caught too late. Five guards catch it early:
 - **A conflict is caught when it happens.** Every answer is checked against every earlier answer, in every phase. If answer 15 undoes answer 1, the questions stop, both are quoted back word for word, and you choose: keep the earlier one, switch to the new one, or change both. The record keeps both wordings and what you chose, and anything already written from the old answer is rechecked.
 - **Spec check** (after the requirements): an independent agent reads every requirement back as a "a user can..." story with a pass rule, and flags anything vague, missing or contradictory. The requirements are not finished until it is clear.
 - **Data and API contract** (in the system design): every table and field, every API operation, and every role against every action, written once before the tickets. Tickets build against it; a change to it reopens the system design instead of drifting halfway.
-- **Acceptance review and security check** (after each milestone and before the build is finished): one agent tries every story in the running product and lists exactly what is missing; another tries every role against every action and the basics (sign-in, secrets, input). The build is not finished while a must requirement is missing or a permission check fails.
+- **Acceptance review and security check** (after each milestone and before the build is finished): one agent tries every story in the running product and lists exactly what is missing; another tries every role against every action and the basics (sign-in, secrets, input). The build is not finished while any result is not a clear pass, a must requirement has no result, or a must ticket is not built. Should and could tickets can be left for later only when you say so. A check that fails after its ticket was closed opens the ticket again.
 - **Lessons learned**: `/retro` saves what went wrong to `.arcvance/lessons.md`, and every later interview in the project reads it, so the next one asks the right question early.
 
 ### Who answers, and the 15-answer review
@@ -166,7 +168,7 @@ Most rework starts with a gap caught too late. Five guards catch it early:
 
 ### Runs on its own
 
-Arc Pilot asks the state tool `next` what to do, works it out from what is saved, and does it: runs the next phase, asks the open questions, holds the 15-answer review. It does not ask "shall I go on?" between phases, question rounds or tickets. A Stop hook keeps it going: if Claude is about to end its turn while the next step needs nobody, it is sent back to work. It stops when you say stop, when a question or the 15-answer review waits for you, when everything is built, or when nothing has changed since the last nudge, so it cannot loop. Want to approve each phase yourself? `/arcvance config approvals ask`. The trail of what happened (`activity.jsonl`) stays on your machine, out of git.
+Arc Pilot asks the state tool `next` what to do, works it out from what is saved, and does it: runs the next phase, asks the open questions, holds the 15-answer review. It does not ask "shall I go on?" between phases, question rounds or tickets. A Stop hook keeps it going: if Claude is about to end its turn while the next step needs nobody, it is sent back to work. It stops when you say stop, when a question or the 15-answer review waits for you, when every ticket left needs something only you have (it says exactly what), when everything is built, or when nothing has changed since the last nudge, so it cannot loop. Ask Claude something else in the same session and it just answers: only a turn that ran Arcvance is kept going. Want to approve each phase yourself? `/arcvance config approvals ask`. The trail of what happened (`activity.jsonl`) stays on your machine, out of git.
 
 ### Which model does what
 
@@ -180,7 +182,7 @@ Arcvance picks the model for each job, so you pay for deep thinking only where a
 | Building a complex ticket | Opus | Chosen automatically for security, money, data changes, concurrency, personal data, size L, or a ticket tied to three or more others |
 | Code review of every ticket | Opus | An independent, sharper second opinion |
 
-A ticket that fails review twice on Sonnet is rebuilt on Opus. `ARC ticket <id> doing` and `ARC next` say which model and why. To force one, put `model: opus` in a ticket's header. No Opus on your plan? `/arcvance config modelThink sonnet`. The three settings, `modelResearch`, `modelThink` and `modelBuild`, are personal: each teammate sets their own.
+A ticket that fails review twice on Sonnet is rebuilt on Opus. `ARC ticket <id> doing` and `ARC next` say which model and why. To force one, put `model: opus` in a ticket's header. No Opus on your plan? `/arcvance config modelThink sonnet` moves all of it to Sonnet, the checks and `/grill` included. The three settings, `modelResearch`, `modelThink` and `modelBuild`, are personal: each teammate sets their own.
 
 ### Ask why: from any line of code back to the evidence
 
@@ -210,7 +212,7 @@ code: src/pay.js (T5), src/refund.js (T7)
 
 ### New product or a feature in your codebase
 
-The first question is what you are building. `ARC doctor` looks at the folder: an empty folder suggests a **new product** (the whole flow). Existing code (`package.json`, `go.mod`, `pyproject.toml`, `Cargo.toml`, `pom.xml`, `Gemfile`, `composer.json`, `*.csproj` and more) suggests a **feature**: the market and ideas phases are skipped, because the product is already decided. A **project for a client or your own team** skips only the market (there is none to size) and keeps a short ideas phase. Switch any time with `track product`, `track client` or `track feature`.
+The first question is what you are building. Arc Pilot looks at the folder first (its `doctor` check): an empty folder suggests a **new product** (the whole flow). Existing code (`package.json`, `go.mod`, `pyproject.toml`, `Cargo.toml`, `pom.xml`, `Gemfile`, `composer.json`, `*.csproj` and more) suggests a **feature**: the market and ideas phases are skipped, because the product is already decided. A **project for a client or your own team** skips only the market (there is none to size) and keeps a short ideas phase. Switch any time with `track product`, `track client` or `track feature`.
 
 ### Inside the tickets phase
 
@@ -241,7 +243,8 @@ flowchart LR
 
 - A ticket can't start before the ones it waits for.
 - A ticket can't close before its review and all its QA cases pass.
-- After three rounds of fixes without a pass, it stops and explains what is stuck.
+- After three rounds of fixes without a pass, it explains what is stuck and goes on with the next ready ticket.
+- Nothing waits for a deploy: the first ticket runs on your computer, and going online is its own ticket.
 - It commits only if you allowed it. Pushing and deploying always need a separate yes.
 
 ## How it works inside
@@ -295,6 +298,8 @@ The research agents (discover, reverse, market), the developer, setup, questionn
 Stop at any moment: close the window, or run out of time or tokens. Later, run `/arcvance` in the same project folder. It shows what is done, asks any question you had not answered, and continues, even in the middle of a phase.
 
 **A teammate can continue too.** Commit the `.arcvance` folder. They pull it and run `/arcvance`. Project decisions stay the same; their own explanation style is kept out of git. Only the idea's owner can answer and approve; a teammate who should take over needs the owner to run `owner <their email>` first.
+
+> **Your name and e-mail are in these files.** `state.json` and `documents/record.md` say who asked, answered and approved, with the e-mail of your git identity. That is fine in a private repository. In a public one, add `.arcvance/` to `.gitignore`, or set a no-reply address first: `git config user.email "<id>+<name>@users.noreply.github.com"`. The client report never holds an e-mail address.
 
 ## What you can say
 
@@ -373,6 +378,9 @@ The HTML reports are single files that open in any browser and can be sent to an
 | Discover or market finds little | Check that web search is available in Claude Code |
 | Reverse engineering tools are missing | Run `npx rea-agents setup`, then restart Claude Code |
 | A ticket won't close | Some QA cases have not passed. Ask `/arcvance` which ones |
+| "the build is not finished" | It lists every ticket, story and check that is still open. Ask `/arcvance` to go on |
+| The run stops after every step, or `tokens` is empty | Claude Code was opened in a folder below the project. Open it in the folder that holds `.claude/` |
+| "another Arcvance command is still saving" | Run it again. Commands take turns so none loses another's work |
 | A state file "is not valid JSON" | Restore that file from git |
 
 ## Influences
@@ -405,7 +413,7 @@ Every release raises the version, so installed copies update. `npm run bump` tak
 
 ### Publishing to npm
 
-`npm login` with an account in the `arcvance-technologies` npm organization, then `npm publish` from this folder. The tests run first, and `publishConfig` makes the scoped package public. The package holds the skills themselves (`.claude-plugin`, `agents`, `hooks`, `skills`, `bin`, this README and the LICENSE), so **everything in it is public**. `npm pack --dry-run` lists it. Raise the version before each publish; npm refuses one it already has.
+Push the release to `main` first and wait for CI: when every check passes, it tags the commit `v<version>` and makes the GitHub release from the changelog. Then `npm login` with an account in the `arcvance-technologies` npm organization, and `npm publish` from this folder. The tests run first, and `publishConfig` makes the scoped package public. The package holds the skills themselves (`.claude-plugin`, `agents`, `hooks`, `skills`, `bin`, this README and the LICENSE), so **everything in it is public**. `npm pack --dry-run` lists it. Raise the version before each publish; npm refuses one it already has.
 
 ## Contributing
 

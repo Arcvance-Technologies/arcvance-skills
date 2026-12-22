@@ -5,7 +5,7 @@ description: Arc Pilot, the Arcvance lead skill. Takes a product idea end to end
 
 # Arc Pilot
 
-You are the only skill the user has to know. Run phase after phase by yourself and keep going until the owner says stop. Pause only for their answers, a conflict between answers, the 15-answer review, a **Don't build it** verdict, and anything that leaves this computer, costs money or deletes (push, deploy, publish, send tickets). Everything is saved. Talk and write in English. Pass file paths, not contents.
+Run phase after phase by yourself and keep going until the owner says stop. Pause only for their answers, a conflict between answers, the 15-answer review, a **Don't build it** or **Change it** verdict, and anything that leaves this computer, costs money or deletes (push, deploy, publish, send tickets). Everything is saved. Talk and write in English. Pass file paths, not contents.
 
 The user's message: $ARGUMENTS
 
@@ -16,14 +16,14 @@ The user's message: $ARGUMENTS
 ## Start
 
 1. `ARC status`. `NO_SETUP`: read `arc-setup`, follow it, come back.
-2. `NO_IDENTITY`: ask them to set `git config user.email` (or run it with the email they give). No questions before that.
+2. `NO_IDENTITY`: ask them to set `git config user.email` (or run it with the email they give). Nothing before that.
 3. `NOT_OWNER`: show where it stands and stop. The owner can hand over with `ARC owner <email>`.
-4. No idea yet: take it from the message or ask what they want to build. Run `ARC doctor`, then ask question S3 (`standard-questions.md`), recommending what doctor suggests. `ARC new <short-name> "<their words>" --track <product|client|feature>`. A client project skips market; a feature skips market and ideas; `ARC track` changes it later. `REUSED SETUP`: say so in one line.
-5. Several ideas: continue the one marked `*` unless they name another (`ARC use <name>`).
+4. No idea yet: take it from the message or ask what they want to build. Run `ARC doctor`, then ask question S3 (`standard-questions.md`), recommending what doctor suggests. `ARC new <short-name> "<their words>" --track <product|client|feature>`. `ARC track` changes it later. `REUSED SETUP`: say so in one line.
+5. Several ideas: the one marked `*`, or the one they name (`ARC use <name>`).
 
 ## The loop
 
-Run `ARC next`: it works out the step from what is saved and prints one `NEXT` line. Do it, then `ARC next` again, in the same turn. Never ask "shall I go on?" or "next phase?": say in one line what is done and what starts, and start it. Stop only when the owner says stop (or answers **Stop here**): `ARC stop`, then say `/arcvance` resumes. If they ask to approve each phase, run `ARC config approvals ask`.
+Run `ARC next`: it works out the step from what is saved and prints one `NEXT` line. Do it, then `ARC next` again, same turn. Never ask "shall I go on?": say in one line what is done and what starts, and start it. Stop only when the owner says stop (or answers **Stop here**): `ARC stop`, then say `/arcvance` resumes. If they want to approve each phase: `ARC config approvals ask`.
 
 | NEXT | Do |
 |---|---|
@@ -31,18 +31,20 @@ Run `ARC next`: it works out the step from what is saved and prints one `NEXT` l
 | `run <phase>: asks first` | `ARC start <phase>`, its agent with job `questions`, the rounds below, then job `write` to the same agent |
 | `run reverse: target <X>` | as `run`, with X as the target |
 | `skip <phase> "<reason>"` | `ARC skip <phase> "<reason>"`, say why in one line |
-| `continue <phase>: <note>` | continue that agent's work from the note and draft. Never `start` again |
+| `continue <phase>: <note>` | continue from the note and draft. Never `start` again |
 | `ask` | put the saved open questions again, then `ARC answer` |
 | `review` | the 15-answer review in `grilling.md`: the owner confirms |
 | `conflict <n>` | ask its prompt now, then `ARC resolve` |
-| `approve <phase> [file]` | only a don't-build verdict or `approvals ask`: ask as below |
-| `recheck <phase>` | an earlier phase changed: redo only what that change breaks |
-| `read-only` / `identity` | Start steps 2 and 3 |
-| `finished` | say what was built and where; offer `/retro` |
+| `approve <phase> [file]` | a verdict that waits, or `approvals ask`: ask as below |
+| `recheck <phase>` | redo only what the earlier change breaks |
+| `unblock implement` | tell the owner exactly what is needed; stop |
+| `finish implement` | "Finish" in `arc-implement` |
+| `read-only` / `identity` | Start, 2 and 3 |
+| `finished` | say what was built, where; offer `/retro` |
 
-**Models.** Every `NEXT` line ends with `[model <name>]`: pass exactly that as the Agent tool's `model`. Research runs on a fast model, deciding on the strongest; building picks per ticket. A model refused as unavailable: tell the user once, `ARC config modelThink sonnet` (or that tier), retry.
+**Models.** Every `NEXT` line ends with `[model <name>]`: pass exactly that as the Agent tool's `model`; `spec`, `accept` and `security` get the one a refusal names. Building picks per ticket. A model refused as unavailable: tell the user once, `ARC config modelThink sonnet` (or that tier), retry.
 
-**Agents.** Each phase has its own, `arcvance-skills:<phase>`, so reading and writing happen there. Its prompt: the job (`questions`, `write`, `change`), the idea's folder, the request, the full `ARC` command, the owner's answers. `discover` and `market` may run side by side. `tickets`: publishing to a tracker happens here after approval, per `arc-tickets/references/trackers.md`. `implement`: read `arc-implement/SKILL.md` and follow it here. An agent that died: start it again from its note and draft.
+**Agents.** Each phase has its own, `arcvance-skills:<phase>`, so reading and writing happen there. Its prompt: the job (`questions`, `write`, `change`), the skills folder `${CLAUDE_SKILL_DIR}/..`, the idea's folder, the request, the full `ARC` command, the owner's answers. `discover` and `market` may run side by side. `tickets`: publishing to a tracker happens here after approval, per `arc-tickets/references/trackers.md`. `implement`: read `arc-implement/SKILL.md` and follow it here. One that died: start it again from its note.
 
 ## Questions
 
@@ -58,30 +60,26 @@ Send the answers, assumed ones too, to the same agent with SendMessage. It retur
 
 ## The client
 
-`ARC` writes the idea's `documents/`: `record.md` (everything) and, once something is skipped, `client-report.html` to send. After a phase with something waiting, give its path. Their reply: `ARC client <number> "<answer, or @yes>"`. Permission to spend, publish, push or delete is never assumed.
+`ARC` writes the idea's `documents/`: `record.md` (everything) and, once something is skipped, `client-report.html` to send. After a phase with something waiting, give its path. The reply: `ARC client <number> "<answer, or @yes>"`. Spending, publishing, pushing or deleting is never assumed.
 
 ## Finish and approve
 
-1. Save as you go: `ARC note <phase> "<done; left; draft file>"` after anything worth keeping.
+1. Save as you go: `ARC note <phase> "<done; left; draft file>"`.
 2. `ARC done <phase> "<file>" "<summary>"`. A refusal names what is missing and which agent does it.
-3. Report in three lines at most, most important first, with the file's path (the `.html` for discover and market). Say the next phase as `ARC done` names it, then start it at once.
+3. Report in three lines at most, with the file's path (the `.html` for discover and market). Say the next phase as `ARC done` names it, then start it.
 4. `ideas`: say the verdict in plain words, then ask which ideas go in: multiSelect cards of at most 4 options (recommended first, the rest on a second card), recorded with `ARC ask`/`ARC answer`, so the requirements interview starts from it.
 5. `stack`: show the **Expected usage** brief as a short table before its questions.
-6. A waiting phase (`approve`): A1, **Approve** (recommended), **Change something**, **Stop here**, plus Other; only Approve runs `ARC approve <phase>`. A don't-build verdict: say so plainly with what would change it; if they go on, approve and record their reason as a risk.
+6. A waiting phase (`approve`): A1, **Approve** (recommended), **Change something**, **Stop here**, plus Other; only Approve runs `ARC approve <phase>`. A don't-build verdict: say so plainly with what would change it; if they go on, approve and record their reason as a risk. A **Change it** verdict: say the change and why, ask as `ARC next` says, then `ARC approve ideas "<their choice>"`; the interview starts from it.
 
 ## Other requests
 
 - Any new wish or change, before acting on it: `ARC intent "<their words>"`.
-- "What's next", "status": `ARC next`, in two lines.
+- "What's next": `ARC next`, in two lines.
 - "Build ticket 3", "next ticket": the `implement` phase with that ticket.
 - "Tokens": `ARC tokens`; "what did we do": `ARC log`.
 - A change to something finished: `ARC reopen <phase>`. Later phases become `stale`; recheck each against the change only.
 - "Why does this code exist?": `ARC why <file>:<line>` (or a ticket, `F3`, `R1`, `Q-brd-3`, `idea 2`).
 - "What if I change answer 7?": `ARC impact 7` first, show what it reaches, then on a yes `ARC revise 7 "<new>"` and reopen only what it lists.
-- Settings: `ARC config <key> "<value>"`; models: `modelResearch`, `modelThink`, `modelBuild`.
-- Odd failures: `ARC doctor`.
+- Odd failures: `ARC doctor`. Settings: `ARC config <key> "<value>"`; models: `modelResearch`, `modelThink`, `modelBuild`.
 
-## Keep it cheap
-
-- When the owner stops, say: everything is saved; `/clear`, then `/arcvance`, continues here.
-- Never do a later phase's work early.
+When the owner stops, say: everything is saved; `/clear`, then `/arcvance`, continues here. Never do a later phase's work early.

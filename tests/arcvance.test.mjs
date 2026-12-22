@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { PHASES, ticketModel, existingCode, checkFinish } from '../skills/arcvance/scripts/arc.mjs';
+import { spawn, spawnSync } from 'node:child_process';
+import { PHASES, ticketModel, existingCode, checkFinish, mustIds, resultWord, ticketIdsIn, usedArcPilot } from '../skills/arcvance/scripts/arc.mjs';
 import { REQUIRED, check, render } from '../skills/arcvance/scripts/report.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -60,7 +60,7 @@ test('a half-finished phase resumes from its note', () => {
 test('a teammate keeps the project choices and is never asked for a language', () => {
   const d = idea();
   ok(d, 'config', 'style', 'technical');
-  assert.equal(fs.readFileSync(path.join(d, '.arcvance/.gitignore'), 'utf8'), 'me.json\n*/activity.jsonl\n');
+  assert.equal(fs.readFileSync(path.join(d, '.arcvance/.gitignore'), 'utf8'), 'me.json\n*/activity.jsonl\n.lock*\n');
   fs.rmSync(path.join(d, '.arcvance/me.json')); // what a fresh clone looks like
   const s = ok(d, 'status');
   assert.doesNotMatch(s, /NO_LANGUAGE/); assert.match(s, /"tracker":"local"/); assert.match(s, /movies\*/); assert.doesNotMatch(s, /technical/);
@@ -381,8 +381,8 @@ test('every question is multiple choice with a typed way out, and the run never 
   assert.match(read('skills/arcvance/SKILL.md'), /Never ask "shall I go on\?"/);
   assert.match(read('skills/arc-setup/SKILL.md'), /\*\*Other\*\*/);
   assert.match(read('skills/arc-tickets/SKILL.md'), /goes straight on to building, ticket after ticket, without asking/);
-  assert.match(read('skills/arc-implement/SKILL.md'), /Keep going by default/);
-  assert.match(read('skills/arc-implement/SKILL.md'), /Never mark such a case passed/);
+  assert.match(read('skills/arc-implement/SKILL.md'), /Work through the ready tickets without a gate before, between or after them/);
+  assert.match(read('skills/arc-implement/SKILL.md'), /Never pass such a case/);
 });
 
 test('a QA result is written to its own table row, not to a look-alike line elsewhere', () => {
@@ -636,6 +636,7 @@ test('a setup in a folder above the repository is not borrowed', () => {
   assert.match(ok(inner, 'status'), /NO_SETUP/);
   const sub = path.join(d, 'docs'); fs.mkdirSync(sub);
   assert.doesNotMatch(ok(sub, 'status'), /NO_SETUP/);
+  assert.match(ok(sub, 'status'), /SUBFOLDER: the project is/); assert.doesNotMatch(ok(d, 'status'), /SUBFOLDER/);
   // The code folder the owner chose, with its own git, still belongs to the project.
   ok(d, 'config', 'codeFolder', 'app');
   assert.doesNotMatch(ok(path.join(inner), 'status'), /NO_SETUP/);
@@ -880,8 +881,9 @@ test('every intent is kept, the documents follow each change, and hostile text i
   const before = doc(d, 'record.md');
   ok(d, 'documents');
   assert.equal(doc(d, 'record.md'), before, 'making them again changes nothing');
-  ok(d, 'config', 'docs', 'Gujarati'); ok(d, 'documents');
-  assert.match(doc(d, 'client-report.html'), /lang="gu"/);
+  // English only, whatever an older setup saved.
+  ok(d, 'config', 'docs', 'Hindi'); ok(d, 'documents');
+  assert.match(doc(d, 'client-report.html'), /lang="en"/);
 });
 
 test('building on an unconfirmed assumption is said out loud, not blocked', () => {
@@ -907,7 +909,7 @@ test('every skill starts its own agent; Arc Pilot runs them all', () => {
 
 test('the run is English only: no language question in setup', () => {
   const read = (f) => fs.readFileSync(path.join(repo, f), 'utf8');
-  assert.doesNotMatch(read('skills/arc-setup/SKILL.md'), /Hindi|Gujarati|हिन्दी|ગુજરાતી/);
+  for (const f of ['skills/arc-setup/SKILL.md', 'skills/arcvance/scripts/documents.mjs', 'skills/arcvance/scripts/report.mjs', 'skills/arcvance/scripts/arc.mjs']) assert.doesNotMatch(read(f), /Hindi|Gujarati|Devanagari|[\u0900-\u097F\u0A80-\u0AFF]/, f);
   assert.doesNotMatch(read('skills/arcvance/SKILL.md'), /NO_LANGUAGE/);
   assert.doesNotMatch(ok(idea(), 'status'), /NO_LANGUAGE/);
 });
@@ -937,4 +939,172 @@ test('the stop hook keeps Arc Pilot going until the owner stops it', () => {
   ok(d, 'next');
   assert.equal(stop().decision, 'block', 'running Arc Pilot again picks the run back up');
   failsAs('bob@example.com', d, /only asha/, 'stop');
+});
+
+// ---------- 0.1.5: checks that could be passed by accident ----------
+
+const ACC = '| Req | Story | Result | What was done and seen |\n|---|---|---|---|\n';
+const SEC = '| Role and action | Expected | Result | Request made and response |\n|---|---|---|---|\n';
+const finishDir = (brd, acc, sec) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arc-gate-'));
+  fs.writeFileSync(path.join(dir, '05-brd.md'), brd);
+  fs.writeFileSync(path.join(dir, '11-acceptance.md'), ACC + acc);
+  fs.writeFileSync(path.join(dir, '12-security.md'), SEC + sec);
+  return checkFinish(dir, { phases: { brd: { file: '05-brd.md' } } }).join('\n');
+};
+const F1 = '| F1 | Book | must | x | Q-brd-1 |\n';
+const BOOKED = '| F1 | A parent can book | pass | booked lesson 4 |\n';
+const SAFE = '| Staff sees branch 2 | deny | pass | 403 |\n';
+
+test('only a clear pass finishes the build: any other wording of a result blocks it', () => {
+  assert.equal(finishDir(F1, BOOKED, SAFE), '');
+  assert.equal(finishDir(F1, '| **F1** | A parent can book | ✅ Pass | ok |\n', SAFE), '');
+  assert.equal(finishDir(F1, '| F1 | A parent can book | deferred: needs a real phone | Asha checks it |\n', SAFE), '');
+  for (const said of ['fail', 'FAILED', 'not tested', 'pass, but refunds do not work', 'mostly', '', '❌ pass']) {
+    assert.match(finishDir(F1, `| F1 | A parent can book | ${said} | x |\n`, SAFE), /11-acceptance\.md: "F1 \/ A parent can book" has (no result|the result)/, said);
+  }
+  for (const said of ['fail', '**Fail**', 'fail: refund made', 'FAILED (200)']) assert.match(finishDir(F1, BOOKED, `${SAFE}| Staff refunds | deny | ${said} | 200 |\n`), /security check failed for: Staff refunds/, said);
+  for (const said of ['not tested', 'n/a', 'pass?', '']) assert.match(finishDir(F1, BOOKED, `${SAFE}| Staff refunds | deny | ${said} | - |\n`), /12-security\.md: "Staff refunds" has (no result|the result)/, said);
+  assert.equal(resultWord('pass, but slow', ['pass', 'fail']), null);
+});
+
+test('naming a requirement is not checking it, and one good story does not hide a bad one', () => {
+  const two = `${F1}| F2 | Pay | must | x | Q-brd-2 |\n`;
+  assert.match(finishDir(two, `${BOOKED}\nF2 was not looked at.\n`, SAFE), /does not check F2/);
+  assert.match(finishDir(F1, `${BOOKED}| F1 | A parent can cancel | partial | no 2-hour limit |\n`, SAFE), /found F1 missing or partial/);
+  // The same role on two rows, with role and action in their own columns.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arc-gate-'));
+  fs.writeFileSync(path.join(dir, '11-acceptance.md'), ACC + BOOKED);
+  fs.writeFileSync(path.join(dir, '12-security.md'), '| Role | Action | Expected | Result |\n|---|---|---|---|\n| Staff | see branch 2 | deny | pass |\n| Staff | refund | deny | fail |\n');
+  assert.match(checkFinish(dir, { phases: {} }).join('\n'), /security check failed for: Staff \/ refund/);
+  // A table of proposed tickets under the results is not a result.
+  assert.equal(finishDir(F1, `${BOOKED}\n| Req | What is wrong | Ticket |\n|---|---|---|\n| F1 | nothing now | - |\n`, SAFE), '');
+});
+
+test('a must requirement is found however its row is written', () => {
+  assert.deepEqual(mustIds('| F1 | Plain | must | x | a |\n| **F2** | Bold | **must** | x | a |\n| F3 | A \\| B | must | x | a |\n  | F4 | Indented | Must have | x | a |\n| F5 | Later | could | x | must ask |'), ['F1', 'F2', 'F3', 'F4']);
+  assert.deepEqual(mustIds('| ID | Area | Requirement | Priority | From |\n|---|---|---|---|---|\n| F1 | Pay | You must sign in | should | a |\n| F2 | Pay | Card | must | a |'), ['F2'], 'the Priority column decides, not the word in the text');
+});
+
+const builder = (tickets) => {
+  const d = idea();
+  const dir = path.join(d, '.arcvance/movies');
+  const f = path.join(dir, 'state.json');
+  const s = JSON.parse(fs.readFileSync(f, 'utf8'));
+  for (const p of PHASES.slice(0, -1)) s.phases[p] = { status: 'done', file: `${p}.md`, at: s.created };
+  s.phases.implement = { status: 'doing' };
+  fs.writeFileSync(f, JSON.stringify(s));
+  fs.mkdirSync(path.join(dir, 'tickets'));
+  for (const [id, status, priority, needs, qa] of tickets) fs.writeFileSync(path.join(dir, 'tickets', `${id}.md`), `---\nid: ${id}\ntitle: "[Area] Someone can do ${id}"\npriority: ${priority}\narea: Area\nstatus: ${status}\nneeds: [${needs}]\n---\n## QA testing\n| ID | Type | Start with | Steps | Expected | Run | Result |\n|---|---|---|---|---|---|---|\n| QA-${id}.1 | normal | a | b | c | auto | ${qa} |\n`);
+  fs.writeFileSync(path.join(dir, '10-implement.md'), 'log');
+  fs.writeFileSync(path.join(dir, '11-acceptance.md'), ACC + BOOKED);
+  fs.writeFileSync(path.join(dir, '12-security.md'), SEC + SAFE);
+  return d;
+};
+
+test('a build with tickets left is not finished; the owner may leave out what is not a must', () => {
+  const end = ['done', 'implement', '10-implement.md', 's'];
+  fails(builder([[1, 'done', 'must', '', 'pass'], [2, 'todo', 'must', '', '']]), /must tickets are not built: 2 \[Area\]/, ...end);
+  fails(builder([[1, 'done', 'must', '', 'pass'], [2, 'blocked', 'must', '', '']]), /must tickets are not built: 2/, ...end, '--leave', '2');
+  const d = builder([[1, 'done', 'must', '', 'pass'], [2, 'todo', 'could', '', '']]);
+  fails(d, /not built: 2[\s\S]*ask the owner[\s\S]*--leave "2"/, ...end);
+  failsAs('bob@example.com', d, /only asha/, ...end, '--leave', '2');
+  assert.match(ok(d, ...end, '--leave', '2'), /every phase is finished[\s\S]*left for later, as the owner agreed: ticket 2/);
+});
+
+test('a check that fails after its ticket was closed opens the ticket and the build again', () => {
+  const d = builder([[1, 'done', 'must', '', 'pass']]);
+  assert.match(ok(d, 'next'), /NEXT finish implement: every ticket is done[\s\S]*\[model opus\]/);
+  ok(d, 'done', 'implement', '10-implement.md', 's');
+  assert.match(ok(d, 'qa', '1', 'fail', 'QA-1.1', '--evidence', 'the total is wrong'), /open again \(todo\)[\s\S]*the build was finished and is open again/);
+  assert.match(ok(d, 'tickets'), /1 \| todo \(ready\)/);
+  assert.match(ok(d, 'next'), /NEXT recheck implement/);
+});
+
+test('when only the owner can unblock the build, next says what is needed and the hook lets Claude stop', () => {
+  const d = builder([[1, 'doing', 'must', '', ''], [2, 'todo', 'must', '1', '']]);
+  ok(d, 'ticket', '1', 'blocked', '--needs', 'a Stripe test account: costs $0, see $& docs');
+  assert.match(ok(d, 'next'), /NEXT unblock implement:[\s\S]*ticket 1 \[Area\][^:]*: a Stripe test account: costs \$0, see \$& docs\. Waiting for them: 2/);
+  const file = path.join(d, 't.jsonl');
+  fs.writeFileSync(file, JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', input: { command: 'node "/x/arc.mjs" next' } }] } }));
+  assert.equal(arc(d, ['hook'], JSON.stringify({ hook_event_name: 'Stop', cwd: d, transcript_path: file, session_id: `b${process.pid}` })).stdout, '');
+  ok(d, 'ticket', '1', 'todo');
+  assert.doesNotMatch(fs.readFileSync(path.join(d, '.arcvance/movies/tickets/1.md'), 'utf8'), /^blocked:/m);
+  assert.match(ok(d, 'next'), /NEXT continue implement/);
+});
+
+test('commands that save at the same moment never lose each other\'s work', async () => {
+  const d = idea();
+  ok(d, 'start', 'discover');
+  const n = 12;
+  const codes = await Promise.all([...Array(n)].map((_, i) => new Promise((done) => {
+    spawn('node', [script, 'intent', `wish ${i}`], { cwd: d, env: as('asha@example.com') }).on('close', done);
+  })));
+  assert.deepEqual(codes, Array(n).fill(0));
+  const s = JSON.parse(fs.readFileSync(path.join(d, '.arcvance/movies/state.json'), 'utf8'));
+  assert.deepEqual(s.intents.map((x) => x.text).sort(), [...Array(n)].map((_, i) => `wish ${i}`).sort());
+  assert.ok(!fs.existsSync(path.join(d, '.arcvance/.lock')), 'the lock is given back');
+  // A lock left by a command that was killed does not stop the next one.
+  const dead = spawnSync('node', ['-e', '']).pid;
+  fs.writeFileSync(path.join(d, '.arcvance/.lock'), `${dead} x`);
+  ok(d, 'intent', 'after a crash');
+});
+
+test('the hook leaves an unrelated question alone, and still sees a turn that ran Arc Pilot', () => {
+  const user = (content, more = {}) => ({ type: 'user', message: { content }, ...more });
+  const bash = (command) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', input: { command } }] } });
+  const ran = [user('/arcvance salon'), bash('node "/x/arc.mjs" next')];
+  assert.equal(usedArcPilot(ran), true);
+  assert.equal(usedArcPilot([...ran, user('what does this regex do?'), bash('grep -n x y')]), false);
+  assert.equal(usedArcPilot([...ran, user('how many tokens?'), bash('node "/x/arc.mjs" tokens')]), false, 'looking something up is not running it');
+  assert.equal(usedArcPilot([...ran, user([{ type: 'tool_result', content: 'ok' }]), user('Stop hook feedback: go on', { isMeta: true }), user('<task-notification>done</task-notification>', { origin: { kind: 'task-notification' } }), user('summary', { isCompactSummary: true })]), true, 'messages Claude Code writes itself are the same turn');
+  assert.equal(usedArcPilot([...ran, user('thanks'), user('<command-name>/arcvance</command-name>')]), true);
+  assert.equal(usedArcPilot([user('hi'), bash("node '/x/arc.mjs' done discover a.md s")]), true);
+});
+
+test('a "Change it" verdict waits for the owner to choose, and keeps the choice', () => {
+  const d = idea();
+  for (const p of ['discover', 'reverse', 'market']) ok(d, 'skip', p, 'test');
+  ok(d, 'start', 'ideas');
+  fs.writeFileSync(path.join(d, '.arcvance/movies/04-ideas.md'), `**Change it**: only for salons\n${BODY.ideas}`);
+  assert.match(ok(d, 'done', 'ideas', '04-ideas.md', 'narrow it'), /the verdict is to change it first \(waits for the owner/);
+  assert.match(ok(d, 'next'), /NEXT approve ideas: the verdict is to change it first[\s\S]*Take the change \/ Keep the original idea \/ Stop here/);
+  fails(d, /finish, approve or skip first: ideas/, 'start', 'brd');
+  ok(d, 'approve', 'ideas', 'Take the change: only for salons');
+  assert.match(ok(d, 'next'), /NEXT run brd/);
+  assert.match(fs.readFileSync(path.join(d, '.arcvance/movies/documents/record.md'), 'utf8'), /On new ideas and the verdict: Take the change: only for salons/);
+});
+
+test('a commit names its ticket at the start; look-alikes are not tickets', () => {
+  assert.deepEqual(ticketIdsIn('T5 [Pay] Parent pays'), [5]);
+  assert.deepEqual(ticketIdsIn('feat(pay): T5, T6 Parent pays'), [5, 6]);
+  assert.deepEqual(ticketIdsIn('Fix rounding, see ticket #7'), [7]);
+  for (const other of ['Move to t3 instance', 'create-t3-app', 't3 stack', 'Upgrade the T4 GPU image']) assert.deepEqual(ticketIdsIn(other), [], other);
+});
+
+test('impact finds the code from any folder, and one round never asks the same thing twice', () => {
+  const d = builder([[1, 'done', 'must', '', 'pass']]);
+  const t = path.join(d, '.arcvance/movies/tickets/1.md');
+  fs.writeFileSync(t, fs.readFileSync(t, 'utf8').replace('needs: []', 'needs: []\ncovers: [F1]'));
+  fs.writeFileSync(path.join(d, '.arcvance/movies/05-brd.md'), F1);
+  const app = path.join(d, 'app'); fs.mkdirSync(path.join(app, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(app, 'src/pay.js'), '1');
+  for (const a of [['init', '-q'], ['add', '.'], ['commit', '-qm', 'T1 pay']]) assert.equal(spawnSync('git', a, { cwd: app, env: as('asha@example.com') }).status, 0);
+  ok(d, 'config', 'codeFolder', './app');
+  for (const from of [d, path.join(app, 'src')]) assert.match(ok(from, 'impact', 'F1'), /code: src\/pay\.js \(T1\)/);
+
+  const i = idea(); ok(i, 'start', 'discover');
+  const card = (id) => `id: ${id}\nquestion: Who pays?\noptions: A | B`;
+  fails(i, /questions 1 and 2 of this round are the same/, 'ask', 'discover', card('Q-d-1'), card('Q-d-1'));
+  fails(i, /questions 1 and 2 of this round are the same/, 'ask', 'discover', card('Q-d-1'), card('Q-d-2'));
+});
+
+test('the model setting reaches every agent, the checks included', () => {
+  const d = builder([[1, 'done', 'must', '', 'pass']]);
+  fs.rmSync(path.join(d, '.arcvance/movies/12-security.md'));
+  ok(d, 'config', 'modelThink', 'sonnet');
+  assert.match(ok(d, 'next'), /NEXT finish implement[\s\S]*\[model sonnet\]/);
+  fails(d, /security agent \(arc-security\) with model sonnet/, 'done', 'implement', '10-implement.md', 's');
+  const read = (f) => fs.readFileSync(path.join(repo, f), 'utf8');
+  for (const n of ['grill', 'retro']) assert.match(read(`skills/${n}/SKILL.md`), /modelThink/, n);
 });

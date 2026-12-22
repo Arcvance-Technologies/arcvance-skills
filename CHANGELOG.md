@@ -4,6 +4,32 @@ All notable changes to `@arcvance-technologies/skills` are listed here. The proj
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-22
+
+Fixes from a full review of 0.1.4. **If you are building with 0.1.4, update:** a build could be called finished when it was not.
+
+### Fixed
+- **Only a clear pass finishes a build.** `done implement` caught the exact words `partial`, `missing` and `fail`, and let anything else through ("FAILED", "fail: refund made", "not tested"). Now every result must be a known word, every must requirement needs its own result, and every story counts, not only the first one of a requirement.
+- **A build with tickets left is not finished.** Must tickets have to be built. Should and could tickets can be left only when the owner agrees (`--leave`). A QA case that fails after its ticket was closed opens the ticket, and the build, again.
+- **Must requirements are always found**, also in bold, with an escaped `|`, or with other columns. Every check now reads tables with the same code.
+- **Nothing is lost when two agents save at the same moment.** Commands that change the state take turns.
+- **A deploy or an account no longer blocks the whole build.** The first ticket runs on your computer, and going online is its own ticket. When only you can unblock the build, `next` says exactly what is needed (`ticket <id> blocked --needs "<what>"`).
+- **The Stop hook leaves other questions alone.** Only a turn that ran Arcvance is kept going.
+- **A "Change it" verdict asks you first**: take the change, keep the original idea, or stop. Before, it went straight on.
+- `config modelThink` now reaches the spec, acceptance and security checks, `/grill` and `/retro`.
+- Agents find their files when Claude Code is opened in a folder below the project, and `status` says that hooks do not run there.
+- `impact` finds the code from any folder. "t3 instance" in a commit message is no longer read as ticket 3. The same question cannot be asked twice in one round.
+- The installer checks `settings.json` before it copies anything, and an interrupted install can simply be run again.
+- `update` and `uninstall` keep files you had edited in `.claude/arcvance-backup/`, and leave a hook of yours alone even when it sits beside ours.
+
+### Security
+- The installer no longer follows paths outside `.claude/skills` and `.claude/agents` in a project's file list, or links that lead out of the project. A tampered list could delete other files on `update` or `uninstall`.
+
+### Changed
+- The Hindi and Gujarati texts of the client report and the charts are removed: Arcvance is in English.
+- The README says that your name and e-mail are saved in `.arcvance/`, and what to do in a public repository.
+- CI also runs on `main`, and tags and releases each new version there.
+
 ## [0.1.4] - 2026-12-21
 
 ### Changed

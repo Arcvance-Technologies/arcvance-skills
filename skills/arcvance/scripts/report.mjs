@@ -8,11 +8,7 @@ export const REQUIRED = {
   discover: { features: 'matrix', ratings: 'bar', complaints: 'bar', ideas: 'scatter', journey: 'bar' },
   market: { users: 'bar', revenue: 'bar', growth: 'line', share: 'stacked', payments: 'stacked', sale: 'waterfall', size: 'product', countries: 'table' },
 };
-const UI = {
-  en: { notFound: 'not found', fact: 'Sourced', seen: 'Observed', guess: 'Estimate', table: 'Show the numbers', sources: 'Sources', summary: 'Main findings', yes: 'Yes', partly: 'Partly', no: 'No', coverage: 'Have it', other: 'Unknown', left: 'What is left', result: 'Result', source: 'Source', read: 'read', basis: 'Basis', missing: 'No reliable data', effort: 'Effort', value: 'Value to users' },
-  hi: { notFound: 'नहीं मिला', fact: 'स्रोत सहित', seen: 'खुद देखा', guess: 'अनुमान', table: 'आंकड़े देखें', sources: 'स्रोत', summary: 'मुख्य बातें', yes: 'हाँ', partly: 'आंशिक', no: 'नहीं', coverage: 'कितनों में है', other: 'अज्ञात', left: 'बचा हुआ', result: 'परिणाम', source: 'स्रोत', read: 'पढ़ा', basis: 'आधार', missing: 'भरोसेमंद डेटा नहीं मिला', effort: 'मेहनत', value: 'उपयोगकर्ता को लाभ' },
-  gu: { notFound: 'મળ્યું નથી', fact: 'સ્ત્રોત સાથે', seen: 'જાતે જોયું', guess: 'અંદાજ', table: 'આંકડા જુઓ', sources: 'સ્ત્રોતો', summary: 'મુખ્ય તારણો', yes: 'હા', partly: 'આંશિક', no: 'ના', coverage: 'કેટલામાં છે', other: 'અજ્ઞાત', left: 'બાકી રહે', result: 'પરિણામ', source: 'સ્ત્રોત', read: 'વાંચ્યું', basis: 'આધાર', missing: 'વિશ્વસનીય ડેટા મળ્યો નથી', effort: 'મહેનત', value: 'વપરાશકર્તાને લાભ' },
-};
+const UI = { notFound: 'not found', fact: 'Sourced', seen: 'Observed', guess: 'Estimate', table: 'Show the numbers', sources: 'Sources', summary: 'Main findings', yes: 'Yes', partly: 'Partly', no: 'No', coverage: 'Have it', other: 'Unknown', left: 'What is left', result: 'Result', source: 'Source', read: 'read', basis: 'Basis', missing: 'No reliable data', effort: 'Effort', value: 'Value to users' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const fmt = (n) => {
@@ -115,7 +111,7 @@ export function check(d) {
 }
 
 export function render(d) {
-  const t = UI[d.lang] ?? UI.en;
+  const t = UI;
   const srcNo = new Map((d.sources ?? []).map((s, i) => [s.id, i + 1]));
   const refs = (x) => (x.src ?? []).map((id) => `<a class="ref" href="#s${srcNo.get(id)}">${srcNo.get(id)}</a>`).join(' ');
   const unit = (c, v) => (v === null ? t.notFound : `${c.prefix ?? ''}${fmt(v)}${c.suffix ?? ''}`);
@@ -210,11 +206,11 @@ export function render(d) {
   const section = (c) => `<section id="${esc(c.id)}"><h2>${esc(c.title)}</h2>${c.missing ? `<p class="gap"><b>${t.missing}.</b> ${esc(c.missing)}</p>`
     : `<p class="take">${esc(c.takeaway)}</p>${c.unit ? `<p class="unit">${esc(c.unit)}</p>` : ''}${draw[c.type](c)}`}</section>`;
   return `<!doctype html>
-<html lang="${UI[d.lang] ? d.lang : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.title)}</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.title)}</title>
 <style>
 :root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--base:#c2c2c2;--ring:rgba(11,11,11,.1);--bad:#dc3c3d;--link:#1b64be;--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--base:#474747;--ring:rgba(255,255,255,.1);--link:#6aabf1;--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263}}
-*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans Devanagari","Noto Sans Gujarati",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:920px;margin:auto;padding:32px 16px 64px}h1{font-size:30px;line-height:1.2;margin:0 0 4px}h2{font-size:19px;margin:0 0 4px}a{color:var(--link)}
 .sub,.unit{color:var(--ink2);margin:0 0 16px}.unit{font-size:13px;margin:0 0 10px}.take{margin:0 0 10px}
 nav{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:16px 0}

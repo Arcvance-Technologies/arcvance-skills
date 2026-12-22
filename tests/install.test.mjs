@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { next } from '../scripts/version.mjs';
+import { notes } from '../scripts/notes.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const bin = path.join(repo, 'bin/arcvance.mjs');
@@ -95,10 +96,92 @@ test('npx will not overwrite a skill it did not put there, and removes the old p
   }
 });
 
+const installed = (r, f) => path.join(r.claude, f);
+
+test('a broken settings.json stops the install before anything is copied, and fixing it is enough', { skip }, () => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'arc-proj-'));
+  fs.mkdirSync(path.join(project, '.claude'));
+  const settings = path.join(project, '.claude/settings.json');
+  fs.writeFileSync(settings, '{ "permissions": {}, // mine\n}');
+  const r = run([], { project });
+  assert.equal(r.status, 1); assert.match(r.stderr, /not valid JSON[\s\S]*nothing was changed/);
+  assert.deepEqual(fs.readdirSync(path.join(project, '.claude')), ['settings.json']);
+  fs.writeFileSync(settings, '{}');
+  assert.equal(run([], { project }).status, 0);
+  // Files of ours with no list, as an interrupted install of an older version left them.
+  fs.rmSync(path.join(project, '.claude/arcvance-skills.json'));
+  assert.equal(run([], { project }).status, 0, 'our own files are recognised');
+});
+
+test('files you edited are kept when an update or uninstall replaces them', { skip }, () => {
+  const r = run([]);
+  const file = installed(r, 'skills/arc-brd/SKILL.md');
+  fs.appendFileSync(file, '\nmy own rule\n');
+  const up = run(['update'], { project: r.project });
+  assert.match(up.stdout, /You had edited 1 file[\s\S]*skills\/arc-brd\/SKILL\.md/);
+  assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /my own rule/);
+  const backup = fs.readdirSync(installed(r, 'arcvance-backup'));
+  assert.match(fs.readFileSync(installed(r, `arcvance-backup/${backup[0]}/skills/arc-brd/SKILL.md`), 'utf8'), /my own rule/);
+  assert.doesNotMatch(run(['update'], { project: r.project }).stdout, /You had edited/, 'nothing edited, nothing kept');
+  // An install from before edits were recorded.
+  const manifest = installed(r, 'arcvance-skills.json');
+  const m = JSON.parse(fs.readFileSync(manifest, 'utf8')); delete m.hashes; m.version = '0.1.2';
+  fs.writeFileSync(manifest, JSON.stringify(m)); fs.appendFileSync(file, 'older edit');
+  assert.match(run(['update'], { project: r.project }).stdout, /1 file\(s\) that changed were copied/);
+  assert.match(fs.readFileSync(installed(r, 'arcvance-backup/0.1.2/skills/arc-brd/SKILL.md'), 'utf8'), /older edit/);
+  fs.appendFileSync(file, 'last edit');
+  assert.match(run(['uninstall'], { project: r.project }).stdout, /You had edited 1 file/);
+});
+
+test('a hook of the project in the same entry as ours stays', { skip }, () => {
+  const r = run([]);
+  const f = installed(r, 'settings.json');
+  const s = JSON.parse(fs.readFileSync(f, 'utf8'));
+  s.hooks.Stop[0].hooks.push({ type: 'command', command: 'echo mine' });
+  fs.writeFileSync(f, JSON.stringify(s));
+  run(['update'], { project: r.project });
+  const all = JSON.parse(fs.readFileSync(f, 'utf8')).hooks.Stop.flatMap((e) => e.hooks.map((h) => h.command));
+  assert.equal(all.filter((c) => c === 'echo mine').length, 1);
+  assert.equal(all.filter((c) => c.includes('arc.mjs')).length, 1);
+});
+
+test('a tampered file list never reaches outside .claude/skills and .claude/agents', { skip }, () => {
+  for (const command of ['uninstall', 'update']) {
+    const r = run([]);
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'arc-out-'));
+    const keep = [path.join(r.project, 'important.txt'), path.join(out, 'linked.txt'), installed(r, 'settings.local.json')];
+    for (const f of keep) fs.writeFileSync(f, 'keep me');
+    fs.symlinkSync(out, installed(r, 'skills/link'));
+    const manifest = installed(r, 'arcvance-skills.json');
+    const m = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+    m.files.push('../important.txt', 'skills/../../important.txt', keep[0], 'settings.local.json', 'skills/link/linked.txt', null);
+    fs.writeFileSync(manifest, JSON.stringify(m));
+    const again = run([command], { project: r.project });
+    assert.equal(again.status, 0, again.stderr); assert.match(again.stdout, /Left alone: 6 path/);
+    for (const f of keep) assert.equal(fs.readFileSync(f, 'utf8'), 'keep me', `${command} ${f}`);
+  }
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'arc-proj-'));
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'arc-out-'));
+  fs.mkdirSync(path.join(project, '.claude')); fs.symlinkSync(out, path.join(project, '.claude/skills'));
+  assert.match(run([], { project }).stderr, /leads outside the project/);
+  assert.deepEqual(fs.readdirSync(out), []);
+});
+
+test('agents say where their files are when Claude Code starts in a subfolder; an older version says so', { skip }, () => {
+  const r = run([]);
+  for (const f of fs.readdirSync(installed(r, 'agents'))) assert.match(fs.readFileSync(installed(r, `agents/${f}`), 'utf8'), /^---\n[\s\S]*?\n---\n\nPaths that start with `\.claude\/` are in the project folder/, f);
+  const manifest = installed(r, 'arcvance-skills.json');
+  const m = JSON.parse(fs.readFileSync(manifest, 'utf8')); m.version = '9.9.9';
+  fs.writeFileSync(manifest, JSON.stringify(m));
+  assert.match(run(['update'], { project: r.project }).stdout, /had the newer version 9\.9\.9/);
+});
+
 test('one version everywhere, and it steps the way we release', () => {
   assert.equal(json('package.json').version, json('.claude-plugin/plugin.json').version);
   assert.equal(next('0.1.0', 'patch'), '0.1.1'); assert.equal(next('0.1.7', 'major'), '1.0.0'); assert.equal(next('0.9.0', '0.1.0'), '0.1.0');
   assert.throws(() => next('0.1.0', 'big'), /major/);
+  // CI makes the GitHub release from these notes.
+  assert.ok(notes(fs.readFileSync(path.join(repo, 'CHANGELOG.md'), 'utf8'), json('package.json').version).length > 20, 'the changelog has notes for this version');
 });
 
 test('the public package holds the whole plugin and nothing else', () => {

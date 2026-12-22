@@ -42,7 +42,7 @@ Keep commits focused, and write messages in the imperative ("Add market sizing c
 
 ## Releases
 
-Maintainers only. Raise the version with `npm run bump` (patch), `npm run bump -- minor` or `npm run bump -- major`, move the **Unreleased** notes under the new version, then `npm publish`.
+Maintainers only. Raise the version with `npm run bump` (patch), `npm run bump -- minor` or `npm run bump -- major`, move the **Unreleased** notes under the new version and push to `main`. CI runs every check again there; when they pass it tags the commit `v<version>` and makes the GitHub release from the changelog. Then `npm publish`.
 
 ## Reporting problems
 

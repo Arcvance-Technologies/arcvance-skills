@@ -50,7 +50,7 @@ Mention only what is missing, with what it is for. Install nothing without a yes
 ## 6. Save
 
 ```
-ARC config language "English" docs "English" tracker "<local|jira|github|linear|...>" trackerTarget "<repository or project key, or none>" trackerReady "<yes|no>" style "<simple|technical>"
+ARC config tracker "<local|jira|github|linear|...>" trackerTarget "<repository or project key, or none>" trackerReady "<yes|no>" style "<simple|technical>"
 ```
 
 Confirm in one line, say any of it can be changed later just by asking, and go straight on to the idea.

@@ -51,7 +51,7 @@ Score each 0 to 5 with one line of evidence. No evidence means 2 at most, and sa
 
 A 0 or 1 in pain, reaching customers or money per sale sinks a business whatever the rest says. Then argue against it as a sceptical investor: the three likeliest ways it dies, and what the top-rated product does the week after launch.
 
-Write one decision on the first line (the state tool reads it: **Don't build it** stops the run until the owner decides; the others carry on): **Build it**, **Change it** (name the narrower customer, place or feature), **Don't build it** (two sentences, unsoftened), or **Not proven** (the one unknown, and the cheapest test that settles it). Add how sure you are, and what would change your mind.
+Write one decision on the first line (the state tool reads it: **Don't build it** and **Change it** wait for the owner's choice; the others carry on): **Build it**, **Change it** (name the narrower customer, place or feature), **Don't build it** (two sentences, unsoftened), or **Not proven** (the one unknown, and the cheapest test that settles it). Add how sure you are, and what would change your mind.
 
 ## File
 
