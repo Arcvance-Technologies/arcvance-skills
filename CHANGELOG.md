@@ -10,7 +10,7 @@ Three new skills for websites, and fixes from a full review of 0.1.4. **If you a
 
 ### Added
 - **`/arcvance-seo`, `/arcvance-aeo` and `/arcvance-geo`.** Each one rates a website, a site on your computer or a draft from 0 to 100, gives feedback on the content with better wording, and writes a PDF report and a ready prompt for every fix. They also start when you ask, for example "check my SEO".
-- They check whether ChatGPT, Claude, Gemini, Perplexity, Copilot and Google's AI answers may read the site, ask the assistants what customers would ask, and count who is named and linked. Claude is asked through Claude Code; the others through their official API with your key, or by pasting one message.
+- They check whether ChatGPT, Claude, Gemini, Perplexity, Copilot and Google's AI answers may read the site, ask the assistants what customers would ask, and count who is named and linked. Claude is asked through Claude Code; the others by pasting one message. No API keys are needed.
 - Each test names its source and how sure it is. Quotes are checked against the page, numbers the site does not have are refused, and each report is compared with the last one.
 
 ### Fixed

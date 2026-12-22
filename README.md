@@ -277,7 +277,7 @@ Each skill:
 5. **Gives you the prompts**: `fix-prompts.md` holds one ready prompt per problem, with the pages, the rule and how to know it is done. In the site's own project it can make the fixes for you, one at a time.
 6. **Compares** with your last report, so you see what a fix changed.
 
-**How the assistants are asked.** Claude answers through your own Claude Code. ChatGPT, Gemini and Perplexity are asked through their official API when `OPENAI_API_KEY`, `GEMINI_API_KEY` or `PERPLEXITY_API_KEY` is set; it shows the cost and waits for your yes. No key? Paste one ready message into each assistant and paste the reply back. That works for Copilot and Google AI Mode too. Claude Code tells Claude your account's e-mail, so an answer that names you counts only when a search found you.
+**How the assistants are asked.** Claude answers through your own Claude Code. For ChatGPT, Gemini, Perplexity, Copilot and Google AI Mode you paste one ready message and paste the reply back. No API keys are needed. Claude Code tells Claude your account's e-mail, so an answer that names you counts only when a search found you.
 
 **What it will not tell you.** No tool can promise a position, traffic or a place in an answer, and this one does not. It gives no points for `llms.txt`, special AI markup or cutting text into small pieces, because Google says they are not needed. It never invents a number, a customer or a review: what only you know is marked `[ADD: ...]`. Each test says whether it rests on official advice, a published study or common practice.
 

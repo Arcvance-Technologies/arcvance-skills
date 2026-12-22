@@ -14,7 +14,7 @@
 |---|---|
 | `V audit <seo\|aeo\|geo> <target>` | reads up to 20 pages (`--pages`, at most 100), rates them, prints the folder `<dir>`. Target: an address, `http://localhost:3000`, a folder of built HTML, or one `.html`, `.md` or `.txt` draft. `--brand "Name"` when it guessed the name wrong, `--also "Other name"`, `--speed` for real speed from Google (sends the address to Google) |
 | `V questions <dir> "<q>" ...` | saves 3 to 12 questions and writes `ask-the-assistants.md` |
-| `V ask <dir>` | says what it could ask, through what, and the cost; asks nothing. `--yes` asks. `--engines claude` picks |
+| `V ask <dir>` | asks Claude the saved questions through the owner's Claude Code. The skill asks the owner first |
 | `V add <dir> <assistant> <file>` | saves a reply the owner pasted, for `chatgpt`, `gemini`, `perplexity`, `copilot`, `google`, `claude` |
 | `V report <dir>` | checks `review.json`, then writes the HTML, the PDF and `fix-prompts.md` |
 | `V show <dir>` | the rating in a few lines |

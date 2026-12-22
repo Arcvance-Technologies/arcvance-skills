@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { readPage, parse, find, fromMarkdown, words } from '../skills/arcvance/scripts/visibility/html.mjs';
 import { robots, crawl } from '../skills/arcvance/scripts/visibility/crawl.mjs';
 import { CHECKS, SOURCES, AREAS, ASSISTANTS, measure, score, access, answers, namesOf, prompt } from '../skills/arcvance/scripts/visibility/checks.mjs';
-import { APIS, ask, pasted, kit, tally, links } from '../skills/arcvance/scripts/visibility/engines.mjs';
+import { ask, pasted, kit, tally, links } from '../skills/arcvance/scripts/visibility/engines.mjs';
 import { checkReview, RATINGS } from '../skills/arcvance/scripts/visibility/review.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -137,31 +137,23 @@ test('a pasted reply is split by question, and a reply that cannot be split is r
   assert.deepEqual(links('see https://a.example/b), and https://a.example/c.'), ['https://a.example/b', 'https://a.example/c']);
 });
 
-test('each assistant is asked the official way, and a key never reaches a file or the screen', async () => {
-  const seen = {}; const reply = {
-    '/v1/responses': { output: [{ type: 'web_search_call' }, { type: 'message', content: [{ type: 'output_text', text: 'Acme Lifts', annotations: [{ type: 'url_citation', url: 'https://acme.example/' }] }] }] },
-    '/v1/messages': { content: [{ type: 'server_tool_use' }, { type: 'text', text: 'Acme Lifts', citations: [{ type: 'web_search_result_location', url: 'https://acme.example/' }] }] },
-    '/v1beta/models/gemini-3.8-flash:generateContent': { candidates: [{ content: { parts: [{ text: 'thinking', thought: true }, { text: 'Acme Lifts' }] }, groundingMetadata: { groundingChunks: [{ web: { uri: 'https://vertexaisearch.cloud.google.com/r/1', title: 'acme.example' } }] } }] },
-    '/chat/completions': { choices: [{ message: { content: 'Acme Lifts' } }], citations: ['https://acme.example/'] },
-  };
-  const s = http.createServer((q, r) => { let b = ''; q.on('data', (d) => { b += d; }); q.on('end', () => { seen[q.url] = { headers: q.headers, body: JSON.parse(b) }; r.end(JSON.stringify(reply[q.url] ?? {})); }); });
-  await new Promise((ok) => s.listen(0, '127.0.0.1', ok)); const at = `http://127.0.0.1:${s.address().port}`;
-  const env = { ARC_OPENAI_URL: at, ARC_ANTHROPIC_URL: at, ARC_GEMINI_URL: at, ARC_PERPLEXITY_URL: at, OPENAI_API_KEY: 'k-secret-1', ANTHROPIC_API_KEY: 'k-secret-2', GEMINI_API_KEY: 'k-secret-3', PERPLEXITY_API_KEY: 'k-secret-4' };
-  const old = { ...process.env }; Object.assign(process.env, env);
+test('no API key is used or asked for, and Claude is asked through Claude Code', { skip: process.platform === 'win32' }, async () => {
+  const dirs = ['skills/arcvance/scripts/visibility', 'skills/arcvance-seo', 'skills/arcvance-aeo', 'skills/arcvance-geo'];
+  const files = ['skills/arcvance/scripts/visibility.mjs', ...dirs.flatMap((x) => fs.readdirSync(path.join(repo, x)).filter((f) => /\.(mjs|md)$/.test(f)).map((f) => `${x}/${f}`))];
+  for (const f of files) assert.doesNotMatch(fs.readFileSync(path.join(repo, f), 'utf8'), /[A-Z]_API_KEY|api\.openai\.com|generativelanguage|api\.perplexity|api\.anthropic/, f);
+  const site = await serve({ '/': `<title>Acme Lifts</title><p>${para.repeat(3)}</p>` }); const d = temp(); const exe = path.join(d, 'claude');
+  const lines = [{ type: 'user', message: { content: [{ type: 'tool_result', content: 'Acme Lifts, Pune' }] } }, { type: 'result', result: `Acme Lifts ${site.url}/` }];
+  fs.writeFileSync(exe, `#!/usr/bin/env node\nfor (const l of ${JSON.stringify(lines)}) console.log(JSON.stringify(l));`, { mode: 0o755 });
   try {
-    for (const id of Object.keys(APIS)) { const [r] = await ask(id, 'api', ['Who repairs lifts?']); assert.equal(r.answer, 'Acme Lifts', id); assert.ok(r.urls.some((u) => u.startsWith('https://acme.example')), id); }
-    assert.equal(seen['/v1/responses'].headers.authorization, 'Bearer k-secret-1'); assert.equal(seen['/v1/responses'].body.tools[0].type, 'web_search'); assert.equal(seen['/v1/messages'].headers['x-api-key'], 'k-secret-2'); assert.equal(seen['/v1/messages'].body.tools[0].name, 'web_search');
-    assert.ok(seen['/v1beta/models/gemini-3.8-flash:generateContent'].body.tools[0].google_search);
-    const site = await serve({ '/': `<title>Acme Lifts</title><p>${para.repeat(3)}</p>` }); const d = temp();
-    try {
-      const a = await run(d, ['audit', 'geo', site.url, '--brand', 'Acme Lifts']); const dir = a.out.match(/^dir: (.+)$/m)[1];
-      assert.match((await run(d, ['questions', dir, 'Is Acme Lifts good?', 'b?', 'c?'])).err, /name the site itself/);
-      assert.equal((await run(d, ['questions', dir, 'Who repairs lifts?', 'b?', 'c?'])).status, 0);
-      const plan = await run(d, ['ask', dir], env); assert.match(plan.out, /Nothing was asked/); assert.match(plan.out, /ChatGPT: 3 questions through its API, about \$0\.06/); assert.ok(!fs.readFileSync(path.join(d, dir, 'assistants.json'), 'utf8').includes('answer"'));
-      const asked = await run(d, ['ask', dir, '--yes'], env); assert.match(asked.out, /ChatGPT: named in 3 of 3/);
-      const files = fs.readdirSync(path.join(d, dir)).filter((f) => /json|md/.test(f)).map((f) => fs.readFileSync(path.join(d, dir, f), 'utf8')).join(''); assert.doesNotMatch(files + plan.out + asked.out + asked.err, /k-secret/);
-    } finally { site.close(); }
-  } finally { s.closeAllConnections?.(); s.close(); for (const k of Object.keys(env)) delete process.env[k]; Object.assign(process.env, old); }
+    const dir = (await run(d, ['audit', 'geo', site.url, '--brand', 'Acme Lifts'])).out.match(/^dir: (.+)$/m)[1];
+    assert.match((await run(d, ['ask', dir])).err, /No questions yet/);
+    assert.match((await run(d, ['questions', dir, 'Is Acme Lifts good?', 'b?', 'c?'])).err, /name the site itself/);
+    assert.equal((await run(d, ['questions', dir, 'Who repairs lifts?', 'b?', 'c?'])).status, 0);
+    assert.match((await run(d, ['ask', dir], { ARC_CLAUDE: path.join(d, 'missing') })).err, /Paste the sheet/);
+    assert.match((await run(d, ['ask', dir], { ARC_CLAUDE: exe })).out, /Claude: named in 3 of 3, linked in 3 of 3/);
+    fs.writeFileSync(path.join(d, 'reply.md'), '### 1\nOtis https://otis.example/\n### 2\nNone\n### 3\nAcme Lifts');
+    assert.match((await run(d, ['add', dir, 'chatgpt', path.join(d, 'reply.md')])).out, /ChatGPT: named in 1 of 3/);
+  } finally { site.close(); }
 });
 
 test('Claude Code: an answer that knows the owner from the account is not counted', { skip: process.platform === 'win32' }, async () => {
@@ -169,7 +161,7 @@ test('Claude Code: an answer that knows the owner from the account is not counte
   const say = async (search, found, answer) => {
     const out = [{ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'WebSearch', input: { query: search } }] } }, { type: 'user', message: { content: [{ type: 'tool_result', content: found }] } }, { type: 'result', result: answer }];
     fs.writeFileSync(exe, `#!/usr/bin/env node\nrequire('fs').writeFileSync(${JSON.stringify(path.join(d, 'args'))}, process.argv.slice(2).join('\\n'));for (const l of ${JSON.stringify(out)}) console.log(JSON.stringify(l));`, { mode: 0o755 });
-    return (await ask('claude', 'claude-code', ['Who repairs lifts?'], () => {}, ['Acme Lifts', 'acme']))[0];
+    return ask(['Who repairs lifts?'], () => {}, ['Acme Lifts', 'acme'])[0];
   };
   try {
     assert.equal((await say('lift repair pune', 'Acme Lifts, Pune', 'Try Acme Lifts.')).answer, 'Try Acme Lifts.');

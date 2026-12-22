@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crawl, readFiles, rendered, get, isLocal } from './visibility/crawl.mjs';
 import { KINDS, measure, score, access, brandOf, namesOf, prompt, grade, noindex } from './visibility/checks.mjs';
-import { APIS, plan, ask, kit, pasted, tally } from './visibility/engines.mjs';
+import { ask, hasClaudeCode, kit, pasted, tally } from './visibility/engines.mjs';
 import { checkReview, RATINGS } from './visibility/review.mjs';
 import { html, pdf, total } from './visibility/report.mjs';
 
@@ -15,8 +15,7 @@ const HELP = `usage: node visibility.mjs <command>
   audit <seo|aeo|geo> <address, folder or file> [--pages 20] [--brand "Name"] [--also "Other name"] [--speed]
         reads the site and rates it. Prints the folder it saved to, called <dir> below
   questions <dir> "<question>" ...   save 3 to 12 questions customers ask; writes the sheet to paste into assistants
-  ask <dir> [--engines claude,chatgpt,gemini,perplexity] [--yes]
-        without --yes: shows what it would ask, through what, and the cost. Asks nothing
+  ask <dir>                          asks Claude the saved questions, through your own Claude Code
   add <dir> <chatgpt|claude|gemini|perplexity|copilot|google> <file>   save a reply the owner pasted
   report <dir>                       checks review.json, then writes the report (HTML, PDF) and fix-prompts.md
   show <dir>                         the rating and what to fix, in a few lines`;
@@ -44,9 +43,9 @@ const loadEngines = (dir) => readJson(engineFile(dir), { questions: [], entries:
 const keep = (old, more) => [...old.filter((e) => !more.some((m) => m.engine === e.engine && m.question === e.question)), ...more];
 
 async function pagespeed(url) {
-  const r = await get(`https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&strategy=mobile${process.env.PAGESPEED_API_KEY ? `&key=${process.env.PAGESPEED_API_KEY}` : ''}`);
+  const r = await get(`https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&strategy=mobile`);
   let j; try { j = JSON.parse(r.body); } catch { j = null; }
-  if (r.status !== 200 || !j) return { why: (j?.error?.code ?? r.status) === 429 && !process.env.PAGESPEED_API_KEY ? 'Google’s shared free limit is used up for today. Open the test page, or set PAGESPEED_API_KEY (free from Google)' : `Google PageSpeed Insights did not answer (${j?.error?.code ?? r.status ?? r.error})` };
+  if (r.status !== 200 || !j) return { why: (j?.error?.code ?? r.status) === 429 ? 'Google’s shared free limit is used up for today. Try tomorrow, or open the test page' : `Google PageSpeed Insights did not answer (${j?.error?.code ?? r.status ?? r.error})` };
   const m = j.loadingExperience?.metrics;
   if (!m || j.loadingExperience?.origin_fallback === undefined && !m.LARGEST_CONTENTFUL_PAINT_MS) return { why: 'Google has too few visits to this site to report real speed' };
   const pick = (k, max, text) => (m[k] ? { good: m[k].percentile <= max, text: text(m[k].percentile) } : null);
@@ -118,14 +117,11 @@ function questions(o) {
   console.log(`Saved ${q.length} questions. To paste into the assistants: ${path.join(dir, 'ask-the-assistants.md')}`);
 }
 
-async function askAll(o) {
+function askClaude(o) {
   const [dir] = o._; const d = load(dir); const e = loadEngines(dir);
   if (!e.questions.length) stop('No questions yet. Save them with: questions <dir> "<question>" ...');
-  const only = o.engines?.split(',').map((s) => s.trim()); const odd = only?.filter((x) => !APIS[x]); if (odd?.length) stop(`Cannot ask ${odd.join(', ')} directly. Use the sheet and add. Possible: ${Object.keys(APIS).join(', ')}`);
-  const p = plan(e.questions, only); const can = p.filter((x) => x.how);
-  for (const x of p) console.log(`${x.name}: ${x.how === 'api' ? `${x.calls} questions through its API, about $${x.cost.toFixed(2)} on your account` : x.how === 'claude-code' ? `${x.calls} questions through Claude Code, on your own Claude plan` : `cannot be asked from here (needs ${x.need}). Use the sheet ask-the-assistants.md`}`);
-  if (!o.yes) return console.log(can.length ? '\nNothing was asked. Run it again with --yes to ask.' : '\nNothing can be asked from here. Paste the sheet instead.');
-  for (const x of can) { const r = await ask(x.id, x.how, e.questions, (m) => console.error(m), namesOf(d)); e.entries = keep(e.entries, r); write(engineFile(dir), e); }
+  if (!hasClaudeCode()) stop('Claude Code was not found, so Claude cannot be asked from here. Paste the sheet ask-the-assistants.md instead.');
+  e.entries = keep(e.entries, ask(e.questions, (m) => console.error(m), namesOf(d))); write(engineFile(dir), e);
   names(d, e);
 }
 function names(d, e) { for (const t of tally(e.entries, { names: namesOf(d), host: d.audit.host }).filter((x) => x.asked || x.failed)) console.log(`${t.name}: named in ${t.named} of ${t.asked}, linked in ${t.cited} of ${t.asked}${t.failed ? `, ${t.failed} without a usable answer (${t.why})` : ''}${t.others.length ? `. Linked instead: ${t.others.map(([h]) => h).join(', ')}` : ''}`); }
@@ -168,7 +164,7 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import
     process.exit(spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, NODE_USE_ENV_PROXY: '1', NODE_NO_WARNINGS: '1' } }).status ?? 1);
   }
   const [cmd, ...rest] = process.argv.slice(2); const o = options(rest);
-  const run = { audit, questions, ask: askAll, add, report, show: () => show(o._[0], load(o._[0])) }[cmd];
+  const run = { audit, questions, ask: askClaude, add, report, show: () => show(o._[0], load(o._[0])) }[cmd];
   if (!run) { console.log(HELP); process.exit(cmd && cmd !== '--help' ? 1 : 0); }
   try { await run(o); } catch (e) { stop(e.message); }
 }
