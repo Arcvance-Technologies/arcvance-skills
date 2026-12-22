@@ -27,6 +27,15 @@ Arcvance's skills were reviewed against the agent-skill repositories that develo
 | writing-for-agents | Context pointers, progressive disclosure, avoiding sprawl | Short SKILL.md files with `references/`, a size test |
 | handoff, teach, ask-matt | Handoff documents, a learning workspace, a router over skills | Not adopted: Arcvance saves state in `.arcvance/` and Arc Pilot is its router |
 
+## SEO, AEO and GEO (read December 2026)
+
+| Source | What it says | Used in |
+|---|---|---|
+| [Google: optimizing for generative AI features](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) | AI answers use normal search; no llms.txt, special markup or cut-up text needed | No points for them |
+| [Google: Google-Extended](https://developers.google.com/crawling/docs/google-extended) | Training and Gemini app grounding, not Search | Test `google-extended` |
+| Crawler pages of [OpenAI](https://developers.openai.com/api/docs/bots), [Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler) and [Perplexity](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) | Search crawlers and training crawlers are separate | Test `assistant-bots`; training stays the owner's choice |
+| [GEO: Generative Engine Optimization, KDD 2024](https://arxiv.org/abs/2311.09735) | Statistics, quotations and sources raised visibility most, and it differs by topic | Tests `facts`, `sources`, `quotes` |
+
 ## Patterns that repeat across them
 
 1. **Small entry file, details on demand.** A short `SKILL.md` and reference files read only when needed. Arcvance does the same.

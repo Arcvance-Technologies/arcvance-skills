@@ -14,7 +14,7 @@ You need only one command:
 
 It runs from one step to the next on its own and keeps going until you say stop. It pauses only for your answers and your confirmation every 15 answers, carries on when you don't know an answer, and saves everything, so you can stop at any time and continue later. Only the person who started the idea answers its questions.
 
-**Contents:** [Website](#website) · [Install](#install) · [Quick start](#quick-start) · [The flow](#the-flow) · [Step by step](#step-by-step) · [When you don't know](#when-you-dont-know-an-answer) · [How it works inside](#how-it-works-inside) · [Stop and resume](#stop-and-resume) · [What you can say](#what-you-can-say) · [Files it creates](#files-it-creates) · [Tokens](#tokens) · [Limits](#limits) · [Problems](#problems) · [Development](#development) · [License](#license)
+**Contents:** [Website](#website) · [Install](#install) · [Quick start](#quick-start) · [The flow](#the-flow) · [Step by step](#step-by-step) · [SEO, AEO and GEO](#seo-aeo-and-geo) · [When you don't know](#when-you-dont-know-an-answer) · [How it works inside](#how-it-works-inside) · [Stop and resume](#stop-and-resume) · [What you can say](#what-you-can-say) · [Files it creates](#files-it-creates) · [Tokens](#tokens) · [Limits](#limits) · [Problems](#problems) · [Development](#development) · [License](#license)
 
 ## Website
 
@@ -34,8 +34,8 @@ Run it in your project folder (or anywhere inside its git repository). It puts e
 your-project/
   .claude/
     skills/arcvance/SKILL.md      Arc Pilot, plus its scripts and references
-    skills/arc-brd/SKILL.md       one folder per skill, 19 in all
-    agents/arcvance-brd.md        one agent per skill, 19 in all
+    skills/arc-brd/SKILL.md       one folder per skill, 22 in all
+    agents/arcvance-brd.md        one agent per skill, 22 in all
     settings.json                 the hooks that keep a run going (your own settings are kept)
     arcvance-skills.json          the list of files it added, for update and uninstall
     arcvance-backup/              your edited files, if an update ever replaced any
@@ -76,7 +76,9 @@ Update replaces only the files it added. If you had edited one, it says so and k
 5. Say **stop** whenever you like, or ask for a change to anything it made. `/arcvance` carries on from where it stopped.
 6. Repeat until the code is built. Run `/arcvance` any time to continue.
 
-`/arcvance` is the only command you need. Every other skill and agent is run for you by Arc Pilot.
+`/arcvance` is the only command you need to build a product. Every other skill and agent is run for you by Arc Pilot.
+
+Already have a website? `/arcvance-seo`, `/arcvance-aeo` and `/arcvance-geo` check it on their own: see [SEO, AEO and GEO](#seo-aeo-and-geo).
 
 ## The flow
 
@@ -126,6 +128,9 @@ Discover, reverse and market don't depend on each other, so they can run in any 
 | `/questionnaire <topic>` | Turn a question you cannot answer into a document for a lawyer, tutor, client or developer |
 | `/explain` | Say "that did not land": the last message is explained again in simple words with your project's terms |
 | `/retro` | Review a run and get proposed fixes to the skills and checks, with evidence |
+| `/arcvance-seo <website>` | See how well Google and Bing can find, read and rank a site, with a rating, a PDF report and prompts that fix it |
+| `/arcvance-aeo <website>` | See whether a site is ready to be the direct answer, and which questions it does not answer |
+| `/arcvance-geo <website>` | See whether ChatGPT, Claude, Gemini, Perplexity and Copilot can read, name and link a site, and who they name instead |
 
 ### How the questions work
 
@@ -247,6 +252,37 @@ flowchart LR
 - Nothing waits for a deploy: the first ticket runs on your computer, and going online is its own ticket.
 - It commits only if you allowed it. Pushing and deploying always need a separate yes.
 
+## SEO, AEO and GEO
+
+Three skills for a website that exists, a site running on your computer, or a draft in Markdown or HTML.
+
+| | Stands for | In one sentence | Won when |
+|---|---|---|---|
+| **SEO** | Search engine optimisation | Be found | your page is in the results |
+| **AEO** | Answer engine optimisation | Be the answer | your sentence is read out or shown on top |
+| **GEO** | Generative engine optimisation | Be named | an AI assistant recommends you and links to you |
+
+They build on each other. A page a search engine cannot read is not quoted by an assistant either, so start with SEO.
+
+```
+/arcvance-geo https://example.com
+```
+
+Each skill:
+
+1. **Reads the site** the way a crawler does, up to 20 pages, following `robots.txt`.
+2. **Rates it from 0 to 100.** 70% comes from 34 or 35 fixed tests, the same every time. 30% is the agent's reading of your content, and every quote it uses is checked against the page.
+3. **Checks each assistant**: may ChatGPT, Claude, Gemini, Perplexity, Copilot and Google's AI answers read the site? Then it asks them what your customers would ask, and counts who names you and who is linked instead.
+4. **Writes a PDF report**: what matters most, the rating by area, content feedback with better wording, questions people ask and the answers you miss, every test with its source, and page by page.
+5. **Gives you the prompts**: `fix-prompts.md` holds one ready prompt per problem, with the pages, the rule and how to know it is done. In the site's own project it can make the fixes for you, one at a time.
+6. **Compares** with your last report, so you see what a fix changed.
+
+**How the assistants are asked.** Claude answers through your own Claude Code. ChatGPT, Gemini and Perplexity are asked through their official API when `OPENAI_API_KEY`, `GEMINI_API_KEY` or `PERPLEXITY_API_KEY` is set; it shows the cost and waits for your yes. No key? Paste one ready message into each assistant and paste the reply back. That works for Copilot and Google AI Mode too. Claude Code tells Claude your account's e-mail, so an answer that names you counts only when a search found you.
+
+**What it will not tell you.** No tool can promise a position, traffic or a place in an answer, and this one does not. It gives no points for `llms.txt`, special AI markup or cutting text into small pieces, because Google says they are not needed. It never invents a number, a customer or a review: what only you know is marked `[ADD: ...]`. Each test says whether it rests on official advice, a published study or common practice.
+
+The PDF is made with Chrome, Edge, Brave or Chromium on your computer. Without one you get the same report as a web page to print. Everything is saved in `.arcvance/visibility/`.
+
 ## How it works inside
 
 ```mermaid
@@ -288,10 +324,13 @@ flowchart LR
 | Questionnaire | `questionnaire` | `questionnaire`, writes the document for someone else |
 | Explain | `explain` | `explain`, says it again in plain words |
 | Retro | `retro` | `retro`, proposes fixes to the skills and checks |
+| SEO | `arcvance-seo` | `seo`, a search specialist who sorts official advice from folklore |
+| AEO | `arcvance-aeo` | `aeo`, an editor who writes answers |
+| GEO | `arcvance-geo` | `geo`, studies why assistants name one company and not another |
 
 Every skill has its own agent, `.claude/agents/arcvance-<name>.md`, named `arcvance-<name>` in Claude Code.
 
-The research agents (discover, reverse, market), the developer, setup, questionnaire and explain use Sonnet to save cost. The deciding agents (ideas, brd, stack, system, design, tickets, review, grill, retro) and the checks (spec, accept, security) use Opus.
+The research agents (discover, reverse, market), the developer, setup, questionnaire, explain, SEO, AEO and GEO use Sonnet to save cost. The deciding agents (ideas, brd, stack, system, design, tickets, review, grill, retro) and the checks (spec, accept, security) use Opus.
 
 ## Stop and resume
 
@@ -326,6 +365,7 @@ Everything is saved in your project:
   me.json                  your own explanation style and models, kept out of git
   lessons.md               what earlier ideas here learned too late, read by every interview
   usage/                   token counts by session
+  visibility/<site>/       SEO, AEO and GEO reports, with the PDF and the prompts that fix it
   <idea>/activity.jsonl    who did what and when, kept out of git
   movie-reservation/       one folder for each idea
     state.json             progress, approvals, questions and answers

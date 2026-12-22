@@ -356,6 +356,8 @@ export function keepGoing(root, st, input, transcript) {
   const slug = st.config().active;
   const s = slug && st.state(slug);
   if (!s || s.paused) return null;
+  // An agent is still working in the background: Claude is waiting for it, not stopping, and is woken when it ends.
+  if (input.background_tasks?.some?.((t) => t?.type === 'subagent' && t.status === 'running')) return null;
   const me = whoami(root);
   if (!me || (s.owner && s.owner.id !== me.id)) return null;
   if (!usedArcPilot(parseLines(transcript))) return null;

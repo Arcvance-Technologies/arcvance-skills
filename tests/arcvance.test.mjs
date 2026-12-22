@@ -171,23 +171,25 @@ test('hooks are silent outside Arcvance projects and on bad input', () => {
 
 test('every phase has a skill, and only Arc Pilot costs tokens when idle', () => {
   const dirs = fs.readdirSync(path.join(repo, 'skills')).sort();
-  // Phase skills, Arc Pilot, and four standalone skills the user calls by name (all hidden from the model, so no idle cost).
-  assert.deepEqual(dirs, ['arcvance', 'explain', 'grill', 'questionnaire', 'retro', ...[...PHASES, 'setup', 'spec', 'accept', 'security'].map((p) => `arc-${p}`)].sort());
+  // Phase skills, Arc Pilot, and four standalone skills the user calls by name (hidden from the model, so no idle cost).
+  // The SEO, AEO and GEO skills stay visible, so "check my SEO" starts them; their descriptions are kept short.
+  const seen = ['arcvance', 'arcvance-seo', 'arcvance-aeo', 'arcvance-geo'];
+  assert.deepEqual(dirs, [...seen, 'explain', 'grill', 'questionnaire', 'retro', ...[...PHASES, 'setup', 'spec', 'accept', 'security'].map((p) => `arc-${p}`)].sort());
   for (const n of dirs) {
     const text = fs.readFileSync(path.join(repo, 'skills', n, 'SKILL.md'), 'utf8');
     const [, fm] = text.split('---\n');
     assert.match(fm, new RegExp(`^name: ${n}$`, 'm'));
-    assert.equal(/disable-model-invocation: true/.test(fm), n !== 'arcvance', n);
+    assert.equal(/disable-model-invocation: true/.test(fm), !seen.includes(n), n);
+    if (seen.includes(n)) assert.ok(fm.length < 400, `${n}: description is too long`);
     const limit = n === 'arcvance' ? 8000 : 6000;
     assert.ok(text.length < limit, `${n} is ${text.length} characters`);
-    if (n === 'arcvance') assert.ok(fm.length < 400, 'Arc Pilot description is too long');
     for (const [, link] of text.matchAll(/\]\((references\/[^)]+)\)/g)) assert.ok(fs.existsSync(path.join(repo, 'skills', n, link)), link);
   }
 });
 
 test('every skill has its own agent, with a short description', () => {
   const dir = path.join(repo, 'agents');
-  assert.deepEqual(fs.readdirSync(dir).sort(), [...PHASES, 'review', 'setup', 'grill', 'questionnaire', 'retro', 'explain', 'spec', 'accept', 'security'].map((p) => `${p}.md`).sort());
+  assert.deepEqual(fs.readdirSync(dir).sort(), [...PHASES, 'review', 'setup', 'grill', 'questionnaire', 'retro', 'explain', 'spec', 'accept', 'security', 'seo', 'aeo', 'geo'].map((p) => `${p}.md`).sort());
   for (const f of fs.readdirSync(dir)) {
     const text = fs.readFileSync(path.join(dir, f), 'utf8');
     assert.ok(text.match(/^description: (.*)$/m)[1].length < 70, f);
@@ -930,7 +932,8 @@ test('the stop hook keeps Arc Pilot going until the owner stops it', () => {
   assert.equal(first.decision, 'block'); assert.match(first.reason, /next is phase discover/);
   assert.equal(stop({ session_id: sid, stop_hook_active: true }), null, 'nothing moved since the last nudge, so it may stop');
   ok(d, 'start', 'discover');
-  assert.match(stop({ session_id: sid, stop_hook_active: true }).reason, /phase discover, which is unfinished/);
+  assert.equal(stop({ background_tasks: [{ type: 'subagent', status: 'running' }] }), null, 'an agent still works in the background, so nothing has stopped');
+  assert.match(stop({ session_id: sid, stop_hook_active: true, background_tasks: [{ type: 'subagent', status: 'completed' }] }).reason, /phase discover, which is unfinished/);
   ok(d, 'ask', 'discover', 'Who pays?');
   assert.equal(stop(), null, 'a question waits for the owner');
   ok(d, 'answer', 'parents');

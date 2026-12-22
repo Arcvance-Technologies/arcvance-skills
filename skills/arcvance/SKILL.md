@@ -9,9 +9,9 @@ Run phase after phase by yourself and keep going until the owner says stop. Paus
 
 The user's message: $ARGUMENTS
 
-- State tool, written `ARC` below: `node "${CLAUDE_SKILL_DIR}/scripts/arc.mjs"`. Type it in full, one command per call; a shell variable breaks it
-- Phase skills: `${CLAUDE_SKILL_DIR}/../arc-<phase>/SKILL.md`. Questions: `${CLAUDE_SKILL_DIR}/references/grilling.md`; the fixed ones: `standard-questions.md` beside it
-- Agents read their own skill. Open only `arc-setup` and `arc-implement` yourself, when their turn comes.
+- State tool, written `ARC` below: `node "${CLAUDE_SKILL_DIR}/scripts/arc.mjs"`. Type it in full, one command per call, no shell variable
+- Phase skills: `${CLAUDE_SKILL_DIR}/../arc-<phase>/SKILL.md`. Questions: `${CLAUDE_SKILL_DIR}/references/grilling.md`; fixed ones: `standard-questions.md` beside it
+- Agents read their own skill. Open only `arc-setup` and `arc-implement` yourself, in their turn.
 
 ## Start
 
@@ -40,7 +40,7 @@ Run `ARC next`: it works out the step from what is saved and prints one `NEXT` l
 | `unblock implement` | tell the owner exactly what is needed; stop |
 | `finish implement` | "Finish" in `arc-implement` |
 | `read-only` / `identity` | Start, 2 and 3 |
-| `finished` | say what was built, where; offer `/retro` |
+| `finished` | what was built, where; offer `/retro`; website: `/arcvance-seo` |
 
 **Models.** Every `NEXT` line ends with `[model <name>]`: pass exactly that as the Agent tool's `model`; `spec`, `accept` and `security` get the one a refusal names. Building picks per ticket. A model refused as unavailable: tell the user once, `ARC config modelThink sonnet` (or that tier), retry.
 

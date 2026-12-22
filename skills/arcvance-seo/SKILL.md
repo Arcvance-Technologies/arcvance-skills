@@ -1,0 +1,40 @@
+---
+name: arcvance-seo
+description: Rate a website or draft for search engines (SEO), with a PDF report, the reason behind every point and ready prompts that fix it. Use for SEO, Google ranking, titles, sitemaps, or why a site is not found.
+argument-hint: "website address, localhost address, folder or draft file"
+---
+
+# SEO: be found in search
+
+Rates how well Google and Bing can find, read and rank the site, shows what to fix first, and gives a prompt for each fix.
+
+Target: $ARGUMENTS
+
+`V` is `node "${CLAUDE_SKILL_DIR}/../arcvance/scripts/visibility.mjs"`. How it all works: `${CLAUDE_SKILL_DIR}/../arcvance/references/visibility.md`.
+
+## Steps
+
+1. **Target.** Take it from the message. None given: look for the project's own site (its homepage in `package.json`, a README link) and ask with AskUserQuestion, offering what you found. Source code without a running site: ask to start it, then use the localhost address. Someone else's site is fine: only public pages are read, politely.
+2. **Audit.** Start the `arcvance-skills:seo` agent with the target, the skills folder `${CLAUDE_SKILL_DIR}/..` and anything the owner said about the brand. It rates the site, reads the pages, writes the review and the first report, and returns the folder `<dir>`.
+3. **Show it now**, in at most eight lines: the rating with its word, the change since last time, the three biggest fixes, and the path of the PDF. If the PDF could not be made, say why and give the HTML.
+4. **Ask the assistants.** Run `V ask <dir>` (it only shows the plan), then ask with AskUserQuestion:
+   - **Ask Claude now, I paste the rest (Recommended)**: `V ask <dir> --engines claude --yes`, then show `ask-the-assistants.md` for ChatGPT, Gemini, Perplexity and Copilot
+   - **Ask all that have a key**: only when the plan lists an API. Name the cost in the option. Then `V ask <dir> --yes`
+   - **Skip**: the report says they were not asked
+   A pasted reply: save it to a file as it is, `V add <dir> <assistant> <file>`. Then `V report <dir>` again. Never ask for an API key in the chat; keys belong in the environment.
+5. **Fix.** Ask which fixes to make: the three biggest (Recommended), all, or none, the prompts are enough. Only when the site's code is in this project. Follow the prompts in `fix-prompts.md` in order, one at a time, and show each change. An `[ADD: ...]` waits for the owner's real answer. Never push or publish without a yes.
+6. **Check again.** Audit the localhost address with the fixes, or the live one after it is published, and show the old and the new rating side by side. A fix counts only when its test passes.
+
+## What to judge
+
+Ratings to give: `useful`, `original`, `trust`, `clear`.
+
+- `useful`: does the page give what a person typing that search wants, without scrolling past an introduction?
+- `original`: own experience, data, pictures or prices, or the same text as every other site?
+- `trust`: who wrote it, how do they know, can they be reached?
+- `clear`: short words, one idea per paragraph, no filler.
+- `questions`: 3 to 6 searches this site should win. Judge whether a page truly answers each one.
+
+## Say it straight
+
+Good news and bad news in the same plain voice. No promise of rankings, traffic or a place in an answer: nobody can sell that. Not tested is not the same as fine: name what was not tested.

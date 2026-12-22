@@ -6,9 +6,15 @@ All notable changes to `@arcvance-technologies/skills` are listed here. The proj
 
 ## [0.1.5] - 2026-12-22
 
-Fixes from a full review of 0.1.4. **If you are building with 0.1.4, update:** a build could be called finished when it was not.
+Three new skills for websites, and fixes from a full review of 0.1.4. **If you are building with 0.1.4, update:** a build could be called finished when it was not.
+
+### Added
+- **`/arcvance-seo`, `/arcvance-aeo` and `/arcvance-geo`.** Each one rates a website, a site on your computer or a draft from 0 to 100, gives feedback on the content with better wording, and writes a PDF report and a ready prompt for every fix. They also start when you ask, for example "check my SEO".
+- They check whether ChatGPT, Claude, Gemini, Perplexity, Copilot and Google's AI answers may read the site, ask the assistants what customers would ask, and count who is named and linked. Claude is asked through Claude Code; the others through their official API with your key, or by pasting one message.
+- Each test names its source and how sure it is. Quotes are checked against the page, numbers the site does not have are refused, and each report is compared with the last one.
 
 ### Fixed
+- **No more false "Stop hook reported a problem"** while an agent works in the background: the hook waits for it.
 - **Only a clear pass finishes a build.** `done implement` caught the exact words `partial`, `missing` and `fail`, and let anything else through ("FAILED", "fail: refund made", "not tested"). Now every result must be a known word, every must requirement needs its own result, and every story counts, not only the first one of a requirement.
 - **A build with tickets left is not finished.** Must tickets have to be built. Should and could tickets can be left only when the owner agrees (`--leave`). A QA case that fails after its ticket was closed opens the ticket, and the build, again.
 - **Must requirements are always found**, also in bold, with an escaped `|`, or with other columns. Every check now reads tables with the same code.
