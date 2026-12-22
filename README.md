@@ -12,7 +12,7 @@ You need only one command:
 /arcvance movie reservation
 ```
 
-It runs from one step to the next on its own and keeps going until you say stop. It pauses only for your answers and your confirmation every 15 answers, carries on when you don't know an answer, and saves everything, so you can stop at any time and continue later. Only the person who started the idea answers its questions.
+It runs from one step to the next on its own and keeps going until you say stop. It pauses only for your answers and your confirmation every 15 answers, carries on when you say you don't know an answer, never answers for you when you are away, and saves everything, so you can stop at any time and continue later. Only the person who started the idea answers its questions.
 
 **Contents:** [Website](#website) · [Install](#install) · [Quick start](#quick-start) · [The flow](#the-flow) · [Step by step](#step-by-step) · [SEO, AEO and GEO](#seo-aeo-and-geo) · [When you don't know](#when-you-dont-know-an-answer) · [How it works inside](#how-it-works-inside) · [Stop and resume](#stop-and-resume) · [What you can say](#what-you-can-say) · [Files it creates](#files-it-creates) · [Tokens](#tokens) · [Limits](#limits) · [Problems](#problems) · [Development](#development) · [License](#license)
 
@@ -419,6 +419,9 @@ The HTML reports are single files that open in any browser and can be sent to an
 | Reverse engineering tools are missing | Run `npx rea-agents setup`, then restart Claude Code |
 | A ticket won't close | Some QA cases have not passed. Ask `/arcvance` which ones |
 | "the build is not finished" | It lists every ticket, story and check that is still open. Ask `/arcvance` to go on |
+| It waits for a click at many steps | That is Claude Code asking for permission. Press Shift+Tab until it says auto mode, or pick "switch to auto mode" in the first permission question |
+| It waits after a question you missed | On purpose: it never answers for you. Type your answer, or run `/arcvance`. To keep questions on screen, put `"askUserQuestionTimeout": "never"` in your own `~/.claude/settings.json` (a project's settings cannot set this) |
+| It stopped at a usage limit or an error | Everything is saved. Run `/arcvance` when Claude works again |
 | The run stops after every step, or `tokens` is empty | Claude Code was opened in a folder below the project. Open it in the folder that holds `.claude/` |
 | "another Arcvance command is still saving" | Run it again. Commands take turns so none loses another's work |
 | A state file "is not valid JSON" | Restore that file from git |

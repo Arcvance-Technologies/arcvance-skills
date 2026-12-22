@@ -14,7 +14,9 @@ Three new skills for websites, and fixes from a full review of 0.1.4. **If you a
 - Each test names its source and how sure it is. Quotes are checked against the page, numbers the site does not have are refused, and each report is compared with the last one.
 
 ### Fixed
-- **No more false "Stop hook reported a problem"** while an agent works in the background: the hook waits for it.
+- **Arc Pilot never answers for you.** When nobody answers a question for a while, Claude Code can close it and tell Claude to use its best judgment. Now nothing is saved, approved or started until you reply, and the run is not pushed on meanwhile.
+- **Fewer stops.** Arc Pilot's own state command no longer needs a permission click in a turn you start with `/arcvance`. The installer and the first run say how to switch to auto mode for the rest.
+- **No more "Stop hook reported a problem".** The hook waits while an agent works in the background, and its reminder is no longer shown as an error (needs Claude Code 2.1.163 or newer).
 - **Only a clear pass finishes a build.** `done implement` caught the exact words `partial`, `missing` and `fail`, and let anything else through ("FAILED", "fail: refund made", "not tested"). Now every result must be a known word, every must requirement needs its own result, and every story counts, not only the first one of a requirement.
 - **A build with tickets left is not finished.** Must tickets have to be built. Should and could tickets can be left only when the owner agrees (`--leave`). A QA case that fails after its ticket was closed opens the ticket, and the build, again.
 - **Must requirements are always found**, also in bold, with an escaped `|`, or with other columns. Every check now reads tables with the same code.

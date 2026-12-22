@@ -101,7 +101,9 @@ needs:     ids of the questions that must be answered first, or none
 
 The owner often cannot answer: only their client can. Never wait for it and never push.
 
-- Record `@unsure` (they pick Not sure, or say they don't know) or `@skip` (they skip it, leave it blank, or say "you decide"). Their words may follow a colon: `@unsure: finance decides this`.
+This is for a person who replied. No response at all is different: nobody chose anything, so save nothing, repeat the question and end the turn. `ARC` refuses to save a guess until they reply.
+
+- Record `@unsure` (they pick Not sure, or say they don't know) or `@skip` (they send the reply with this one left out, or say "you decide"). Their words may follow a colon: `@unsure: finance decides this`.
 - `ARC` saves the card's `default` as the assumption and puts the question in the client's report. So choose a default that is cheap to change, and for money, law, personal data or anything hard to undo, the safest one.
 - Build on the assumption, but it is not a decision. Mark it "(assumed, answer N)" wherever you use it, list it as an open question with the client as owner, and never ask it again.
 - Approvals and permission to spend, publish, push, delete or send are not questions: they are never assumed.

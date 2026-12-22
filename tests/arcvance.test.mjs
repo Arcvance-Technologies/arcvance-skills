@@ -180,7 +180,7 @@ test('every phase has a skill, and only Arc Pilot costs tokens when idle', () =>
     const [, fm] = text.split('---\n');
     assert.match(fm, new RegExp(`^name: ${n}$`, 'm'));
     assert.equal(/disable-model-invocation: true/.test(fm), !seen.includes(n), n);
-    if (seen.includes(n)) assert.ok(fm.length < 400, `${n}: description is too long`);
+    if (seen.includes(n)) assert.ok(fm.replace(/^allowed-tools:.*\n/m, '').length < 400, `${n}: description is too long`);
     const limit = n === 'arcvance' ? 8000 : 6000;
     assert.ok(text.length < limit, `${n} is ${text.length} characters`);
     for (const [, link] of text.matchAll(/\]\((references\/[^)]+)\)/g)) assert.ok(fs.existsSync(path.join(repo, 'skills', n, link)), link);
@@ -922,25 +922,29 @@ test('the stop hook keeps Arc Pilot going until the owner stops it', () => {
   const stop = (extra = {}) => {
     const r = arc(d, ['hook'], JSON.stringify({ hook_event_name: 'Stop', cwd: d, transcript_path: file, session_id: `t${process.pid}${Date.now()}`, ...extra }));
     assert.equal(r.status, 0, r.stderr);
-    return r.stdout.trim() ? JSON.parse(r.stdout) : null;
+    return r.stdout.trim() ? JSON.parse(r.stdout).hookSpecificOutput.additionalContext : null;
   };
   fs.writeFileSync(file, JSON.stringify({ type: 'user', message: { content: 'hello' } }));
   assert.equal(stop(), null, 'a session that never ran Arc Pilot may stop');
   fs.writeFileSync(file, JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', input: { command: 'node "/x/arc.mjs" next' } }] } }));
   const sid = `same${process.pid}${Date.now()}`;
   const first = stop({ session_id: sid });
-  assert.equal(first.decision, 'block'); assert.match(first.reason, /next is phase discover/);
+  assert.match(first, /next is phase discover/); assert.match(first, /never answer it for them/);
   assert.equal(stop({ session_id: sid, stop_hook_active: true }), null, 'nothing moved since the last nudge, so it may stop');
   ok(d, 'start', 'discover');
+  assert.ok(stop({ session_id: sid, stop_hook_active: true }), 'the phase moved, so it goes on');
+  for (let i = 0; i < 3; i++) { ok(d, 'note', 'discover', `part ${i}`); assert.ok(stop({ session_id: sid, stop_hook_active: true }), 'a saved note is progress too'); }
+  ok(d, 'note', 'discover', 'part 4'); assert.equal(stop({ session_id: sid, stop_hook_active: true }), null, 'notes alone never keep it going for ever');
+  ok(d, 'start', 'discover');
   assert.equal(stop({ background_tasks: [{ type: 'subagent', status: 'running' }] }), null, 'an agent still works in the background, so nothing has stopped');
-  assert.match(stop({ session_id: sid, stop_hook_active: true, background_tasks: [{ type: 'subagent', status: 'completed' }] }).reason, /phase discover, which is unfinished/);
+  assert.match(stop({ session_id: `${sid}b`, background_tasks: [{ type: 'subagent', status: 'completed' }] }), /phase discover, which is unfinished/);
   ok(d, 'ask', 'discover', 'Who pays?');
   assert.equal(stop(), null, 'a question waits for the owner');
   ok(d, 'answer', 'parents');
   assert.match(ok(d, 'stop'), /stopped/);
   assert.equal(stop(), null, 'the owner said stop');
   ok(d, 'next');
-  assert.equal(stop().decision, 'block', 'running Arc Pilot again picks the run back up');
+  assert.ok(stop(), 'running Arc Pilot again picks the run back up');
   failsAs('bob@example.com', d, /only asha/, 'stop');
 });
 
@@ -1051,6 +1055,37 @@ test('commands that save at the same moment never lose each other\'s work', asyn
   const dead = spawnSync('node', ['-e', '']).pid;
   fs.writeFileSync(path.join(d, '.arcvance/.lock'), `${dead} x`);
   ok(d, 'intent', 'after a crash');
+});
+
+test('when nobody answers, nothing is decided for them until they reply', () => {
+  const d = idea();
+  const file = path.join(d, 'session.jsonl');
+  const add = (l) => fs.appendFileSync(file, `${JSON.stringify({ timestamp: new Date().toISOString(), ...l })}\n`);
+  const hook = (name, more = {}) => { const r = arc(d, ['hook'], JSON.stringify({ hook_event_name: name, cwd: d, transcript_path: file, session_id: `u${process.pid}`, ...more })); assert.equal(r.status, 0); return r.stdout; };
+  const question = (tool_response) => hook('PostToolUse', { tool_name: 'AskUserQuestion', tool_response });
+  const silent = { answers: {}, afkTimeoutMs: 60000 };
+  add({ type: 'user', message: { content: 'a question of other work' } });
+  assert.equal(question(silent), '', 'a question outside Arc Pilot is left alone');
+  ok(d, 'config', 'style', 'simple');
+
+  add({ type: 'user', message: { content: '<command-name>/arcvance</command-name>' } });
+  ok(d, 'start', 'discover'); ok(d, 'ask', 'discover', 'Who pays?');
+  add({ type: 'assistant', message: { content: [{ type: 'tool_use', input: { command: 'node "/x/arc.mjs" next' } }] } });
+  assert.match(question(silent), /nobody answered[\s\S]*Do not guess/);
+  for (const a of [['answer', 'parents'], ['answer', '@skip'], ['approve', 'discover'], ['done', 'discover', '01-discover.md', 'x'], ['review', 'done'], ['config', 'style', 'expert'], ['new', 'other', 'x']]) fails(d, /nobody answered/, ...a);
+  ok(d, 'status'); ok(d, 'next'); ok(d, 'review'); ok(d, 'note', 'discover', 'waits');
+  assert.equal(hook('Stop'), '', 'it is not sent on while the question has no reply');
+  add({ type: 'user', message: { content: '<task-notification>an agent ended</task-notification>' }, origin: { kind: 'task-notification' } });
+  fails(d, /nobody answered/, 'answer', 'parents');
+  add({ type: 'user', message: { content: 'parents' } });
+  assert.match(ok(d, 'answer', 'parents'), /saved/, 'a typed reply counts');
+
+  question(silent); fails(d, /nobody answered/, 'config', 'style', 'simple');
+  add({ type: 'attachment', attachment: { type: 'queued_command', origin: { kind: 'human' } } });
+  ok(d, 'config', 'style', 'simple');
+  question(silent); assert.equal(question({ answers: { q: 'a' } }), ''); ok(d, 'config', 'style', 'simple');
+  question(silent); hook('SessionStart'); ok(d, 'config', 'style', 'simple');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(d, '.arcvance/movies/state.json'), 'utf8')).answers.map((a) => a.answer), ['parents']);
 });
 
 test('the hook leaves an unrelated question alone, and still sees a turn that ran Arc Pilot', () => {

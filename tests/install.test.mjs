@@ -40,7 +40,7 @@ test('npx puts every skill, agent and hook into the project, with project paths'
   assert.match(fs.readFileSync(path.join(r.claude, 'skills/grill/SKILL.md'), 'utf8'), /`arcvance-grill` agent/);
   assert.match(fs.readFileSync(path.join(r.claude, 'agents/arcvance-brd.md'), 'utf8'), /`\.claude\/skills\/arc-brd\/SKILL\.md`/);
   const hooks = JSON.parse(fs.readFileSync(path.join(r.claude, 'settings.json'), 'utf8')).hooks;
-  assert.deepEqual(Object.keys(hooks).sort(), ['SessionStart', 'Stop', 'SubagentStop']);
+  assert.deepEqual(Object.keys(hooks).sort(), ['PostToolUse', 'SessionStart', 'Stop', 'SubagentStop']);
   assert.equal(hooks.Stop[0].hooks[0].command, 'node "$CLAUDE_PROJECT_DIR/.claude/skills/arcvance/scripts/arc.mjs" hook');
   assert.ok(fs.existsSync(path.join(r.claude, 'skills/arcvance/scripts/arc.mjs')));
   assert.equal(JSON.parse(fs.readFileSync(path.join(r.claude, 'arcvance-skills.json'), 'utf8')).version, json('package.json').version);

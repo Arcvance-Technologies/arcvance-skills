@@ -234,7 +234,8 @@ function main(argv) {
   skills/          ${skills.size} skills, each with its SKILL.md
   agents/          ${targets.filter((t) => t.startsWith('agents/')).length} agents, named arcvance-<name>
   settings.json    hooks that keep a run going
-Commit .claude/ to share them with your team. Restart Claude Code in this project, then run: /arcvance your idea`);
+Commit .claude/ to share them with your team. Restart Claude Code in this project, then run: /arcvance your idea
+To let it work without a permission click at every step, switch to auto mode in Claude Code (Shift+Tab).`);
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

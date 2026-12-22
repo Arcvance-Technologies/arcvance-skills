@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { documentFiles, readCard, waiting, writeDocuments } from './documents.mjs';
 
@@ -307,6 +308,7 @@ function hook() {
     if (!root) return;
     const st = store(root);
     if (input.hook_event_name === 'SessionStart') {
+      forgetSilence(st); // somebody is back
       const slug = st.config().active;
       const s = slug && st.state(slug);
       const next = s && nextPhase(s);
@@ -315,6 +317,7 @@ function hook() {
     }
     const file = input.transcript_path;
     if (!file || !fs.existsSync(file)) return;
+    if (input.hook_event_name === 'PostToolUse') return questionShown(st, input, file);
     const timeline = st.ideas()
       .flatMap((slug) => st.state(slug).events.map((e) => ({ ...e, slug })))
       .sort((a, b) => a.at.localeCompare(b.at));
@@ -323,39 +326,68 @@ function hook() {
     if (totals) writeJson(path.join(st.base, 'usage', `${path.basename(file, '.jsonl')}.json`), totals);
     if (input.hook_event_name === 'Stop') {
       const reason = keepGoing(root, st, input, file);
-      if (reason) console.log(JSON.stringify({ decision: 'block', reason }));
+      if (reason) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'Stop', additionalContext: reason } }));
     }
   } catch { /* quiet on purpose */ }
+}
+
+// Claude Code can close a question nobody answered, after a wait, and tells Claude to use its best judgment.
+// In a run that would turn a guess into the owner's decision. So the silence is saved here, and every command
+// that decides something refuses (see DECIDES) until a person writes or answers a question.
+const silence = (st) => path.join(os.tmpdir(), `arcvance-unanswered-${createHash('sha256').update(path.resolve(st.base)).digest('hex').slice(0, 16)}.json`); // about this computer's session, never for git
+const forgetSilence = (st) => fs.rmSync(silence(st), { force: true });
+const NOBODY = 'nobody answered the question on screen, so there is no answer to save and nothing to decide. Do not guess, do not use the recommended option or the default, and do not record @skip';
+
+function questionShown(st, input, file) {
+  if (input.tool_name !== 'AskUserQuestion') return;
+  if (!input.tool_response?.afkTimeoutMs) return forgetSilence(st);
+  const lines = parseLines(file);
+  if (!ranArc(lines) && !usedArcPilot(lines)) return; // this session never worked on an idea
+  writeJson(silence(st), { at: now(), transcript: file });
+  if (usedArcPilot(lines)) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: `Arcvance: ${NOBODY}. This replaces "use your best judgment". Say in one line that the run waits for their answer, repeat the question with its options, and end the turn.` } }));
+}
+
+// Is a question still without a reply? A message the person typed after it, in the same session, counts as one.
+export function unanswered(st) {
+  const q = readJson(silence(st), null);
+  if (!q) return false;
+  if (!fs.existsSync(q.transcript ?? '')) return false;
+  const replied = parseLines(q.transcript).some((l) => String(l.timestamp) > q.at && (typedByPerson(l) || (l.attachment?.type === 'queued_command' && l.attachment.origin?.kind === 'human')));
+  if (replied) forgetSilence(st);
+  return !replied;
 }
 
 // Did the turn that is ending use Arc Pilot? Only what came after the person's last message counts, so an
 // unrelated question later in the same session is answered and left alone. Messages Claude Code writes itself
 // (hook feedback, a finished agent, a summary) do not start a new turn. Looking something up is not running it.
 const LOOKUPS = /arc\.mjs\\?["']?\s+(status|why|impact|doctor|log|tokens|documents|stop|hook)\b/;
-export function usedArcPilot(lines) {
-  const said = (l) => { const c = l.message?.content; return typeof c === 'string' ? c : Array.isArray(c) ? c.map((x) => x.text ?? '').join('\n') : ''; };
-  const typed = (l) => l.type === 'user' && !l.toolUseResult && !l.isMeta && !l.isCompactSummary && !l.isSidechain
-    && !(l.origin?.kind && l.origin.kind !== 'human')
-    && !(Array.isArray(l.message?.content) && l.message.content.some((c) => c.type === 'tool_result'))
-    && !/^\s*(<task-notification|<local-command|Stop hook feedback)/.test(said(l));
-  let from = 0;
-  lines.forEach((l, i) => { if (typed(l)) from = i; });
-  const turn = lines.slice(from);
-  if (typed(turn[0] ?? {}) && /<command-name>\/?arcvance<\/command-name>/.test(said(turn[0]))) return true;
-  return turn.some((l) => l.type === 'assistant' && Array.isArray(l.message?.content) && l.message.content.some((c) => {
+const said = (l) => { const c = l.message?.content; return typeof c === 'string' ? c : Array.isArray(c) ? c.map((x) => x.text ?? '').join('\n') : ''; };
+const typedByPerson = (l) => l.type === 'user' && !l.toolUseResult && !l.isMeta && !l.isCompactSummary && !l.isSidechain
+  && !(l.origin?.kind && l.origin.kind !== 'human')
+  && !(Array.isArray(l.message?.content) && l.message.content.some((c) => c.type === 'tool_result'))
+  && !/^\s*(<task-notification|<local-command|Stop hook feedback)/.test(said(l));
+const ranArc = (lines) => lines.some((l) => l.type === 'assistant' && Array.isArray(l.message?.content) && l.message.content.some((c) => {
     const cmd = c.type === 'tool_use' ? c.input?.command ?? '' : '';
     return /arc\.mjs["']?\s+[a-z]/.test(cmd) && !LOOKUPS.test(cmd);
   }));
+export function usedArcPilot(lines) {
+  let from = 0;
+  lines.forEach((l, i) => { if (typedByPerson(l)) from = i; });
+  const turn = lines.slice(from);
+  if (typedByPerson(turn[0] ?? {}) && /<command-name>\/?arcvance<\/command-name>/.test(said(turn[0]))) return true;
+  return ranArc(turn);
 }
 
 // Arc Pilot runs until the owner says stop. When Claude is about to end a turn that used
 // Arc Pilot, and the next step needs nobody, it is sent back to work. It may stop when a question
-// or an approval waits for the owner, when everything is finished, when the owner said stop (ARC stop),
-// or when nothing changed since the last time it was sent back, so it can never loop.
+// or an approval waits for the owner, when nobody answered the last question, when everything is finished,
+// when the owner said stop (ARC stop), or when nothing changed since the last time it was sent back. Small
+// progress (a note, a check) buys at most STEPS more tries, so it can never loop.
+const STEPS = 4;
 export function keepGoing(root, st, input, transcript) {
   const slug = st.config().active;
   const s = slug && st.state(slug);
-  if (!s || s.paused) return null;
+  if (!s || s.paused || unanswered(st)) return null;
   // An agent is still working in the background: Claude is waiting for it, not stopping, and is woken when it ends.
   if (input.background_tasks?.some?.((t) => t?.type === 'subagent' && t.status === 'running')) return null;
   const me = whoami(root);
@@ -366,11 +398,14 @@ export function keepGoing(root, st, input, transcript) {
   if (at('review')) return null;
   if (at('doing') === 'implement' && buildState(path.join(st.base, slug))?.stuck) return null; // only the owner can unblock it
   const step = at('doing') ? `phase ${at('doing')}, which is unfinished` : at('stale') ? `rechecking ${at('stale')}` : `phase ${nextPhase(s)}`;
-  const mark = JSON.stringify([slug, s.phases, s.answers.length, s.reviewed, readTickets(path.join(st.base, slug, 'tickets')).map((t) => t.status)]);
+  const mark = JSON.stringify([slug, Object.entries(s.phases).map(([p, x]) => [p, x.status]), s.answers.length, s.reviewed, readTickets(path.join(st.base, slug, 'tickets')).map((t) => t.status)]);
   const memo = path.join(os.tmpdir(), `arcvance-keepgoing-${String(input.session_id ?? 'x').replace(/[^\w-]/g, '')}.json`);
-  if (input.stop_hook_active && readJson(memo, {}).mark === mark) return null; // sent back already, and nothing moved
-  writeJson(memo, { mark });
-  return `Arcvance is not finished: next is ${step}. Run Arc Pilot's state tool with next and carry on in this turn, without asking whether to continue. Stop only for a question the owner must answer, or if the owner said stop: then run its stop command.`;
+  const last = readJson(memo, {});
+  const small = s.history?.length ?? 0;
+  const tries = input.stop_hook_active && last.mark === mark ? (last.tries ?? 1) + 1 : 1;
+  if (tries > 1 && (last.small === small || tries > STEPS)) return null; // sent back already, and nothing moved
+  writeJson(memo, { mark, small, tries });
+  return `Arcvance is not finished: next is ${step}. Run Arc Pilot's state tool with next and carry on in this turn, without asking whether to continue. If the owner must answer something first, never answer it for them: ask it with AskUserQuestion and wait. If the owner said stop, run its stop command.`;
 }
 
 function tokenReport(st, slug) {
@@ -1158,6 +1193,8 @@ function doctor(dir, st) {
 let afterSuccess = null;
 // Commands that only read, so they never wait for one that is saving.
 const LOOK = new Set(['hook', 'status', 'why', 'impact', 'doctor', 'log', 'tokens']);
+// Commands that save a decision or move on from one. While nobody has answered, they refuse.
+const DECIDES = new Set(['config', 'new', 'owner', 'track', 'start', 'done', 'approve', 'skip', 'reopen', 'answer', 'client', 'review', 'revise', 'resolve']);
 const COMMANDS = 'status, next, stop, why, impact, doctor, documents, config, new, use, owner, track, intent, start, done, approve, skip, reopen, note, ask, answer, client, review, revise, log, tokens, tickets, tickets check, ticket, qa, conflict, resolve';
 
 // After a change: add it to the idea's history, then write the documents again from the new state.
@@ -1216,6 +1253,7 @@ function run(argv) {
   if (cmd === 'hook') return hook();
   const root = findRoot(process.cwd());
   const st = store(root ?? process.cwd());
+  if (DECIDES.has(cmd) && !(cmd === 'review' && args[0] !== 'done') && unanswered(st)) throw new Error(`${NOBODY}. End the turn with the question; it goes on when they reply`);
 
   if (cmd === 'config') {
     if (!args.length || args.length % 2) throw new Error('usage: config <key> <value> [<key> <value> ...]');
@@ -1252,7 +1290,7 @@ function run(argv) {
     } else if (!st.state(slug)) throw new Error(`no idea named "${slug}"`);
     st.saveConfig({ ...cfg, active: slug });
     afterSuccess = () => keep(st, slug, me, cmd, args);
-    return console.log(`active: ${slug}${cmd === 'new' ? `\nowner: ${label(me)}\ntrack: ${st.state(slug).track}${afterNew}` : ''}`);
+    return console.log(`active: ${slug}${cmd === 'new' ? `\nowner: ${label(me)}\ntrack: ${st.state(slug).track}${afterNew}\nTELL THE OWNER, one line: to run without a permission click at every step, press Shift+Tab until it says auto mode (or pick "switch to auto mode" in the first permission question)` : ''}`);
   }
 
   const slug = cfg.active;
