@@ -91,6 +91,11 @@ test('the crawler stays on the site, obeys robots.txt and keeps to its limit', a
   try { const c = await crawl(s.url, { pages: 5 }); assert.equal(c.pages.length, 5); assert.equal(secret, 0); assert.equal(c.more, true); assert.ok(c.pages.every((p) => p.url.startsWith(s.url))); } finally { s.close(); }
 });
 
+test('a page that fails once is asked again, one that stays broken is reported', async () => {
+  let n = 0; const s = await serve({ '/': '<title>x</title><a href="/slow">slow</a><a href="/gone">gone</a>', '/slow': () => (n++ ? [200, '<title>Slow</title><a href="/late">late</a>'] : [503, 'wait']), '/late': '<title>Late</title>' });
+  try { const c = await crawl(s.url); assert.deepEqual(c.pages.map((p) => p.title).sort(), ['Late', 'Slow', 'x']); assert.deepEqual(c.failed.map((f) => new URL(f.url).pathname), ['/gone']); } finally { s.close(); }
+});
+
 test('a page whose text comes from a script is found out', async () => {
   const c = { pages: [{ ...readPage('https://a.example/', '<title>x</title><div id=app></div><script src=a.js></script>'), shown: 400, headerRobots: '', chain: [] }], failed: [], blocked: [], known: {}, origin: 'https://a.example', robots: { ok: false, text: '' }, sitemap: { files: [], pages: [] }, host: 'a.example', lost: 404, https: true, variants: [] };
   const k = measure('geo', c).find((x) => x.id === 'no-js'); assert.equal(k.v, 0); assert.match(k.bad[0].note, /0 words in the HTML, 400 after JavaScript/);

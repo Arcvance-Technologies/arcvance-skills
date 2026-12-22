@@ -110,6 +110,13 @@ export async function crawl(target, { pages: limit = 20, log = () => {} } = {}) 
     for (const l of p.links) { const x = new URL(l.href); if (x.host === home.host && !FILES.test(x.pathname)) add(plain(l.href), at); }
   };
   while (queue.length && pages.length < limit) { const batch = queue; queue = []; await pool(batch, 2, take); }
+  // A site can stumble for a moment, for example while a new version goes out: ask a second time before calling a page broken.
+  if (failed.length && pages.length < limit) {
+    const again = failed.splice(0); await new Promise((ok) => setTimeout(ok, local ? 50 : 5000));
+    for (const f of again) seen.delete(f.url);
+    await pool(again.map((f) => f.url), 2, take);
+    while (queue.length && pages.length < limit) { const batch = queue; queue = []; await pool(batch, 2, take); }
+  }
 
   // Links inside the site that go nowhere: only the ones not read yet, and at most 60.
   const known = new Map([...pages.flatMap((p) => [[p.url, 200], [p.asked, 200]]), ...failed.map((f) => [f.url, f.status])]);
