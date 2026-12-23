@@ -16,10 +16,11 @@ Cut the whole plan into tickets in one go, so the team sees everything before wo
 - Then the riskiest part early. For reservations, that is two people wanting one seat.
 - One ticket is at most about a day's work and one review. Bigger ones are split.
 - **Version one is "Smallest useful"** (answer `Q-brd-size`): at most 6 tickets, the final `qa` ticket and going online included, so usually 4 that build. Fold setup into the first slice and small helpers into the slice that needs them. It does not fit? The scope is too big: say which requirement to move to version two, never hide work in a huge ticket.
+- **A small feature** of an existing product (feature track, at most 8 must requirements): 1 to 4 tickets, each about 600 words at most and each something a person can use afterwards. Tests that hold today's behaviour are the first step of the first ticket. No `qa` ticket unless it needs a real device, person or account: the milestone's checks run the full journeys anyway.
 - Build against the data and API contract in `07-system.md`: name the tables, operations and permission cells each ticket uses. A ticket that would change the contract is not written; say so, and the owner decides whether to reopen the system design.
 - Number tickets 1, 2, 3 in the order to build them. A ticket never waits for a later number. Keep waiting chains short.
 - Things only a person can do, such as opening a payment account, are `task` tickets and start early, because approvals take time.
-- Each milestone ends with one `qa` ticket: the full journeys, on real devices, in every supported language. Checks that need a real phone, camera or printer go there, not in a ticket others wait on, so nothing is held up by a device nobody has yet. The same goes for an outside account: build against the vendor's test mode or a stand-in, and put the live check in its own ticket.
+- In a bigger plan each milestone ends with one `qa` ticket: the full journeys, on real devices, in every supported language. Checks that need a real phone, camera or printer go there, not in a ticket others wait on, so nothing is held up by a device nobody has yet. The same goes for an outside account: build against the vendor's test mode or a stand-in, and put the live check in its own ticket.
 
 ## Write them all
 

@@ -23,7 +23,7 @@ Prefer official pages, filings, regulators and app stores over blogs. Two source
 - Commands print only what you need: the failures and the last lines, not whole logs. Put several screenshots on one sheet and look at it once.
 - Stop looking when the next source would not change the result.
 
-**Length.** Every later phase reads your file again. Say each thing once. With the answer "Smallest useful" (`Q-brd-size`): requirements at most about 2,000 words, any other file 1,500, a ticket 600.
+**Length.** Every later phase reads your file again. Say each thing once. With the answer "Smallest useful" (`Q-brd-size`), or a small feature (at most 8 must requirements): requirements at most about 2,000 words, any other file 1,500, a ticket 600.
 
 **Safety.** Never ask for passwords, tokens or keys in chat, and never write them to a file that gets committed. Ask before anything that leaves this computer, costs money, or deletes something.
 

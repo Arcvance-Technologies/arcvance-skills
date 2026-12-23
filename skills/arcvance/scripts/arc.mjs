@@ -482,7 +482,9 @@ export function qaCases(text) {
 }
 
 // How big the owner wants version one, from their answer to card Q-brd-size (standard question B1).
-export const SMALL = { tickets: 6, musts: 8 };
+export const SMALL = { tickets: 6, musts: 8, words: 750, feature: 4 };
+// A small feature of an existing product: at most 8 must requirements.
+export const smallFeature = (folder, s) => { const f = path.join(folder, '05-brd.md'); return s?.track === 'feature' && fs.existsSync(f) && mustIds(fs.readFileSync(f, 'utf8')).length <= SMALL.musts; };
 export const isSmall = (s) => /^(assumed:\s*)?smallest useful\b/i.test((s?.answers ?? []).findLast((a) => readCard(a.question).id === 'Q-brd-size')?.answer ?? '');
 
 // Every ticket must be ready for a developer and a tester before the team sees the list.
@@ -530,8 +532,18 @@ export function checkTickets(folder) {
   if (fs.existsSync(brd)) {
     for (const id of mustIds(fs.readFileSync(brd, 'utf8'))) if (!covered.has(id)) bad.push(`no ticket covers must requirement ${id}`);
   }
+  // A small feature of an existing product needs few, short tickets: the developer and the reviewer read each one.
+  const state = readJson(path.join(folder, 'state.json'), {});
+  const small = smallFeature(folder, state);
+  if (list.every((t) => t.status === 'todo') && (small || isSmall(state))) {
+    for (const t of list) {
+      const words = fs.readFileSync(path.join(dir, t.file), 'utf8').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+      if (words > SMALL.words) bad.push(`tickets/${t.file}: ${words} words; a small plan has about 600 a ticket. Cut what the code or another section already says`);
+    }
+    if (small && list.length > SMALL.feature) bad.push(`${list.length} tickets for a small feature (${SMALL.musts} must requirements or fewer): at most ${SMALL.feature}. Tests of today's behaviour go into the first ticket, and the milestone's checks replace a separate qa ticket`);
+  }
   // Only before building starts: a fix or a wish that comes later may add tickets.
-  if (list.length > SMALL.tickets && list.every((t) => t.status === 'todo') && isSmall(readJson(path.join(folder, 'state.json'), {}))) bad.push(`${list.length} tickets, but the owner chose the smallest useful version one: at most ${SMALL.tickets}. Merge small ones, or move a requirement to version two`);
+  if (list.length > SMALL.tickets && list.every((t) => t.status === 'todo') && isSmall(state)) bad.push(`${list.length} tickets, but the owner chose the smallest useful version one: at most ${SMALL.tickets}. Merge small ones, or move a requirement to version two`);
   return { bad, count: list.length, cases };
 }
 
@@ -815,7 +827,7 @@ export function deferredChecks(dir) {
   return readTickets(dir).flatMap((t) => qaCases(fs.readFileSync(path.join(dir, t.file), 'utf8')).filter((c) => c.result === 'deferred').map((c) => `${c.id} (ticket ${t.id})`));
 }
 
-function tickets(dir, args, m = models({})) {
+function tickets(dir, args, m = models({}), group = []) {
   const list = readTickets(dir);
   if (!list.length) throw new Error('no tickets yet');
   if (!args.length) {
@@ -823,6 +835,12 @@ function tickets(dir, args, m = models({})) {
     const open = list.find((t) => ['doing', 'review'].includes(t.status));
     const next = open ?? list.find((t) => t.status === 'todo' && !t.waits.length);
     const pick = next && ticketModel(fs.readFileSync(path.join(dir, next.file), 'utf8'), m);
+    const left = list.filter((t) => ['todo', 'doing', 'review'].includes(t.status));
+    if (left.length > 1 && left.length + list.filter((t) => t.status === 'done').length === list.length && smallFeature(path.dirname(dir), readJson(path.join(path.dirname(dir), 'state.json'), {}))) {
+      const picks = left.map((t) => ticketModel(fs.readFileSync(path.join(dir, t.file), 'utf8'), m));
+      const risky = picks.filter((p) => p.reviewer === m.think);
+      return console.log(`finished: ${list.length - left.length}/${list.length}\nnext together: ${left.map((t) => t.id).join(',')} ${pickWords({ model: picks.some((p) => p.model === m.think) ? m.think : m.build, reviewer: risky.length ? m.think : m.build, why: `small feature; ${risky.map((p) => p.why).join(', ') || 'routine'}` })}. One developer builds them all, one reviewer checks them all`);
+    }
     console.log(`finished: ${list.filter((t) => t.status === 'done').length}/${list.length}\nnext ticket: ${next ? `${next.id}${open ? ' (already begun, continue it)' : ''} ${pickWords(pick)}` : 'none'}`);
     return;
   }
@@ -835,13 +853,22 @@ function tickets(dir, args, m = models({})) {
   };
   const review = flag('--review');
   const needsWhat = flag('--needs');
+  // The tickets of a small feature move together: ticket 1,2,3 doing.
+  const ids = String(args[0]).split(',').map(Number);
+  if (ids.length > 1) {
+    if (!smallFeature(path.dirname(dir), readJson(path.join(path.dirname(dir), 'state.json'), {}))) throw new Error('only the tickets of a small feature go together; here, one ticket at a time');
+    if (args[1] === 'doing') for (const id of ids) { const x = list.find((y) => y.id === id); const w = (x?.waits ?? []).filter((n) => !ids.includes(n)); if (w.length) throw new Error(`ticket ${id} waits for: ${w.join(', ')}`); }
+    for (const id of ids) tickets(dir, [String(id), ...args.slice(1), ...(review ? ['--review', review] : []), ...(needsWhat ? ['--needs', needsWhat] : [])], m, ids);
+    return;
+  }
   const t = list.find((x) => x.id === Number(args[0]));
   const to = args[1];
   if (!t) throw new Error(`no ticket ${args[0]}`);
   if (!TICKET_STATES.includes(to)) throw new Error(`usage: ticket <id> <${TICKET_STATES.join('|')}> [--needs "<what the owner must do, for blocked>"]`);
   if (to === 'doing') {
-    if (t.waits.length) throw new Error(`ticket ${t.id} waits for: ${t.waits.join(', ')}`);
-    const other = list.find((x) => x !== t && ['doing', 'review'].includes(x.status));
+    const waits = t.waits.filter((n) => !group.includes(n));
+    if (waits.length) throw new Error(`ticket ${t.id} waits for: ${waits.join(', ')}`);
+    const other = list.find((x) => x !== t && !group.includes(x.id) && ['doing', 'review'].includes(x.status));
     if (other) throw new Error(`finish or block ticket ${other.id} first`);
   }
   if (to === 'review' && t.status !== 'doing') throw new Error(`ticket ${t.id} was not started`);
@@ -978,7 +1005,8 @@ function conflictPrompt(s, c) {
 
 function next(st, slug, s, me, m, short = false) {
   const folder = path.join(st.base, slug);
-  const model = (p) => ` [model ${m[TIER[p]]}]`;
+  // The tickets of a small feature follow from its requirements, so the building model writes them.
+  const model = (p) => ` [model ${p === 'tickets' && smallFeature(folder, s) ? m.build : m[TIER[p]]}]`;
   if (!short) console.log(`idea: ${slug}\nrequest: ${s.request}\nowner: ${label(s.owner)}${me && s.owner?.id === me.id ? ' (you)' : ''}\nyou: ${label(me)}`);
   if (!short) console.log(`track: ${s.track ?? 'product'}\nanswers: ${s.answers.length}, ${sinceReview(s)} since the last review (review every ${REVIEW_EVERY})`);
   const recent = short ? [] : st.activity(slug, 5);
@@ -998,7 +1026,7 @@ function next(st, slug, s, me, m, short = false) {
   const at = (status) => PHASES.find((p) => s.phases[p]?.status === status);
   const build = at('doing') === 'implement' ? buildState(folder) : null;
   if (build?.stuck) return say(`unblock implement: no ticket can go on until the owner acts. Tell them exactly what is needed: ${build.blocked.map((t) => `ticket ${t.id} ${t.title}: ${t.blocked || 'no reason saved, read its file'}`).join('; ')}${build.waiting.length ? `. Waiting for them: ${build.waiting.map((t) => t.id).join(', ')}` : ''}. When it is done: ticket <id> todo`);
-  if (build) return say(`finish implement: every ticket is done. Run the accept and security agents on the running product, build what they find, then done implement [model ${m[TIER.accept]}]`);
+  if (build) return say(`finish implement: every ticket is done. Run the accept and security agents on the running product, build what they find, then done implement [model ${smallFeature(folder, s) ? m.build : m[TIER.accept]}]`);
   if (at('doing')) return say(`continue ${at('doing')}: ${s.phases[at('doing')].note ?? 'started, no note saved'}${model(at('doing'))}`);
   if (at('review')) return say(`approve ${at('review')}: ${at('review') === 'ideas' && s.phases.ideas.verdict === 'dont-build' ? 'the verdict is don\'t build; say so plainly and ask Build anyway / Change the idea / Stop here' : at('review') === 'ideas' && s.phases.ideas.verdict === 'change-it' ? 'the verdict is to change it first; say what the change is and why, then ask Take the change / Keep the original idea / Stop here, and save it with: approve ideas "<what they chose>"' : 'ask Approve / Change something / Stop here'} [${s.phases[at('review')].file}]`);
   if (at('stale')) return say(`recheck ${at('stale')}: an earlier phase changed; redo only what the change breaks`);
@@ -1374,7 +1402,7 @@ function run(argv) {
     console.log(`record: ${f.record}`);
     return console.log(fs.existsSync(f.report) ? `for the client: ${f.report}\nsame as text: ${f.text}\nwaiting for the client: ${waiting(s).length}` : 'for the client: nothing has been left for them yet');
   }
-  if (cmd === 'brief') return brief(path.join(st.base, slug), Number(args[0]));
+  if (cmd === 'brief') return String(args[0]).split(',').forEach((id) => brief(path.join(st.base, slug), Number(id)));
   if (cmd === 'why') return why(path.join(st.base, slug), s, cfg, args.join(' ').trim());
   if (cmd === 'impact') return impact(path.join(st.base, slug), s, cfg, root, args.join(' ').trim());
   if (cmd === 'tickets' && !args.length) return tickets(path.join(st.base, slug, 'tickets'), args, models(cfg));
@@ -1393,10 +1421,10 @@ function run(argv) {
   }
   if (cmd === 'tickets' || cmd === 'ticket') {
     tickets(path.join(st.base, slug, 'tickets'), args, models(cfg));
-    if (args[1] === 'doing') warnAssumed(path.join(st.base, slug), s, Number(args[0]));
+    if (args[1] === 'doing') for (const id of String(args[0]).split(',')) warnAssumed(path.join(st.base, slug), s, Number(id));
     if (['doing', 'done'].includes(args[1]) && s.phases.implement?.status === 'doing') {
       const all = readTickets(path.join(st.base, slug, 'tickets'));
-      s.phases.implement.note = `tickets done: ${all.filter((t) => t.status === 'done').map((t) => t.id).join(', ') || 'none'}${args[1] === 'doing' ? `; building ${Number(args[0])}` : ''}`;
+      s.phases.implement.note = `tickets done: ${all.filter((t) => t.status === 'done').map((t) => t.id).join(', ') || 'none'}${args[1] === 'doing' ? `; building ${args[0]}` : ''}`;
       st.saveState(slug, s);
       if (args[1] === 'done') {
         const t = all.find((x) => x.status === 'todo' && !x.waits.length);

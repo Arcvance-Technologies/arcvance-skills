@@ -1145,6 +1145,41 @@ test('the smallest useful version one stays small, and only until it is under wa
   }
 });
 
+test('a small feature gets few, short tickets, and a bigger one is left alone', () => {
+  const d = idea(); const dir = path.join(d, '.arcvance/movies'); const folder = path.join(dir, 'tickets'); fs.mkdirSync(folder, { recursive: true });
+  const brd = (n) => fs.writeFileSync(path.join(dir, '05-brd.md'), `| ID | Requirement | Priority |\n|---|---|---|\n${[...Array(n)].map((_, i) => `| F${i + 1} | x | must |`).join('\n')}`);
+  const put = (n, words, status = 'todo') => fs.writeFileSync(path.join(folder, `${n}.md`), `---\nid: ${n}\ntitle: "[Pay] Parent pays ${n}"\nstatus: ${status}\nneeds: []\n---\n## What\n${'word '.repeat(words)}\n| --- | --- |\n`);
+  const said = () => checkTickets(dir).bad.filter((x) => /for a small feature|a small plan has/.test(x)).length;
+  brd(7); for (let n = 1; n <= 5; n++) put(n, 20); put(1, 800);
+  assert.equal(said(), 0, 'a new product that is not marked small');
+  const f = path.join(dir, 'state.json'); const state = JSON.parse(fs.readFileSync(f, 'utf8')); state.track = 'feature'; fs.writeFileSync(f, JSON.stringify(state));
+  assert.equal(said(), 2, 'one ticket too long, one ticket too many');
+  for (const p of ['discover', 'reverse', 'market', 'ideas', 'brd', 'stack', 'system', 'design']) state.phases[p] = { status: 'skipped' };
+  fs.writeFileSync(f, JSON.stringify(state));
+  assert.match(ok(d, 'next'), /NEXT .*tickets.*\[model sonnet\]/); brd(9); assert.match(ok(d, 'next'), /NEXT .*tickets.*\[model opus\]/);
+  brd(9); assert.equal(said(), 0, 'a big feature'); brd(7);
+  put(1, 20, 'done'); assert.equal(said(), 0, 'building has started');
+  put(1, 20); fs.unlinkSync(path.join(folder, '5.md')); assert.equal(said(), 0);
+});
+
+test('the tickets of a small feature are built and reviewed together, with the same proof', () => {
+  const d = idea(); const dir = path.join(d, '.arcvance/movies'); const folder = path.join(dir, 'tickets'); fs.mkdirSync(folder, { recursive: true });
+  const f = path.join(dir, 'state.json'); const track = (t) => { const s = JSON.parse(fs.readFileSync(f, 'utf8')); s.track = t; fs.writeFileSync(f, JSON.stringify(s)); };
+  fs.writeFileSync(path.join(dir, '05-brd.md'), '| ID | Requirement | Priority |\n|---|---|---|\n| F1 | x | must |\n');
+  const put = (n, needs) => fs.writeFileSync(path.join(folder, `${n}.md`), `---\nid: ${n}\ntitle: "[Seats] Visitor sees seat ${n}"\nstatus: todo\nneeds: [${needs}]\n---\n## What\nShow it\n\n## QA testing\n| ID | Type | Start with | Steps | Expected | Run | Result |\n|---|---|---|---|---|---|---|\n| QA-${n}.1 | normal | a | b | c | auto | |\n`);
+  put(1, ''); put(2, '1');
+  assert.match(ok(d, 'tickets'), /next ticket: 1 /); fails(d, /one ticket at a time/, 'ticket', '1,2', 'doing');
+  track('feature');
+  assert.match(ok(d, 'tickets'), /next together: 1,2 \[developer model sonnet; reviewer model sonnet: small feature; routine\]/);
+  const both = ok(d, 'brief', '1,2'); assert.match(both, /TICKET .*1\.md[\s\S]*TICKET .*2\.md/);
+  ok(d, 'ticket', '1,2', 'doing'); ok(d, 'ticket', '1,2', 'review');
+  fails(d, /QA not passed: QA-1\.1/, 'ticket', '1,2', 'done', '--review', 'PASS: a separate reviewer ran every case');
+  for (const n of ['1', '2']) ok(d, 'qa', n, 'pass', `QA-${n}.1`, '--evidence', 'npm test: exit 0, all cases seen');
+  fails(d, /independent reviewer/, 'ticket', '1,2', 'done');
+  ok(d, 'ticket', '1,2', 'done', '--review', 'PASS: a separate reviewer ran every case');
+  assert.match(ok(d, 'tickets'), /finished: 2\/2/);
+});
+
 test('a run is light: the next step comes by itself, a ticket is one read, and every agent has a limit on effort', () => {
   const d = idea(); const dir = path.join(d, '.arcvance/movies');
   assert.match(ok(d, 'skip', 'discover', 'test'), /\nNEXT /);

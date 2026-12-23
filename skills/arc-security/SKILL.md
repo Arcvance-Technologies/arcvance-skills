@@ -10,6 +10,8 @@ A staff member who can see another branch's takings, or a customer who can open 
 
 Sources: the `## Permissions` table in `07-system.md` (every role against every action, allow or deny), `05-brd.md` section 10 (personal data), and the running product with its demo accounts, one per role. Test only this product, on this computer, with the demo accounts: never another system, and never real people's data.
 
+**A feature added to an existing product**: the tables hold what the feature adds, changes or makes worse. A weakness that was there before and is no worse goes under `## Already there`, with who could do what and the smallest fix, never as a `pass`. The owner is always told about it and decides; it does not hold up the feature.
+
 ## 1. Every role against every action
 
 For each cell of the permissions table, try the action as that role, through the API the screens use, and compare with what the table says:

@@ -66,6 +66,6 @@ What a reader might expect here, and the ticket that has it.
 - **Done when** lines are goals a developer can check alone (what a test or the screen shows), never the steps to get there; the steps go in **How**.
 - **How** is detailed enough to build the ticket from it alone: the steps in order, each naming the module it touches. Settle every small job it needs (a date format, rounding money, a slug) in this order and stop at the first fit: what the project already has (the language, the framework, a package already installed); a small package, with its licence, last release and open security advisories looked up today and named, or written `unverified`; otherwise "write it", in a line or two.
 - **Make the change easy first**: when existing code is in the way, the first step tidies it without changing behaviour.
-- **Existing code** (the feature track): before changing behaviour others rely on, one early ticket writes tests that pin what the code does today, wrong-looking results included, and every ticket that changes that code needs it. A bug they reveal is reported, not fixed there.
+- **Existing code** (the feature track): before changing behaviour others rely on, tests pin what the code does today, wrong-looking results included. In a small feature that is the first step of the first ticket; in a bigger plan it is one early ticket, and every ticket that changes that code needs it. A bug they reveal is reported, not fixed there.
 - A `task` has the steps for the person, and one case that proves it worked.
 - Write `|` inside a cell as `\|`.
