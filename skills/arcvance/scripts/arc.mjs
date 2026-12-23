@@ -480,6 +480,10 @@ export function qaCases(text) {
   });
 }
 
+// How big the owner wants version one, from their answer to card Q-brd-size (standard question B1).
+export const SMALL = { tickets: 6, musts: 8 };
+export const isSmall = (s) => /^(assumed:\s*)?smallest useful\b/i.test((s?.answers ?? []).findLast((a) => readCard(a.question).id === 'Q-brd-size')?.answer ?? '');
+
 // Every ticket must be ready for a developer and a tester before the team sees the list.
 export function checkTickets(folder) {
   const dir = path.join(folder, 'tickets');
@@ -525,6 +529,8 @@ export function checkTickets(folder) {
   if (fs.existsSync(brd)) {
     for (const id of mustIds(fs.readFileSync(brd, 'utf8'))) if (!covered.has(id)) bad.push(`no ticket covers must requirement ${id}`);
   }
+  // Only before building starts: a fix or a wish that comes later may add tickets.
+  if (list.length > SMALL.tickets && list.every((t) => t.status === 'todo') && isSmall(readJson(path.join(folder, 'state.json'), {}))) bad.push(`${list.length} tickets, but the owner chose the smallest useful version one: at most ${SMALL.tickets}. Merge small ones, or move a requirement to version two`);
   return { bad, count: list.length, cases };
 }
 
@@ -569,6 +575,9 @@ function checkBrd(folder, file, m) {
   if (!/\bR\d+\b/.test(text)) bad.push('no business rule with an id like R1');
   if (!/status:\s*(draft|approved)/i.test(text)) bad.push('no "Status: draft" or "Status: approved" line');
   if (!fs.existsSync(path.join(folder, '05-glossary.md'))) bad.push('05-glossary.md is missing: settle the product\'s words while asking');
+  const musts = mustIds(text).length;
+  // Once there are tickets, version one is under way and later wishes are welcome.
+  if (musts > SMALL.musts && !readTickets(path.join(folder, 'tickets')).length && isSmall(readJson(path.join(folder, 'state.json'), {}))) bad.push(`${musts} must requirements, but the owner chose the smallest useful version one: at most ${SMALL.musts}. Move the rest to "later" with the reason, or ask the owner to choose the fuller version (revise that answer)`);
   if (!bad.length) bad.push(...checkSpec(folder, mustIds(text), m));
   return bad;
 }

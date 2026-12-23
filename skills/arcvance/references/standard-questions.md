@@ -29,6 +29,14 @@ When `ARC new` prints `REUSED SETUP`, these two were answered for an earlier ide
 
 `--track product`, `client` or `feature`. Recommend what `ARC doctor` suggests.
 
+## Size of version one (once per idea, tracks product and client)
+
+**B1. How big should version one be?** The requirements agent returns it in its first round, as a card with `id: Q-brd-size`.
+- Smallest useful (Recommended): the one journey people come for, about 5 tickets. Everything else waits for version two
+- Fuller: all the main journeys, often 10 to 20 tickets, so more time and more AI use
+
+`default: Smallest useful`. The state tool reads this answer: with Smallest useful it refuses more than 8 must requirements and more than 6 tickets.
+
 ## Before the first ticket (once per idea)
 
 **I1. Where should the code go?**

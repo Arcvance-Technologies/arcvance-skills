@@ -34,8 +34,8 @@ Run it in your project folder (or anywhere inside its git repository). It puts e
 your-project/
   .claude/
     skills/arcvance/SKILL.md      Arc Pilot, plus its scripts and references
-    skills/arc-brd/SKILL.md       one folder per skill, 22 in all
-    agents/arcvance-brd.md        one agent per skill, 22 in all
+    skills/arc-brd/SKILL.md       one folder per skill, 23 in all
+    agents/arcvance-brd.md        one agent per skill, 23 in all
     settings.json                 the hooks that keep a run going (your own settings are kept)
     arcvance-skills.json          the list of files it added, for update and uninstall
     arcvance-backup/              your edited files, if an update ever replaced any
@@ -124,7 +124,8 @@ Discover, reverse and market don't depend on each other, so they can run in any 
 
 | Command | Use it to |
 |---|---|
-| `/grill <topic>` | Be interviewed about any plan or decision until you and Claude agree, outside the phases |
+| `/arcvance-fix <bug>` | Fix a bug for good: it is made to fail on command, the cause is proven, and a test stays behind. Saying "it crashes when..." starts it too |
+| `/grill <topic>` | Be interviewed about any plan or decision, in the chat, within seconds. `/grill deep <topic>` looks up competitors, prices and laws first: slower, and it uses more tokens |
 | `/questionnaire <topic>` | Turn a question you cannot answer into a document for a lawyer, tutor, client or developer |
 | `/explain` | Say "that did not land": the last message is explained again in simple words with your project's terms |
 | `/retro` | Review a run and get proposed fixes to the skills and checks, with evidence |
@@ -139,6 +140,7 @@ Arcvance interviews you instead of reading out a fixed list. For the requirement
 - **Drafted first, never asked twice.** Before the first question it drafts every decision from what is already written, and asks only what no earlier file or answer settles.
 - **Big decisions come with the full picture.** For money, taste, rules and anything hard to undo, each option says what it leads to later, when it fits best, and what backs it (a source, a real product, or "my judgement"). Small ones get a one-line reason.
 - **You always know where you are**: each question opens with its place, such as `Stack · Database (2 of about 9)`, and each finished part is summed up in two lines.
+- **You choose how big version one is.** "Smallest useful" is one journey, about 5 tickets. The state tool then refuses more than 8 must requirements or 6 tickets.
 - **It thinks ahead.** Requirements and stack start with a short list of likely futures (a second branch, online payments, ten times the users), what it costs to keep each door open now, what it costs later without that, and a suggestion: build now, prepare now, just note it, or drop.
 
 ### When you don't know an answer
@@ -320,7 +322,8 @@ flowchart LR
 | Spec check | `arc-spec` | `spec`, reads the requirements back as stories before anything is built |
 | Acceptance review | `arc-accept` | `accept`, checks the running product story by story after each milestone |
 | Security check | `arc-security` | `security`, tries every role against every action |
-| Grill | `grill` | `grill`, an interviewer |
+| Fix | `arcvance-fix` | `fix`, a patient debugger |
+| Grill | `grill` | `grill`, an interviewer, for `/grill deep` only |
 | Questionnaire | `questionnaire` | `questionnaire`, writes the document for someone else |
 | Explain | `explain` | `explain`, says it again in plain words |
 | Retro | `retro` | `retro`, proposes fixes to the skills and checks |
@@ -330,7 +333,7 @@ flowchart LR
 
 Every skill has its own agent, `.claude/agents/arcvance-<name>.md`, named `arcvance-<name>` in Claude Code.
 
-The research agents (discover, reverse, market), the developer, setup, questionnaire, explain, SEO, AEO and GEO use Sonnet to save cost. The deciding agents (ideas, brd, stack, system, design, tickets, review, grill, retro) and the checks (spec, accept, security) use Opus.
+The research agents (discover, reverse, market), the developer, setup, questionnaire, explain, fix, SEO, AEO and GEO use Sonnet to save cost. The deciding agents (ideas, brd, stack, system, design, tickets, review, grill, retro) and the checks (spec, accept, security) use Opus.
 
 ## Stop and resume
 

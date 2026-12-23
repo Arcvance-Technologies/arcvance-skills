@@ -5,7 +5,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { PHASES, ticketModel, existingCode, checkFinish, mustIds, resultWord, ticketIdsIn, usedArcPilot } from '../skills/arcvance/scripts/arc.mjs';
+import { checkTickets, PHASES, ticketModel, existingCode, checkFinish, mustIds, resultWord, ticketIdsIn, usedArcPilot } from '../skills/arcvance/scripts/arc.mjs';
 import { REQUIRED, check, render } from '../skills/arcvance/scripts/report.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -172,8 +172,8 @@ test('hooks are silent outside Arcvance projects and on bad input', () => {
 test('every phase has a skill, and only Arc Pilot costs tokens when idle', () => {
   const dirs = fs.readdirSync(path.join(repo, 'skills')).sort();
   // Phase skills, Arc Pilot, and four standalone skills the user calls by name (hidden from the model, so no idle cost).
-  // The SEO, AEO and GEO skills stay visible, so "check my SEO" starts them; their descriptions are kept short.
-  const seen = ['arcvance', 'arcvance-seo', 'arcvance-aeo', 'arcvance-geo'];
+  // The bug, SEO, AEO and GEO skills stay visible, so "it crashes" or "check my SEO" starts them; their descriptions are kept short.
+  const seen = ['arcvance', 'arcvance-fix', 'arcvance-seo', 'arcvance-aeo', 'arcvance-geo'];
   assert.deepEqual(dirs, [...seen, 'explain', 'grill', 'questionnaire', 'retro', ...[...PHASES, 'setup', 'spec', 'accept', 'security'].map((p) => `arc-${p}`)].sort());
   for (const n of dirs) {
     const text = fs.readFileSync(path.join(repo, 'skills', n, 'SKILL.md'), 'utf8');
@@ -189,7 +189,7 @@ test('every phase has a skill, and only Arc Pilot costs tokens when idle', () =>
 
 test('every skill has its own agent, with a short description', () => {
   const dir = path.join(repo, 'agents');
-  assert.deepEqual(fs.readdirSync(dir).sort(), [...PHASES, 'review', 'setup', 'grill', 'questionnaire', 'retro', 'explain', 'spec', 'accept', 'security', 'seo', 'aeo', 'geo'].map((p) => `${p}.md`).sort());
+  assert.deepEqual(fs.readdirSync(dir).sort(), [...PHASES, 'review', 'setup', 'grill', 'questionnaire', 'retro', 'explain', 'spec', 'accept', 'security', 'fix', 'seo', 'aeo', 'geo'].map((p) => `${p}.md`).sort());
   for (const f of fs.readdirSync(dir)) {
     const text = fs.readFileSync(path.join(dir, f), 'utf8');
     assert.ok(text.match(/^description: (.*)$/m)[1].length < 70, f);
@@ -1111,6 +1111,24 @@ test('a "Change it" verdict waits for the owner to choose, and keeps the choice'
   ok(d, 'approve', 'ideas', 'Take the change: only for salons');
   assert.match(ok(d, 'next'), /NEXT run brd/);
   assert.match(fs.readFileSync(path.join(d, '.arcvance/movies/documents/record.md'), 'utf8'), /On new ideas and the verdict: Take the change: only for salons/);
+});
+
+test('the smallest useful version one stays small, and only until it is under way', () => {
+  const card = 'id: Q-brd-size\nquestion: How big should version one be?\noptions:\n- Smallest useful: about 5 tickets\n- Fuller: 10 to 20 tickets\ndefault: Smallest useful';
+  for (const [a, small] of [['Smallest useful', true], ['Smallest useful (Recommended)', true], ['@unsure', true], ['Fuller', false], ['somewhere in between', false]]) {
+    const d = idea(); const dir = path.join(d, '.arcvance/movies');
+    for (const p of ['discover', 'reverse', 'market', 'ideas']) ok(d, 'skip', p, 'test');
+    ok(d, 'start', 'brd'); ok(d, 'ask', 'brd', card); ok(d, 'answer', a);
+    fs.writeFileSync(path.join(dir, '05-brd.md'), `| ID | Requirement | Priority | Done when | From |\n|---|---|---|---|---|\n${[...Array(9)].map((_, i) => `| F${i + 1} | x | must | y | Q-brd-1 |`).join('\n')}`);
+    const r = arc(d, ['done', 'brd', '05-brd.md', 'x']); assert.equal(r.status, 1); assert.equal(/9 must requirements, but the owner chose/.test(r.stderr), small, a);
+    const folder = path.join(dir, 'tickets'); fs.mkdirSync(folder, { recursive: true });
+    const put = (n, status) => fs.writeFileSync(path.join(folder, `${n}.md`), `---\nid: ${n}\ntitle: "[Pay] Parent pays ${n}"\nstatus: ${status}\nneeds: []\n---\n`);
+    for (let n = 1; n <= 7; n++) put(n, 'todo');
+    const said = () => checkTickets(dir).bad.some((x) => /7 tickets, but the owner chose the smallest useful/.test(x));
+    assert.equal(said(), small, a);
+    put(1, 'done'); assert.equal(said(), false, 'later wishes may add tickets');
+    put(1, 'todo'); if (small) { ok(d, 'revise', '1', 'Fuller'); assert.equal(said(), false, 'the owner may change their mind'); }
+  }
 });
 
 test('a commit names its ticket at the start; look-alikes are not tickets', () => {

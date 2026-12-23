@@ -6,12 +6,18 @@ All notable changes to `@arcvance-technologies/skills` are listed here. The proj
 
 ## [0.1.5] - 2026-12-22
 
-Three new skills for websites, and fixes from a full review of 0.1.4. **If you are building with 0.1.4, update:** a build could be called finished when it was not.
+Three new skills for websites, one for bugs, a faster `/grill`, and fixes from a full review of 0.1.4. **If you are building with 0.1.4, update:** a build could be called finished when it was not.
 
 ### Added
 - **`/arcvance-seo`, `/arcvance-aeo` and `/arcvance-geo`.** Each one rates a website, a site on your computer or a draft from 0 to 100, gives feedback on the content with better wording, and writes a PDF report and a ready prompt for every fix. They also start when you ask, for example "check my SEO".
 - They check whether ChatGPT, Claude, Gemini, Perplexity, Copilot and Google's AI answers may read the site, ask the assistants what customers would ask, and count who is named and linked. Claude is asked through Claude Code; the others by pasting one message. No API keys are needed.
 - Each test names its source and how sure it is. Quotes are checked against the page, numbers the site does not have are refused, and each report is compared with the last one.
+
+- **`/arcvance-fix`** fixes a bug for good: it makes the bug happen on command, proves the cause, fixes it where it starts and leaves a test. A bug it cannot reproduce is reported as such, never as fixed.
+- **Choose how big version one is.** With "Smallest useful" the state tool refuses more than 8 must requirements and 6 tickets, so a small idea stays small.
+
+### Changed
+- **`/grill` is quick.** It asks in the chat within seconds, without an agent or web search, and first of all why to do it and what already exists. `/grill deep` looks up facts first, as before.
 
 ### Fixed
 - **Arc Pilot never answers for you.** When nobody answers a question for a while, Claude Code can close it and tell Claude to use its best judgment. Now nothing is saved, approved or started until you reply, and the run is not pushed on meanwhile.
