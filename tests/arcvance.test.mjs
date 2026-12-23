@@ -5,7 +5,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { checkTickets, PHASES, ticketModel, existingCode, checkFinish, mustIds, resultWord, ticketIdsIn, usedArcPilot } from '../skills/arcvance/scripts/arc.mjs';
+import { checkTickets, PHASES, ticketModel, existingCode, checkFinish, alreadyThere, mustIds, resultWord, ticketIdsIn, usedArcPilot } from '../skills/arcvance/scripts/arc.mjs';
 import { REQUIRED, check, render } from '../skills/arcvance/scripts/report.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -987,6 +987,14 @@ test('only a clear pass finishes the build: any other wording of a result blocks
   for (const said of ['fail', '**Fail**', 'fail: refund made', 'FAILED (200)']) assert.match(finishDir(F1, BOOKED, `${SAFE}| Staff refunds | deny | ${said} | 200 |\n`), /security check failed for: Staff refunds/, said);
   for (const said of ['not tested', 'n/a', 'pass?', '']) assert.match(finishDir(F1, BOOKED, `${SAFE}| Staff refunds | deny | ${said} | - |\n`), /12-security\.md: "Staff refunds" has (no result|the result)/, said);
   assert.equal(resultWord('pass, but slow', ['pass', 'fail']), null);
+});
+
+test('weaknesses that were there before a feature do not hold it up, and are read out for the owner', () => {
+  const sec = `${SAFE}\n## Already there\n\nBefore this feature.\n\n- No sign-in: a stranger can take a member out of a line. Fix: a desk key.\n1. Empty names are saved. Fix: check them.\n\n## Run 1\n- an older note\n`;
+  assert.equal(finishDir(F1, BOOKED, sec), '');
+  assert.deepEqual(alreadyThere(sec), ['No sign-in: a stranger can take a member out of a line. Fix: a desk key.', 'Empty names are saved. Fix: check them.']);
+  assert.deepEqual(alreadyThere(SEC + SAFE), []);
+  assert.match(finishDir(F1, BOOKED, `${SAFE}| New route checks input | 400 | fail | 500 |\n\n## Already there\n- No sign-in\n`), /security check failed for: New route/);
 });
 
 test('naming a requirement is not checking it, and one good story does not hide a bad one', () => {

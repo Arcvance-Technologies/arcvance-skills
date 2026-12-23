@@ -750,6 +750,12 @@ export function checkFinish(folder, s, m = models({})) {
   return bad;
 }
 
+// Weaknesses the product had before this feature, from the newest section: they don't hold it up, but the owner always hears them.
+export function alreadyThere(text) {
+  const part = text.match(/^#+\s+Already there\b.*$([\s\S]*?)(?=^#+ |(?![\s\S]))/mi)?.[1] ?? '';
+  return part.split('\n').filter((l) => /^\s*(?:[-*]|\d+\.)\s+\S/.test(l)).map((l) => l.replace(/^\s*(?:[-*]|\d+\.)\s+/, '').trim());
+}
+
 // Finished means built: no ticket left open unless the owner agreed to leave it, and no QA case failed since.
 export function checkBuilt(folder, leave = []) {
   const dir = path.join(folder, 'tickets');
@@ -1635,6 +1641,9 @@ function run(argv) {
       const later = deferredChecks(path.join(st.base, slug, 'tickets'));
       later.push(...stories(path.join(st.base, slug)).filter((c) => c.result === 'deferred').map((c) => c.name));
       if (later.length) out += `\nstill to check by a person before real users: ${later.join(', ')}`;
+      const sec = path.join(st.base, slug, '12-security.md');
+      const old = fs.existsSync(sec) ? alreadyThere(fs.readFileSync(sec, 'utf8')) : [];
+      if (old.length) out += `\nTELL THE OWNER NOW, weaknesses the product already had before this feature; ask which to fix:\n${old.map((x) => `- ${x}`).join('\n')}`;
       if (leave.length) out += `\nleft for later, as the owner agreed: ticket ${leave.join(', ')}`;
     }
   } else if (cmd === 'approve') {

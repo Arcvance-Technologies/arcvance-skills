@@ -22,7 +22,7 @@ Three new skills for websites, one for bugs, a faster `/grill`, and fixes from a
 - **Every skill uses less.** Agents have an effort limit and only the tools they need. A developer reads one brief instead of every plan file. The shared guide to asking is half as long. Arc Pilot sends far fewer messages per ticket, and question rounds are saved from a file.
 - **Small features stay small.** A feature with 8 must requirements or fewer now gets 1 to 4 short tickets, each something people can use, written by the faster model. Before, it also got a ticket that only recorded today's behaviour and a separate QA ticket.
 - **Small features are built in one go.** One developer builds all their tickets and one reviewer checks them, with the same QA cases and proof, instead of a new pair for every ticket.
-- **Old weaknesses are told apart.** The security check of a new feature still fails on anything the feature adds or makes worse. What was already there is listed for you to decide.
+- **Old weaknesses are told apart.** The security check of a new feature still fails on anything the feature adds or makes worse. What was already there is read out to you at the end, and you decide.
 - **No question twice.** The code folder and the commit choice are not asked again when they are already saved.
 - **Sonnet builds, Opus reviews what is risky.** Before, a word like "price" was enough to build a ticket on Opus. Now Opus reviews risky tickets, and builds only big risky ones or one that failed before.
 

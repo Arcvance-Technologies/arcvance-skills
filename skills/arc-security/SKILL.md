@@ -10,7 +10,13 @@ A staff member who can see another branch's takings, or a customer who can open 
 
 Sources: the `## Permissions` table in `07-system.md` (every role against every action, allow or deny), `05-brd.md` section 10 (personal data), and the running product with its demo accounts, one per role. Test only this product, on this computer, with the demo accounts: never another system, and never real people's data.
 
-**A feature added to an existing product**: the tables hold what the feature adds, changes or makes worse. A weakness that was there before and is no worse goes under `## Already there`, with who could do what and the smallest fix, never as a `pass`. The owner is always told about it and decides; it does not hold up the feature.
+**A feature added to an existing product** is judged by the access rules that product already has:
+
+- It has sign-in or roles: a new route that skips them is a `fail`.
+- It has none at all, for anyone: that is one entry, the first under `## Already there`, saying what a stranger can now do with the new routes as well. It is not a row for every route, and the sign-in basics are left out.
+- Everything else that was there before and is no worse goes there too: who could do what, and the smallest fix. Never write it as a `pass`.
+
+`## Already there` does not hold up the feature. The owner is always shown it and decides. The tables hold what the feature itself adds or breaks: its own rules, its input checks, data it shows that nobody could see before without need.
 
 ## 1. Every role against every action
 

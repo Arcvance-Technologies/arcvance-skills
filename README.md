@@ -189,6 +189,8 @@ Arcvance picks the model for each job, so you pay for deep thinking only where a
 | Reviewing a risky ticket | Opus | Chosen automatically for security, money, data changes, concurrency, personal data or size L |
 | Building a big risky ticket, or one that failed before | Opus | Rework costs more than the stronger model |
 
+A small feature of an existing product, with 8 must requirements or fewer, stays light: Sonnet writes 1 to 4 short tickets, one developer builds them together, and one reviewer checks them.
+
 A ticket that fails review twice on Sonnet is rebuilt on Opus. `ARC ticket <id> doing` and `ARC next` say which model and why. To force one, put `model: opus` in a ticket's header. No Opus on your plan? `/arcvance config modelThink sonnet` moves all of it to Sonnet, the checks and `/grill` included. The three settings, `modelResearch`, `modelThink` and `modelBuild`, are personal: each teammate sets their own.
 
 ### Kept light
