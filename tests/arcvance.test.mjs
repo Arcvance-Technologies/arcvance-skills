@@ -373,6 +373,18 @@ test('the questioning guides exist and every asking phase points to them', () =>
   assert.match(fs.readFileSync(path.join(repo, 'skills/arc-brd/SKILL.md'), 'utf8'), /probes\.md/);
 });
 
+test('people must have a reason to change and a real commitment before anything is built', () => {
+  const read = (f) => fs.readFileSync(path.join(repo, 'skills', f), 'utf8');
+  assert.match(read('grill/SKILL.md'), /\*\*Why change\*\*[^\n]*WhatsApp[^\n]*the end customer too/);
+  assert.match(read('grill/SKILL.md'), /After round one, judge it/);
+  assert.match(read('grill/SKILL.md'), /\*\*before building\*\* and \*\*before launch\*\*/);
+  assert.match(read('arcvance/references/probes.md'), /\| Why change \|/);
+  assert.match(read('arc-ideas/SKILL.md'), /\| Reason to change \|/);
+  assert.match(read('arc-ideas/SKILL.md'), /nobody has committed[^\n]*at most \*\*Not proven\*\*/);
+  assert.match(read('arcvance/references/standard-questions.md'), /\*\*I3\. [\s\S]*Build now[\s\S]*`ARC stop`/);
+  assert.match(read('arc-implement/SKILL.md'), /I1, I2 and I3/);
+});
+
 test('every question is multiple choice with a typed way out, and the run never stops to ask whether to go on', () => {
   const read = (f) => fs.readFileSync(path.join(repo, f), 'utf8');
   assert.match(read('skills/arcvance/references/grilling.md'), /Every question is multiple choice/);

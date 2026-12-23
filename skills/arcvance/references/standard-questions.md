@@ -49,7 +49,14 @@ When `ARC new` prints `REUSED SETUP`, these two were answered for an earlier ide
 - Ask me each time
 - Never commit: I will commit myself
 
-Saved as `codeFolder` and `commitMode` (`per-ticket`, `ask`, `never`). Record both: `ARC ask implement` with the two cards, then `ARC answer`.
+**I3. Nobody has promised to use this for real yet. What first?** Only on the product track, when no saved answer names someone who committed to a trial.
+- Find one or two real users first (Recommended): the plan is saved, and I write the message to send them
+- Build now: I know nobody has promised to use it
+- Someone has committed: type who, and what they will bring
+
+`Find one or two real users first`: write a short message they can send (what the trial is, how long, what it costs them, the real bookings or orders you ask for, the numbers that would make it a success for both sides, a date to answer by) as `pilot-message.md` in the idea's folder, show it, then `ARC stop`. When they come back, ask who committed before the first ticket.
+
+Saved as `codeFolder` and `commitMode` (`per-ticket`, `ask`, `never`). Record them: `ARC ask implement` with the cards, then `ARC answer`.
 
 ## The 15-answer review
 

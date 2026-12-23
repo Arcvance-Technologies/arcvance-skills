@@ -16,10 +16,11 @@ Follow `references/grilling.md` (in the arcvance references): draft first, and a
 2. Money and months they can put in before it must earn.
 3. What they have that others don't: customers, partners, data, a place, skill in the field.
 4. How the first hundred customers will hear about it.
+5. Who has committed to use it for real: a trial with real bookings or orders, a deposit, a signed yes. Liking the idea is not a commitment. Options: one or two have committed (type who), some like it but nobody committed, nobody asked yet.
 
-The goal sets the test. A learning project needs no market; a client project needs a paying client more than a new idea.
+The goal sets the test. A learning project needs no market and skips card 5; a client project needs a paying client more than a new idea.
 
-**A client project** (track `client`: there is no `03-market.md`): ask only the second card (money and months), with the goal taken as "a client's project". Write 3 to 5 ideas, drawn from the gaps in discover and the client's own words, and score the verdict on pain, can be built, and timing and law; mark difference, reaching customers and money per sale `n/a: client build`. The verdict asks whether it is worth building for this client, not whether it is a business.
+**A client project** (track `client`: there is no `03-market.md`): ask only the second card (money and months), with the goal taken as "a client's project". Write 3 to 5 ideas, drawn from the gaps in discover and the client's own words, and score the verdict on pain, can be built, and timing and law; mark reason to change (unless the client's customers must switch), difference, reaching customers and money per sale `n/a: client build`. The verdict asks whether it is worth building for this client, not whether it is a business.
 
 ## New ideas
 
@@ -43,13 +44,14 @@ Score each 0 to 5 with one line of evidence. No evidence means 2 at most, and sa
 | | 0 | 5 |
 |---|---|---|
 | Pain | Nice to have | People already pay or struggle to solve it |
+| Reason to change | What they do today (WhatsApp, a call, paper) is good enough | Everyone who must change, the end customer too, gains at once |
 | Difference | Same as the leaders | The new ideas give a reason to switch that is hard to copy |
 | Reaching customers | No plan | A channel they already own |
 | Money per sale | Loses on each | Healthy after all costs |
 | Can be built | Needs partners or licences they can't get | Within their money and skills |
 | Timing and law | Blocked | Clear and helpful |
 
-A 0 or 1 in pain, reaching customers or money per sale sinks a business whatever the rest says. Then argue against it as a sceptical investor: the three likeliest ways it dies, and what the top-rated product does the week after launch.
+A 0 or 1 in pain, reason to change, reaching customers or money per sale sinks a business whatever the rest says. When nobody has committed to use it for real, the verdict is at most **Not proven**, and the cheapest test is a trial with one or two real customers. Then argue against it as a sceptical investor: the three likeliest ways it dies, and what the top-rated product does the week after launch.
 
 Write one decision on the first line (the state tool reads it: **Don't build it** and **Change it** wait for the owner's choice; the others carry on): **Build it**, **Change it** (name the narrower customer, place or feature), **Don't build it** (two sentences, unsoftened), or **Not proven** (the one unknown, and the cheapest test that settles it). Add how sure you are, and what would change your mind.
 

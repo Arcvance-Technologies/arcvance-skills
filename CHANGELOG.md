@@ -14,6 +14,8 @@ Three new skills for websites, one for bugs, a faster `/grill`, and fixes from a
 - Each test names its source and how sure it is. Quotes are checked against the page, numbers the site does not have are refused, and each report is compared with the last one.
 - **`/arcvance-fix`** fixes a bug for good: it makes the bug happen on command, proves the cause, fixes it where it starts and leaves a test. A bug it cannot reproduce is reported as such, never as fixed.
 - **Choose how big version one is.** With "Smallest useful" the state tool refuses more than 8 must requirements and 6 tickets, so a small idea stays small.
+- **Why would people change?** `/grill`, the verdict and the requirements now ask what people do today (WhatsApp, a call, paper) and why each side, the end customer too, would leave it for your product.
+- **A promise, not a compliment.** The verdict is at most "Not proven" until someone has committed to use the product for real, and before the first ticket Arc Pilot suggests finding one or two such users and writes the message to send them. You can still build at once. `/grill` says after the first round whether to go on or to prove it first, and ends with what to settle before building and what can wait until launch.
 
 ### Changed
 - **`/grill` is quick and goes to the end.** The first questions come in the chat within seconds, without an agent or web search. It then walks from today to your goal and asks wherever it would have to guess. `/grill deep` looks up facts first, as before.

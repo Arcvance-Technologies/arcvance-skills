@@ -9,6 +9,7 @@ Each probe is a set of decisions to cover, not a script. Turn them into question
 | Area | Decisions to settle |
 |---|---|
 | Problem and success | The need behind the request; one number that says it worked after three months; what failure looks like |
+| Why change | What each kind of user does today (WhatsApp, a call, paper, a rival, nothing); why they would leave it, the end customer as much as the business that pays; what happens to those who don't |
 | People | Every kind of user and who pays; which one matters most at launch; the one who can say no (parent, buyer, regulator, admin) |
 | First version | Smallest useful version; what is cut and why; which discover ideas go in (recommend one or two) |
 | Money | How it earns; price; who bears fees, refunds and chargebacks; what must be left per sale for this to work |
@@ -44,6 +45,8 @@ Each probe is a set of decisions to cover, not a script. Turn them into question
 
 **Booking, scheduling or limited stock**
 - What is held, for how long, what happens at the end of the hold
+- Booked at once, or does the business approve each one? What changes how long it takes (size, service, staff)? A deposit?
+- One page per business, or a directory of all of them? Who sets each business up, and moves the bookings it already has?
 - Cancellation windows by each side; rescheduling; no-shows; time zones; two people wanting the same slot
 
 **Content people rely on** (questions, courses, listings, reviews)

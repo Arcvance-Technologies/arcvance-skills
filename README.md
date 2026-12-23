@@ -112,7 +112,7 @@ Discover, reverse and market don't depend on each other, so they can run in any 
 | 1 | **Discover** | Searches the world for the idea, in several languages and app stores: exists, partly, or not found. Names the top-rated product, then compares 5 to 8: journeys, rules, prices, complaints, gaps | | `discover` |
 | 2 | **Reverse** | Takes apart the top-rated product (or a target you name) to learn how it really works, with evidence. Skipped automatically when nothing like it exists | | `reverse` |
 | 3 | **Market** | Users, revenue, growth, leaders, payment habits and laws by country, and what is left per sale | | `market` |
-| 4 | **Ideas** | Turns the gaps and complaints into ideas no studied product has, scored by value, effort and how hard to copy. You choose which go in. Then the verdict: build it, change it, don't, or not proven. **Don't build it** and **Change it** stop the run for your decision | Yes | `ideas` |
+| 4 | **Ideas** | Turns the gaps and complaints into ideas no studied product has, scored by value, effort and how hard to copy. You choose which go in. Then the verdict: build it, change it, don't, or not proven (the most you get until someone has committed to use it for real). **Don't build it** and **Change it** stop the run for your decision | Yes | `ideas` |
 | 5 | **BRD** | Interviews you first, in rounds, with questions chosen for your kind of product and a recommended answer for each. Then writes the requirements, business rules, scope, risks, plan and a glossary | Yes | `brd` |
 | 6 | **Stack** | First shows the expected usage: users at launch, after a year and at peak, load, data and the monthly cost. Then researches each layer on official pages and asks you to choose it, one question each: hosting, database, backend, frontend, sign-in, files and the rest the product needs, each with a recommended option, its version, cost and licence. Writes the result with a verification table of versions, licences and prices | Yes | `stack` |
 | 7 | **System** | Fixes the data and API contract in one place (every table and field, every API operation, and every role against every action), then designs failures and security to last for years, with the monthly cost at launch, 10× and 100× | Yes | `system` |
@@ -125,7 +125,7 @@ Discover, reverse and market don't depend on each other, so they can run in any 
 | Command | Use it to |
 |---|---|
 | `/arcvance-fix <bug>` | Fix a bug for good: it is made to fail on command, the cause is proven, and a test stays behind. Saying "it crashes when..." starts it too |
-| `/grill <topic>` | Be interviewed about any plan or decision, in the chat, within seconds. `/grill deep <topic>` looks up competitors, prices and laws first: slower, and it uses more tokens |
+| `/grill <topic>` | Be interviewed about any plan or decision, in the chat, within seconds: why people would change what they do today, who has committed, then the plan itself. After the first round it says whether to go on or to prove it first. `/grill deep <topic>` looks up competitors, prices and laws first: slower, and it uses more tokens |
 | `/questionnaire <topic>` | Turn a question you cannot answer into a document for a lawyer, tutor, client or developer |
 | `/explain` | Say "that did not land": the last message is explained again in simple words with your project's terms |
 | `/retro` | Review a run and get proposed fixes to the skills and checks, with evidence |

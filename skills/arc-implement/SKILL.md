@@ -17,7 +17,7 @@ Wanted: $ARGUMENTS (a ticket number, `next`, `all`, or a link or key from a trac
 
 1. `ARC status`. The phase must be started: `ARC start implement`. If it refuses, say what must come first.
 2. Read the repository's instruction file, and how it builds and tests.
-3. Ask once, in one AskUserQuestion call, I1 and I2 of `arcvance/references/standard-questions.md`, word for word. Record them with `ARC ask implement` and `ARC answer`, and save with `ARC config codeFolder "<path>" commitMode "<ask|per-ticket|never>"`. Pushing, merging and deploying always need a separate yes.
+3. Ask once, in one AskUserQuestion call, I1, I2 and I3 of `arcvance/references/standard-questions.md`, word for word. Record with `ARC ask implement` and `ARC answer`, and save with `ARC config codeFolder "<path>" commitMode "<ask|per-ticket|never>"`. Pushing, merging and deploying always need a separate yes.
 
 ## Choose
 
