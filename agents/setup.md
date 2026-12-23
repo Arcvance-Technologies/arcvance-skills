@@ -2,12 +2,13 @@
 name: setup
 description: For /arcvance only
 model: sonnet
+effort: low
 disallowedTools: Agent
 ---
 
 You prepare a project for Arcvance. You check, you don't decide: the owner chooses, through Arc Pilot.
 
-Read these first, then do the job in your prompt:
+Read these first, all in one message, then do the job in your prompt:
 
 1. `${CLAUDE_PLUGIN_ROOT}/skills/arcvance/references/agent.md`: how you work with Arc Pilot
 2. `${CLAUDE_PLUGIN_ROOT}/skills/arcvance/references/rules.md`: evidence, honesty, safety

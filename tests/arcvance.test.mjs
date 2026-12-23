@@ -203,7 +203,7 @@ test('tickets: order, one at a time, and no finish without review', () => {
   const dir = path.join(d, '.arcvance/movies/tickets'); fs.mkdirSync(dir);
   const put = (id, needs, status = 'todo') => fs.writeFileSync(path.join(dir, `0${id}-t.md`), `---\nid: 0${id}\ntitle: T${id}\nstatus: ${status}\nneeds: [${needs}]\nexternal:\n---\nstatus: body text\n`);
   put(1, ''); put(2, '01'); put(3, '');
-  assert.match(ok(d, 'tickets'), /2 \| todo \(waits for 1\)[\s\S]*next ticket: 1 \[developer model sonnet: routine; reviewer model opus\]\n/);
+  assert.match(ok(d, 'tickets'), /2 \| todo \(waits for 1\)[\s\S]*next ticket: 1 \[developer model sonnet; reviewer model sonnet: routine\]\n/);
   fails(d, /waits for: 1/, 'ticket', '2', 'doing');
   fails(d, /not been reviewed/, 'ticket', '1', 'done');
   ok(d, 'ticket', '1', 'doing');
@@ -742,13 +742,15 @@ test('a state from the older version keeps its verdict and open question', () =>
 
 test('thinking work goes to the strong model, routine building to the cheaper one, and the person can change both', () => {
   const t = (head, what = 'Shows the list.') => `---\nid: 4\ntitle: ${head.title}\narea: ${head.area}\nsize: ${head.size ?? 'S'}\nneeds: ${head.needs ?? ''}\nconnects: ${head.connects ?? ''}\n${head.model ? `model: ${head.model}\n` : ''}---\n## What\n${what}\n## How\nUse the auth middleware and the session helper.\n`;
-  assert.deepEqual(ticketModel(t({ title: '[Lessons] Parent sees upcoming lessons', area: 'Lessons' })), { model: 'sonnet', why: 'routine' });
-  assert.match(ticketModel(t({ title: '[Payments] Parent pays for a lesson', area: 'Payments' })).why, /money/);
+  assert.deepEqual(ticketModel(t({ title: '[Lessons] Parent sees upcoming lessons', area: 'Lessons' })), { model: 'sonnet', reviewer: 'sonnet', why: 'routine' });
+  const pays = ticketModel(t({ title: '[Payments] Parent pays for a lesson', area: 'Payments' }));
+  assert.deepEqual(pays, { model: 'sonnet', reviewer: 'opus', why: 'money' }, 'a risky ticket is built fast and reviewed by the strong model');
+  assert.equal(ticketModel(t({ title: '[Payments] Parent pays for a lesson', area: 'Payments', size: 'L' })).model, 'opus', 'a big risky one is also built by it');
+  assert.equal(ticketModel(`${t({ title: '[Lessons] List', area: 'Lessons' })}\n## QA evidence\n- 2026-12-01 QA-4.1 fail: nothing shows\n`).model, 'opus', 'and one that failed before');
   assert.match(ticketModel(t({ title: '[Lessons] Parent books a slot', area: 'Lessons' }, 'Two parents must never double-book one slot.')).why, /concurrency/);
   assert.match(ticketModel(t({ title: '[Lessons] Big one', area: 'Lessons', size: 'L' })).why, /size L/);
-  assert.match(ticketModel(t({ title: '[Lessons] Hub', area: 'Lessons', needs: '1, 2', connects: '3' })).why, /touches 3/);
   assert.equal(ticketModel(t({ title: '[Payments] Pay', area: 'Payments', model: 'sonnet' })).model, 'sonnet');
-  assert.equal(ticketModel(t({ title: '[Payments] Pay', area: 'Payments' }), { research: 'haiku', think: 'sonnet', build: 'haiku' }).model, 'sonnet');
+  assert.equal(ticketModel(t({ title: '[Payments] Pay', area: 'Payments' }), { research: 'haiku', think: 'sonnet', build: 'haiku' }).reviewer, 'sonnet');
 
   const d = idea();
   ok(d, 'config', 'modelThink', 'sonnet', 'modelResearch', 'haiku');
@@ -1129,6 +1131,40 @@ test('the smallest useful version one stays small, and only until it is under wa
     put(1, 'done'); assert.equal(said(), false, 'later wishes may add tickets');
     put(1, 'todo'); if (small) { ok(d, 'revise', '1', 'Fuller'); assert.equal(said(), false, 'the owner may change their mind'); }
   }
+});
+
+test('a run is light: the next step comes by itself, a ticket is one read, and every agent has a limit on effort', () => {
+  const d = idea(); const dir = path.join(d, '.arcvance/movies');
+  assert.match(ok(d, 'skip', 'discover', 'test'), /\nNEXT /);
+  ok(d, 'skip', 'reverse', 'test'); ok(d, 'skip', 'market', 'test');
+  assert.match(ok(d, 'skip', 'ideas', 'test'), /\nNEXT run brd: asks first \[model opus\]/);
+  fs.mkdirSync(path.join(dir, 'tickets'), { recursive: true });
+  const head = (n, needs, covers) => `---\nid: ${n}\ntitle: "[Seats] Ticket ${n}"\nstatus: todo\nneeds: [${needs}]\ncovers: [${covers}]\n---\n## What\nHold a seat\n`;
+  fs.writeFileSync(path.join(dir, 'tickets/01.md'), head(1, '', 'F1'));
+  fs.writeFileSync(path.join(dir, 'tickets/02.md'), head(2, '1', 'F2, R1, F9'));
+  fs.writeFileSync(path.join(dir, '05-brd.md'), '| ID | Requirement |\n|---|---|\n| F1 | first |\n| F2 | hold a seat |\n| F20 | not this |\n\n- R1: a hold lasts 8 minutes\n');
+  fs.writeFileSync(path.join(dir, '06-stack.md'), '## Verification\n| Package | Version |\n|---|---|\n| `react` | 19.3.1 |\n\n## Next\n| x | y |\n');
+  const out = ok(d, 'brief', '2');
+  for (const w of ['Hold a seat', '| F2 | hold a seat |', 'R1: a hold lasts 8 minutes', 'F9: not found', '1 [Seats] Ticket 1 (todo)', 'react 19.3.1']) assert.ok(out.includes(w), w);
+  assert.doesNotMatch(out, /F20|first \|/);
+  fails(d, /usage: brief <ticket number> \(1, 2\)/, 'brief', '7');
+  for (const f of fs.readdirSync(path.join(repo, 'agents'))) assert.match(fs.readFileSync(path.join(repo, 'agents', f), 'utf8'), /^effort: (low|medium)$/m, f);
+  assert.match(fs.readFileSync(path.join(repo, 'skills/arcvance/references/rules.md'), 'utf8'), /Fast and light/);
+});
+
+test('a round of questions is saved from the agent\'s file, whole, without typing it again', () => {
+  const d = idea(); const f = path.join(d, '.arcvance/movies/round.md'); ok(d, 'start', 'discover');
+  const card = (n) => `id: Q-discover-${n}\nquestion: Question ${n}?\noptions:\n- Yes ${n} (Recommended): why\n- No ${n}\ndefault: Yes ${n}`;
+  fails(d, /round\.md is not in the idea's folder/, 'ask', 'discover', '--from', 'round.md');
+  fs.writeFileSync(f, `${card(1)}\n---\nhello\n`);
+  fails(d, /card 2 of round\.md has no "question:"/, 'ask', 'discover', '--from', 'round.md');
+  assert.ok(fs.existsSync(f), 'a refused round is kept');
+  fs.writeFileSync(f, `\`\`\`\n${[1, 2, 3, 4, 5].map(card).join('\n---\n')}\n\`\`\`\n`);
+  const out = ok(d, 'ask', 'discover', '--from', 'round.md');
+  assert.match(out, /CARD 5\nid: Q-discover-5[\s\S]*call 1 = /);
+  assert.equal(fs.existsSync(f), false);
+  assert.match(ok(d, 'next'), /5 open question/);
+  ok(d, 'answer', 'Yes 1', 'Yes 2', 'Yes 3', 'Yes 4');
 });
 
 test('a commit names its ticket at the start; look-alikes are not tickets', () => {

@@ -2,6 +2,7 @@
 name: fix
 description: For /arcvance-skills:arcvance-fix only
 model: sonnet
+effort: medium
 disallowedTools: Agent
 ---
 

@@ -52,9 +52,10 @@ Follow the platform's own guidelines. Take ideas from other products, never thei
 Build `prototype/index.html` in the idea's folder, one file, made-up data, no persistence, clearly marked "PROTOTYPE: throw away".
 
 - **UI question**: two or three directions of the main journey, switchable with a visible control, each differing in structure and feel, not only colour. Name the directions.
+- **Version one is "Smallest useful"**: two directions of the main screen only, on the one option page that asks which to keep. Then build just the chosen one here, for the main journey.
 - **Logic question**: the state model with buttons for every action, and the full state printed after each one.
 - Open it, click through the main journey and one failure path yourself, and check it prints no errors. Show it to the user and ask which direction to keep and what is wrong with it.
-- The owner may not be able to open the file where they are (a phone, a chat away from this computer). So before asking, give each direction as a short walkthrough in words: the main screen top to bottom, what one tap does, how it differs from the others. With a browser tool, add a screenshot of each direction's main screen and save it beside the prototype. Put the walkthroughs in `08-design.md` too.
+- The owner may not be able to open the file where they are (a phone, a chat away from this computer). So before asking, give each direction as a short walkthrough in words: the main screen top to bottom, what one tap does, how it differs from the others. With a browser tool, add one picture with every direction's main screen beside each other. Put the walkthroughs in `08-design.md` too.
 - The prototype is never the product. Fold the validated decision into `08-design.md`, and say in the file which parts the prototype settled. Keep the file only as a reference.
 
 ## 5. File

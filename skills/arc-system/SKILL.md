@@ -34,7 +34,7 @@ Start from the simplest shape that works: one application with clear modules, an
 Use this vocabulary, exactly: a **module** has an **interface** (everything a caller must know: types, rules, order, errors) and an **implementation**. A module is **deep** when much behaviour sits behind a small interface, and **shallow** when the interface is nearly as big as the inside. A **seam** is where behaviour can change without editing in place; one adapter at a seam is only a guess, two make it real.
 
 1. List the modules the BRD needs (booking, payments, matching, marking, notifications), named in glossary words.
-2. For the two riskiest, write **two radically different interfaces** (for example: one entry point that does the whole job, against a few small steps the caller orders) and compare them on leverage for callers, where change concentrates, and where the seam goes. Recommend one, say why, and note the alternative.
+2. For the two riskiest (one when version one is "Smallest useful"), write **two radically different interfaces** (for example: one entry point that does the whole job, against a few small steps the caller orders) and compare them on leverage for callers, where change concentrates, and where the seam goes. Recommend one, say why, and note the alternative.
 3. Apply the **deletion test** to every module: if deleting it makes the complexity vanish, it was a pass-through; merge it. If the complexity reappears in many callers, it earns its place.
 4. Put the test seam at the highest interface that proves the behaviour. Business rules are tested through their module's interface, never through its internals.
 

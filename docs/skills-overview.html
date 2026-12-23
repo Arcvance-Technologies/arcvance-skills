@@ -105,7 +105,7 @@
       <div class="stat"><b>23</b><span>specialist agents: one per skill, and a reviewer</span></div>
       <div class="stat"><b>7</b><span>shared guides (questions, rules, UI, reports)</span></div>
       <div class="stat"><b>2</b><span>scripts: state tool and report maker</span></div>
-      <div class="stat"><b>103</b><span>automated tests, all passing</span></div>
+      <div class="stat"><b>105</b><span>automated tests, all passing</span></div>
     </div>
   </section>
 
@@ -221,10 +221,10 @@ recheck only what is listed above</pre>
         <tbody>
           <tr><td>Discover, reverse engineering, market</td><td><span class="tag t-sonnet">Sonnet</span></td><td>Reading and summarising many pages; fast and cheap is enough</td></tr>
           <tr><td>Ideas and verdict, requirements interview, tech stack, system, design, tickets</td><td><span class="tag t-opus">Opus</span></td><td>A wrong decision here costs every later step</td></tr>
-          <tr><td>Building a routine ticket</td><td><span class="tag t-sonnet">Sonnet</span></td><td>Clear spec, small blast radius</td></tr>
-          <tr><td>Building a complex ticket</td><td><span class="tag t-opus">Opus</span></td><td>Security, money, data changes, concurrency, personal data, size L, or tied to 3+ tickets</td></tr>
+          <tr><td>Building a ticket, and reviewing a routine one</td><td><span class="tag t-sonnet">Sonnet</span></td><td>The ticket says exactly what to build</td></tr>
+          <tr><td>Building a big risky ticket</td><td><span class="tag t-opus">Opus</span></td><td>Size L and security, money, data changes, concurrency or personal data</td></tr>
           <tr><td>A ticket that failed review twice</td><td><span class="tag t-opus">Opus</span></td><td>Rebuilt by a fresh developer on the stronger model</td></tr>
-          <tr><td>Review of every ticket</td><td><span class="tag t-opus">Opus</span></td><td>An independent, sharper second opinion</td></tr>
+          <tr><td>Reviewing a risky ticket</td><td><span class="tag t-opus">Opus</span></td><td>An independent, sharper second opinion</td></tr>
         </tbody>
       </table>
     </div>
@@ -303,8 +303,8 @@ recheck only what is listed above</pre>
           <tr><td><code>system</code></td><td>System architect, cost-aware</td><td><span class="tag t-opus">Opus</span></td></tr>
           <tr><td><code>design</code></td><td>Product designer, accessibility first</td><td><span class="tag t-opus">Opus</span></td></tr>
           <tr><td><code>tickets</code></td><td>Delivery planner</td><td><span class="tag t-opus">Opus</span></td></tr>
-          <tr><td><code>implement</code></td><td>Developer: tests first, evidence for every claim</td><td><span class="tag t-sonnet">Sonnet</span>, <span class="tag t-opus">Opus</span> when complex</td></tr>
-          <tr><td><code>review</code></td><td>Independent reviewer: spec, then quality; runs the tests itself</td><td><span class="tag t-opus">Opus</span></td></tr>
+          <tr><td><code>implement</code></td><td>Developer: tests first, evidence for every claim</td><td><span class="tag t-sonnet">Sonnet</span>, <span class="tag t-opus">Opus</span> when big and risky</td></tr>
+          <tr><td><code>review</code></td><td>Independent reviewer: spec, then quality; runs the tests itself</td><td><span class="tag t-sonnet">Sonnet</span>, <span class="tag t-opus">Opus</span> when risky</td></tr>
           <tr><td><code>spec</code></td><td>Reads the requirements back as stories before anything is built</td><td><span class="tag t-opus">Opus</span></td></tr>
           <tr><td><code>accept</code></td><td>Acceptance tester: every story in the running product, each milestone</td><td><span class="tag t-opus">Opus</span></td></tr>
           <tr><td><code>security</code></td><td>Tries every role against every action, and the basics</td><td><span class="tag t-opus">Opus</span></td></tr>

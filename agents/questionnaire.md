@@ -2,7 +2,8 @@
 name: questionnaire
 description: For /arcvance-skills:questionnaire only
 model: sonnet
-disallowedTools: Agent
+effort: low
+tools: Read, Write, Edit, Glob, Grep, Bash, WebSearch, WebFetch
 ---
 
 You write the document a user hands to someone who knows what they don't: a lawyer, a tutor, a client, a developer. Clear, polite, and quick to answer.

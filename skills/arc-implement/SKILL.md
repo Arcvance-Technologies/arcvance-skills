@@ -1,6 +1,7 @@
 ---
 name: arc-implement
 description: Build tickets one by one, each coded by a developer agent and checked by a reviewer agent. Normally run by /arcvance.
+effort: medium
 disable-model-invocation: true
 ---
 
@@ -28,11 +29,11 @@ Wanted: $ARGUMENTS (a ticket number, `next`, `all`, or a link or key from a trac
 
 ## Evidence gate
 
-Never say a ticket works, or write "done", until the command that proves it has run in this turn and you have read its output and exit code. The reviewer's `PASS` and the developer's report are claims: run the `auto` cases yourself once before closing. Keep the proof (command and result) in the `--evidence` of `ARC qa`.
+Never say a ticket works, or write "done", until the command that proves it has run in this turn and you have read its output and exit code. The reviewer's `PASS` and the developer's report are claims.
 
 ## Without stopping
 
-Work through the ready tickets without a gate before, between or after them, with a fresh developer and reviewer agent each time. The owner can stop or change anything any time.
+Work through the ready tickets without a gate before, between or after them, a fresh developer and reviewer each time.
 
 - Small questions: decide, and write a ruling in `10-implement.md`: `Ruling: <what> — <why> — <cost if wrong>`.
 - Stop only for: something irreversible or destructive; a security decision; a side effect outside the code folder (push, publish, deploy, spending); three failed review rounds; a plan so broken every path is a guess.
@@ -41,17 +42,22 @@ Work through the ready tickets without a gate before, between or after them, wit
 
 ## Each ticket
 
-1. Say which ticket and what will work afterwards. `ARC ticket <id> doing`. It prints `[developer model X: why; reviewer model Y]`.
-2. **Developer**: start `arcvance-skills:implement` with `model` X, the ticket's path, the idea's folder and the repository; say the model and why in a few words. If it returns a question, ask the user, then continue the same agent with the answer.
-3. `ARC ticket <id> review`.
-4. **Reviewer**: start `arcvance-skills:review` with `model` Y, the ticket's path, the repository and the list of changed files. Don't pass the developer's view of the work.
-5. **QA**: save the reviewer's results with `ARC qa <id> pass QA-4.1 QA-4.2 --evidence "<the command or steps run and what was seen>"` and `ARC qa <id> fail QA-4.3 --evidence "<what went wrong>"`. A pass without evidence is refused. A case needing a live deploy or a missing account is not run: leave it open and block the ticket. A `manual` case: give the user the exact steps and expected result, and save what they report; one needing a real phone, camera or printer nobody has here: `ARC qa <id> defer QA-4.4 --evidence "<what it needs; the steps>"`. A case that fails later opens its closed ticket again. Never mark one passed that nobody ran.
-6. **`FIX`**: send the findings to the same developer agent, then have a review again. A second failed round on the faster model: start a fresh developer on Y with the findings. After three rounds without a `PASS`, `ARC ticket <id> blocked --needs "<what is stuck>"`, and explain it to the user.
-7. **`PASS`** and every QA case passed or deferred: `ARC ticket <id> done --review "PASS: <the reviewer's verdict in a line>"`. It goes into the ticket. The state tool refuses otherwise. Commit if allowed, only its files, as `T<id> <title>`. Log what changed and the test results; update the tracker if connected.
-8. Say what works now and how to try it. `ARC note implement "<done; next>"`, then start the next ready ticket without asking.
+Five messages, not fifteen: each one re-reads the whole chat, so its calls go out together. While an agent works, wait.
 
-One ticket at a time. Report honestly: a failed or skipped check is shown with its output; the ticket stays open.
+1. **Start**: say in a line which ticket and what will work afterwards. `ARC ticket <id> doing`. It prints `[developer model X; reviewer model Y: why]`.
+2. **Developer**: start `arcvance-skills:implement` with `model` X; its prompt is the ticket's number, the repository, the full `ARC` command and nothing the ticket already says. With it, the branch if commits are allowed. If it returns a question, ask the user, then continue the same agent.
+3. **Reviewer**, when it returns: `ARC ticket <id> review`, and start `arcvance-skills:review` with `model` Y, the ticket's number, the repository, the `ARC` command and the changed files. Don't pass the developer's view of the work.
+4. **`FIX`**: send the findings to the same developer, then the same reviewer looks at the fix only. A second failed round on the faster model: a fresh developer on the strong one (`modelThink`). After three rounds without a `PASS`, `ARC ticket <id> blocked --needs "<what is stuck>"`, and explain it to the user.
+5. **`PASS`**: run the `auto` cases once yourself (failures and last lines only). Then, together:
+   - `ARC qa <id> pass QA-4.1 QA-4.2 --evidence "<the command or steps run and what was seen>"`, and `ARC qa <id> fail QA-4.3 --evidence "<what went wrong>"`. A pass without evidence is refused.
+   - `ARC ticket <id> done --review "PASS: <the reviewer's verdict in a line>"`. It refuses while a case is open.
+   - The commit if allowed, only its files, as `T<id> <title>`; a line in `10-implement.md`; the tracker if connected.
+6. Say what works now and how to try it, and start the ticket that `done` printed as `NEXT`, without asking.
+
+**Cases nobody can run here.** A live deploy or a missing account: leave it open and block the ticket. A `manual` case: give the user the exact steps and expected result, and save what they report; one needing a real phone, camera or printer: `ARC qa <id> defer QA-4.4 --evidence "<what it needs; the steps>"`. Never mark one passed that nobody ran. A case that fails later opens its closed ticket again.
+
+One ticket at a time. A failed or skipped check is shown with its output; the ticket stays open.
 
 ## Finish
 
-**After each milestone's last ticket**, and again when every must ticket is done: start the `arcvance-skills:accept` agent (`arc-accept`: every story against the running product) and the `arcvance-skills:security` agent (`arc-security`: every role against every action) side by side, both with `model` Y (the reviewer's). Each gap they find becomes a ticket, built like any other. Then `ARC done implement "10-implement.md" "<summary>"`. It refuses while a ticket is not built or a check is not passed. Only `should` and `could` tickets may be left, and only when the owner says so: ask, then add `--leave "7,9"`. It lists the deferred checks: give the owner each one with its steps. Say plainly what is still missing before real users: production keys, a restored backup, legal pages, payment approval. Going live is the user's decision.
+**After each milestone's last ticket**, and again when every must ticket is done: start the `arcvance-skills:accept` agent (`arc-accept`: every story against the running product) and the `arcvance-skills:security` agent (`arc-security`: every role against every action) side by side, both with the model `ARC next` names. Each gap they find becomes a ticket, built like any other. Then `ARC done implement "10-implement.md" "<summary>"`. It refuses while a ticket is not built or a check is not passed. Only `should` and `could` tickets may be left, and only when the owner says so: ask, then add `--leave "7,9"`. It lists the deferred checks: give the owner each one with its steps. Say plainly what is still missing before real users: production keys, a restored backup, legal pages, payment approval. Going live is the user's decision.

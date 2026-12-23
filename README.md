@@ -185,11 +185,20 @@ Arcvance picks the model for each job, so you pay for deep thinking only where a
 |---|---|---|
 | Discover, reverse engineering, market research | Sonnet | Reading and summarising many pages: fast and cheap is enough |
 | Ideas and verdict, requirements interview, tech stack, system design, design, tickets | Opus | A wrong decision here costs every later step |
-| Building a routine ticket | Sonnet | Clear spec, small blast radius |
-| Building a complex ticket | Opus | Chosen automatically for security, money, data changes, concurrency, personal data, size L, or a ticket tied to three or more others |
-| Code review of every ticket | Opus | An independent, sharper second opinion |
+| Building a ticket, and reviewing a routine one | Sonnet | The ticket says exactly what to build; the reviewer is always a separate agent |
+| Reviewing a risky ticket | Opus | Chosen automatically for security, money, data changes, concurrency, personal data or size L |
+| Building a big risky ticket, or one that failed before | Opus | Rework costs more than the stronger model |
 
 A ticket that fails review twice on Sonnet is rebuilt on Opus. `ARC ticket <id> doing` and `ARC next` say which model and why. To force one, put `model: opus` in a ticket's header. No Opus on your plan? `/arcvance config modelThink sonnet` moves all of it to Sonnet, the checks and `/grill` included. The three settings, `modelResearch`, `modelThink` and `modelBuild`, are personal: each teammate sets their own.
+
+### Kept light
+
+Every step pays again for everything read before it, so the skills read and say less:
+
+- Each agent has an effort limit and only the tools its job needs.
+- `ARC brief <ticket>` gives a developer the ticket, its requirements and the stack in one read, instead of every plan file.
+- Finishing a step prints the next one, and calls that don't depend on each other go out together.
+- With "Smallest useful", plans have a length limit too.
 
 ### Ask why: from any line of code back to the evidence
 
@@ -333,7 +342,7 @@ flowchart LR
 
 Every skill has its own agent, `.claude/agents/arcvance-<name>.md`, named `arcvance-<name>` in Claude Code.
 
-The research agents (discover, reverse, market), the developer, setup, questionnaire, explain, fix, SEO, AEO and GEO use Sonnet to save cost. The deciding agents (ideas, brd, stack, system, design, tickets, review, grill, retro) and the checks (spec, accept, security) use Opus.
+The research agents (discover, reverse, market), the developer, the reviewer of routine tickets, setup, questionnaire, explain, fix, SEO, AEO and GEO use Sonnet to save cost. The deciding agents (ideas, brd, stack, system, design, tickets, the reviewer of risky tickets, grill, retro) and the checks (spec, accept, security) use Opus.
 
 ## Stop and resume
 

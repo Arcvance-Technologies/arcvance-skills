@@ -62,19 +62,13 @@ Words that mean you have not verified: "should", "probably", "seems", "I'm confi
 
 ## 7. Debug by cause, not by guessing
 
-**The feedback loop is the skill.** A fast, sharp pass/fail signal for this bug finds the cause; without one, staring at code does not. Spend most of the effort here. Build one in this order: a failing test at the seam that reaches the bug; a curl or script against the running app; a command with a fixture and a diff against a known-good output; a headless browser script; a replay of a captured request; a minimal throwaway harness; a loop over many random inputs; a bisection script between two known states; the same input through old and new versions. A person clicking is the last resort, and then script the questions. Then tighten the loop: faster, sharper (assert on the specific symptom, not "did not crash"), more deterministic (pin time, seed randomness).
-
-Redact secrets before showing any command or output.
-
-When a check fails:
-
-1. **Reproduce** it with one command that fails every time. No loop, no fix.
+1. **Make it fail with one command**, fast and the same every time (pin the clock, the seed, the network). No loop, no fix.
 2. **Shrink** it to the smallest case.
-3. **One hypothesis at a time.** Say it, then add the one print, assertion or probe that would prove or kill it.
-4. Fix the **cause**, then write the regression test that would have caught it.
-5. After **two** failed attempts at the same problem, stop and report what you know, what you tried and what you ruled out.
+3. **One hypothesis at a time**: say it, then the one probe that would prove or kill it.
+4. Fix the **cause**, with a regression test that failed before.
+5. After **two** failed attempts at one problem, stop and report what you know, tried and ruled out.
 
-Never weaken, delete or skip a test to get green.
+Leave secrets out of commands and output. Never weaken, delete or skip a test to get green.
 
 ## 8. When to stop and ask, and when to decide
 
@@ -82,11 +76,7 @@ Decide and record a **ruling** for: a conflict between documents, an ambiguity, 
 
 Stop and ask for: anything irreversible or destructive; anything security-sensitive (keys, personal data, permissions); a side effect outside the working folder (push, merge, publish, deploy, spending money); a ticket so broken that every path is a guess.
 
-## 9. Fresh context per ticket
-
-Each ticket is built by a fresh agent that is given exactly what it needs: the ticket path, the documents it links, the repository, and any review findings. It does not inherit the conversation. The reviewer likewise gets the ticket and the diff, never the developer's opinion.
-
-## 10. What a review looks at
+## 9. What a review looks at
 
 Two axes, kept apart so neither hides the other: **Spec** (does the change do what the ticket and BRD asked, no more and no less) and **Standards** (does it follow the repository's documented standards, and the baseline below). Where the repository documents a standard, it wins. The baseline is a list of judgement calls, never hard failures, and skipping anything a tool already enforces:
 

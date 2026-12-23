@@ -25,9 +25,10 @@ Cut the whole plan into tickets in one go, so the team sees everything before wo
 
 1. Plan the whole list first: titles, order, gaps, overlaps.
 2. Then write all the ticket files, several Write calls per message. Don't stop halfway to ask whether to go on.
-3. Follow [references/template.md](references/template.md) exactly. The state tool checks it.
-4. Write `09-tickets.md` with only what the files don't say: the goal of each milestone, why this order, assumptions, open points.
-5. Run `ARC tickets check`, and fix everything it lists. When all is complete it adds the tables to the index: progress, all tickets, order, requirements covered, areas. Don't write those by hand, and don't state counts in your own text.
+3. Short and complete: names, words, limits and cases, no code the developer would write anyway. 3 to 8 QA cases usually prove a ticket. A developer reads the ticket and little else, so copy in the few lines they need from the design and system files instead of linking whole files.
+4. Follow [references/template.md](references/template.md) exactly. The state tool checks it.
+5. Write `09-tickets.md` with only what the files don't say: the goal of each milestone, why this order, assumptions, open points.
+6. Run `ARC tickets check`, and fix everything it lists. When all is complete it adds the tables to the index: progress, all tickets, order, requirements covered, areas. Don't write those by hand, and don't state counts in your own text.
 
 ## Publish
 

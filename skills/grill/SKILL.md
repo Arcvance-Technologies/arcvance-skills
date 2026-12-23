@@ -18,10 +18,14 @@ If it starts with `deep`, go to "Deep". Otherwise stay quick.
 Right here in the chat: no agent, no web search, no other guide to read. The first questions come within seconds.
 
 1. **Look first, briefly.** Only files the topic is about, and the active idea's glossary and `adr/` when `.arcvance/` exists. Nothing there: ask straight away. Never ask what a file answers. A fact only the web can settle is marked "not checked", never stated as known.
-2. **Draw the tree silently**: every decision, and what each depends on. The **frontier** is every decision you can ask now without guessing another answer. Check that these are on it unless already settled: why do this at all, and which existing product or simpler way would do; who has really agreed to use it or pay for it; what counts as done, and by when; how much money, who does the work, and who looks after it later; who pays whom, and when; the everyday exception that breaks it: who confirms, cancels, forgets, does it twice.
-3. **Ask the whole frontier in one round**, usually 5 to 9 questions, the one that could change everything first. Use AskUserQuestion, at most four per call, the next call right after. Each question is one decision with 2 or 3 real options, the recommended one first with its reason in a few words, then **Not sure**. When pop-ups are not possible, ask as numbered text, worded so "yes" takes your recommendation.
-4. **Use every answer.** One that contradicts another, or cannot work (the money, the date), comes back first, with the reason, once. Then their decision stands. Ask the next round only for what the answers opened. More than three rounds is rare.
-5. No reply is not an answer: wait.
+2. **Draw the tree silently**: every decision, and what each depends on. The **frontier** is every decision you can ask now without guessing another answer. Unless settled, these belong on the tree, each in the round where it can be asked:
+   - **Why**: whose problem, how do they know it is real, and which existing product or simpler way would do
+   - **Them**: have they done this before, how many hours a week, what may they lose, who else must agree, which town and country. Who has really agreed to use it or pay, and who will they talk to first
+   - **What**: exactly what is offered first, to whom, where, at what price, and what waits. **Proof**: the cheapest real test, the number that means go, by when, and what happens below it
+   - **Running it**: who does the work, who looks after it later, who pays whom and when. **The bad day**: who confirms, cancels, fails to pay, falls ill; the date to stop or change course
+3. **Ask the whole frontier in one round**, the one that could change everything first. Use AskUserQuestion, at most four per call, the next call right after. Each question is one decision with 2 or 3 real options, the recommended one first with its reason in a few words, then **Not sure**. When pop-ups are not possible, ask as numbered text, worded so "yes" takes your recommendation. A number, place or name only they know is asked for outright.
+4. **Use every answer.** One that contradicts another, or cannot work (the money, the date), comes back first, with the reason, once. Then their decision stands. "Yes" to a recommendation often opens the next question: a test needs its number, a price its first offer. Ask those as the next round, numbered on.
+   **Before you stop**, walk from today to the goal in your head, week by week. Wherever you would have to guess what they do, sell, spend or decide, ask it. It ends when nothing is left to guess, not after a number of rounds. Never pad it: a question whose answer changes nothing is left out. No reply is not an answer: wait.
 
 ## Deep
 

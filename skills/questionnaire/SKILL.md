@@ -2,6 +2,7 @@
 name: questionnaire
 description: Turn a decision I cannot answer alone into a questionnaire for someone else to fill in, such as a lawyer, a tutor, a client or a developer. Use /arcvance-skills:questionnaire.
 argument-hint: "What do you need to find out, and from whom?"
+effort: low
 disable-model-invocation: true
 ---
 

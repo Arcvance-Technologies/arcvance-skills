@@ -2,6 +2,7 @@
 name: explain
 description: Stop, that did not land. Re-explain the last message in simple words with the project's own terms. Use /arcvance-skills:explain when something was too technical or unclear.
 argument-hint: "What should I explain again? (optional)"
+effort: low
 disable-model-invocation: true
 ---
 

@@ -41,7 +41,8 @@ export const models = (cfg) => ({
   build: cfg.modelBuild || DEFAULT_MODEL.build,
 });
 
-// A ticket is built on the strong model when getting it wrong is costly or it is hard to get right.
+// Tickets say exactly what to build, so the fast model builds them. Where a mistake is costly, the strong model reviews;
+// it also builds a big risky ticket, or one that failed before.
 const RISKY = [
   ['security', /\b(auth\w*|log ?in|sign ?in|password|permission|roles?|access control|encrypt\w*|secur\w*)\b/i],
   ['money', /\b(pay\w*|billing|invoice|refund|stripe|checkout|price|pricing|wallet|payout|commission)\b/i],
@@ -53,17 +54,17 @@ export function ticketModel(text, m = models({})) {
   const head = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
   const get = (key) => head.match(new RegExp(`^${key}:[ \\t]*(.*)$`, 'm'))?.[1].trim() ?? '';
   const forced = get('model');
-  if (forced) return { model: forced, why: 'set in the ticket' };
   const why = [];
   if (get('size') === 'L') why.push('size L');
   // Title, area and what it does: the How section names tools for every ticket, so it would flag them all.
   const words = `${get('title')} ${get('area')} ${text.match(/^## What\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? ''}`;
   for (const [name, re] of RISKY) if (re.test(words)) why.push(name);
-  const links = (get('needs').match(/\d+/g) ?? []).length + (get('connects').match(/\d+/g) ?? []).length;
-  if (links >= 3) why.push(`touches ${links} other tickets`);
-  if (/^- \S+ .* fail: /m.test(text)) why.push('it failed a QA case before');
-  return why.length ? { model: m.think, why: why.join(', ') } : { model: m.build, why: 'routine' };
+  const failed = /^- \S+ .* fail: /m.test(text);
+  const hard = failed || (why[0] === 'size L' && why.length > 1);
+  if (failed) why.push('it failed a QA case before');
+  return { model: forced || (hard ? m.think : m.build), reviewer: why.length ? m.think : m.build, why: why.join(', ') || 'routine' };
 }
+const pickWords = (p) => `[developer model ${p.model}; reviewer model ${p.reviewer}: ${p.why}]`;
 
 // ---------- tracks: not every request is a new product ----------
 export const TRACKS = {
@@ -610,6 +611,27 @@ export function tableRows(text) {
 const PRIORITY = /^(must|should|could|won['’]?t)([ -]have)?$/i;
 // Every requirement row: "| F3 | text | must | done when | from |". The columns are found by their names when there
 // are names, so bold text, an escaped "|" or an extra column never hides a requirement.
+// Everything a developer or reviewer needs for one ticket in one read, so nobody opens the whole requirements for five rows.
+function brief(folder, id) {
+  const dir = path.join(folder, 'tickets');
+  const list = readTickets(dir);
+  const t = list.find((x) => x.id === id);
+  if (!t) throw new Error(`usage: brief <ticket number>${list.length ? ` (${list.map((x) => x.id).join(', ')})` : ''}`);
+  const text = fs.readFileSync(path.join(dir, t.file), 'utf8');
+  console.log(`TICKET ${path.join(dir, t.file)}\n${text.trimEnd()}`);
+  const read = (f) => { const p = path.join(folder, f); return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : ''; };
+  const lines = read('05-brd.md').split('\n');
+  const ids = text.match(/^covers:(.*)$/m)?.[1].match(/[A-Z]+\d+/g) ?? [];
+  const rows = ids.map((x) => lines.find((l) => new RegExp(`^[|\\s*-]*${x}\\b`).test(l)) ?? `${x}: not found in 05-brd.md`);
+  if (rows.length) console.log(`\nREQUIREMENTS AND RULES IT COVERS (05-brd.md)\n${rows.join('\n')}`);
+  const before = t.needs.map((n) => list.find((x) => x.id === n)).filter(Boolean);
+  if (before.length) console.log(`\nBUILT BEFORE IT\n${before.map((x) => `${x.id} ${x.title} (${x.status})`).join('\n')}`);
+  const proof = read('06-stack.md').match(/^##\s+.*Verification.*$([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? '';
+  const packages = proof.split('\n').filter((l) => l.startsWith('|')).slice(2).map((l) => cells(l).slice(0, 2).map((c) => c.replace(/[*`]/g, '')).join(' ')).filter((c) => c.trim());
+  if (packages.length) console.log(`\nTHE STACK (06-stack.md); anything else needs the owner's yes\n${packages.join('; ')}`);
+  console.log(`\nTHE REST, only for what is still unclear, the named section only: ${['07-system.md', '08-design.md', '05-glossary.md'].filter((f) => fs.existsSync(path.join(folder, f))).join(', ') || 'none'} in ${folder}`);
+}
+
 export function requirements(text) {
   const out = [];
   for (const { cells: row, head } of tableRows(text)) {
@@ -801,7 +823,7 @@ function tickets(dir, args, m = models({})) {
     const open = list.find((t) => ['doing', 'review'].includes(t.status));
     const next = open ?? list.find((t) => t.status === 'todo' && !t.waits.length);
     const pick = next && ticketModel(fs.readFileSync(path.join(dir, next.file), 'utf8'), m);
-    console.log(`finished: ${list.filter((t) => t.status === 'done').length}/${list.length}\nnext ticket: ${next ? `${next.id}${open ? ' (already begun, continue it)' : ''} [developer model ${pick.model}: ${pick.why}; reviewer model ${m.think}]` : 'none'}`);
+    console.log(`finished: ${list.filter((t) => t.status === 'done').length}/${list.length}\nnext ticket: ${next ? `${next.id}${open ? ' (already begun, continue it)' : ''} ${pickWords(pick)}` : 'none'}`);
     return;
   }
   const flag = (name) => {
@@ -843,7 +865,7 @@ function tickets(dir, args, m = models({})) {
   fs.writeFileSync(file, text);
   writeIndex(path.dirname(dir));
   const pick = ticketModel(fs.readFileSync(file, 'utf8'), m);
-  console.log(`ticket ${t.id}: ${to}${to === 'doing' ? ` [developer model ${pick.model}: ${pick.why}; reviewer model ${m.think}]` : ''}${later.length ? `; a person still checks ${later.join(', ')} (deferred, does not hold up later tickets)` : ''}`);
+  console.log(`ticket ${t.id}: ${to}${to === 'doing' ? ` ${pickWords(pick)}` : ''}${later.length ? `; a person still checks ${later.join(', ')} (deferred, does not hold up later tickets)` : ''}`);
 }
 
 // ---------- discover facts the flow needs ----------
@@ -954,14 +976,14 @@ function conflictPrompt(s, c) {
     `Then: resolve ${c.id} earlier "<answer ${c.newer}, reworded to fit>" | resolve ${c.id} newer "<answer ${c.earlier}, reworded to fit>" | resolve ${c.id} both "<answer ${c.earlier}>" "<answer ${c.newer}>"`].join('\n');
 }
 
-function next(st, slug, s, me, m) {
+function next(st, slug, s, me, m, short = false) {
   const folder = path.join(st.base, slug);
   const model = (p) => ` [model ${m[TIER[p]]}]`;
-  console.log(`idea: ${slug}\nrequest: ${s.request}\nowner: ${label(s.owner)}${me && s.owner?.id === me.id ? ' (you)' : ''}\nyou: ${label(me)}`);
-  console.log(`track: ${s.track ?? 'product'}\nanswers: ${s.answers.length}, ${sinceReview(s)} since the last review (review every ${REVIEW_EVERY})`);
-  const recent = st.activity(slug, 5);
+  if (!short) console.log(`idea: ${slug}\nrequest: ${s.request}\nowner: ${label(s.owner)}${me && s.owner?.id === me.id ? ' (you)' : ''}\nyou: ${label(me)}`);
+  if (!short) console.log(`track: ${s.track ?? 'product'}\nanswers: ${s.answers.length}, ${sinceReview(s)} since the last review (review every ${REVIEW_EVERY})`);
+  const recent = short ? [] : st.activity(slug, 5);
   if (recent.length) console.log(`recent: ${recent.map((e) => `${e.at.slice(0, 16)} ${e.cmd} ${e.args.join(' ').slice(0, 60)}`).join(' | ')}`);
-  printWaiting(folder, s);
+  if (!short) printWaiting(folder, s);
   const say = (d) => console.log(`NEXT ${d}`);
   if (!me) return say('identity: nobody is signed in. Ask the user to set git config user.email, then run next again.');
   if (s.owner && s.owner.id !== me.id) return say(`read-only: ${label(s.owner)} owns this idea. Show where it stands; ask nothing and change nothing.`);
@@ -1201,10 +1223,10 @@ function doctor(dir, st) {
 
 let afterSuccess = null;
 // Commands that only read, so they never wait for one that is saving.
-const LOOK = new Set(['hook', 'status', 'why', 'impact', 'doctor', 'log', 'tokens']);
+const LOOK = new Set(['hook', 'status', 'brief', 'why', 'impact', 'doctor', 'log', 'tokens']);
 // Commands that save a decision or move on from one. While nobody has answered, they refuse.
 const DECIDES = new Set(['config', 'new', 'owner', 'track', 'start', 'done', 'approve', 'skip', 'reopen', 'answer', 'client', 'review', 'revise', 'resolve']);
-const COMMANDS = 'status, next, stop, why, impact, doctor, documents, config, new, use, owner, track, intent, start, done, approve, skip, reopen, note, ask, answer, client, review, revise, log, tokens, tickets, tickets check, ticket, qa, conflict, resolve';
+const COMMANDS = 'status, next, stop, why, impact, doctor, documents, config, new, use, owner, track, intent, start, done, approve, skip, reopen, note, ask, answer, client, review, revise, log, tokens, tickets, tickets check, ticket, brief, qa, conflict, resolve';
 
 // After a change: add it to the idea's history, then write the documents again from the new state.
 function keep(st, slug, me, cmd, args) {
@@ -1314,7 +1336,7 @@ function run(argv) {
     console.log(`folder: ${path.join(st.base, slug)}\nrequest: ${s.request}`);
     console.log(`owner: ${label(s.owner)}${me && s.owner?.id === me.id ? ' (you)' : ''}`);
     const m = models(cfg);
-    console.log(`track: ${s.track ?? 'product'}\nmodels: research ${m.research}, thinking ${m.think}, building ${m.build} (complex tickets use ${m.think})`);
+    console.log(`track: ${s.track ?? 'product'}\nmodels: research ${m.research}, thinking ${m.think}, building ${m.build} (risky tickets are reviewed by ${m.think})`);
     printWaiting(path.join(st.base, slug), s);
     if (s.owner && me && s.owner.id !== me.id) console.log(`NOT_OWNER: you are ${label(me)}; you can read this idea, not answer or decide`);
     for (const p of PHASES) {
@@ -1352,6 +1374,7 @@ function run(argv) {
     console.log(`record: ${f.record}`);
     return console.log(fs.existsSync(f.report) ? `for the client: ${f.report}\nsame as text: ${f.text}\nwaiting for the client: ${waiting(s).length}` : 'for the client: nothing has been left for them yet');
   }
+  if (cmd === 'brief') return brief(path.join(st.base, slug), Number(args[0]));
   if (cmd === 'why') return why(path.join(st.base, slug), s, cfg, args.join(' ').trim());
   if (cmd === 'impact') return impact(path.join(st.base, slug), s, cfg, root, args.join(' ').trim());
   if (cmd === 'tickets' && !args.length) return tickets(path.join(st.base, slug, 'tickets'), args, models(cfg));
@@ -1371,6 +1394,15 @@ function run(argv) {
   if (cmd === 'tickets' || cmd === 'ticket') {
     tickets(path.join(st.base, slug, 'tickets'), args, models(cfg));
     if (args[1] === 'doing') warnAssumed(path.join(st.base, slug), s, Number(args[0]));
+    if (['doing', 'done'].includes(args[1]) && s.phases.implement?.status === 'doing') {
+      const all = readTickets(path.join(st.base, slug, 'tickets'));
+      s.phases.implement.note = `tickets done: ${all.filter((t) => t.status === 'done').map((t) => t.id).join(', ') || 'none'}${args[1] === 'doing' ? `; building ${Number(args[0])}` : ''}`;
+      st.saveState(slug, s);
+      if (args[1] === 'done') {
+        const t = all.find((x) => x.status === 'todo' && !x.waits.length);
+        if (t) console.log(`NEXT ticket ${t.id}: ${t.title}`); else next(st, slug, s, me, models(cfg), true);
+      }
+    }
     return;
   }
 
@@ -1597,8 +1629,12 @@ function run(argv) {
     if (cur.status !== 'doing') throw new Error(`${phase} was not started`);
     cur.note = a;
   } else if (cmd === 'ask') {
-    const cards = args.slice(1).map((x) => String(x).trim()).filter(Boolean);
-    if (!cards.length) throw new Error('usage: ask <phase> "<question card>" ["<card>" ...]');
+    // The agent saves its round in a file, so nobody types the cards again only to save them.
+    const file = args[1] === '--from' ? path.join(st.base, slug, path.basename(String(args[2] ?? ''))) : null;
+    if (file && !(args[2] && fs.existsSync(file))) throw new Error(`${args[2] ?? 'the file'} is not in the idea's folder; usage: ask <phase> --from round.md`);
+    const cards = (file ? fs.readFileSync(file, 'utf8').replace(/^```.*$/gm, '').split(/^---+\s*$/m) : args.slice(1)).map((x) => String(x).trim()).filter(Boolean);
+    if (!cards.length) throw new Error('usage: ask <phase> "<question card>" ["<card>" ...], or ask <phase> --from round.md (cards separated by a line ---)');
+    if (file) { const odd = cards.findIndex((c) => !/^question:/m.test(c) || !/^options:/m.test(c)); if (odd >= 0) throw new Error(`card ${odd + 1} of ${args[2]} has no "question:" or "options:" line; separate cards with a line ---`); }
     if (!cur.status || cur.status === 'skipped') throw new Error(`${phase} has not started, so it cannot ask yet: run start ${phase} first`);
     if (openConflict(s)) throw new Error(conflictRefusal(s));
     if (s.reviewDue) throw new Error(`a review is due first: ${sinceReview(s)} answers to check (run review)`);
@@ -1619,6 +1655,7 @@ function run(argv) {
       if (old) throw new Error(`already answered, never ask again: ${readCard(old.question).question || old.question.split('\n')[0]} => ${old.answer}`);
     }
     s.open = cards.map((text) => ({ phase, text, at: now() }));
+    if (file) { fs.unlinkSync(file); console.log(cards.map((c, i) => `CARD ${i + 1}\n${c}`).join('\n\n')); }
     const calls = callPlan(sinceReview(s), cards.length);
     out = calls.length === 1 ? `; ask ${callWords(calls[0])} in one AskUserQuestion call${calls[0].review ? ', then the 15-answer review' : ''}`
       : `; ask them in ${calls.length} AskUserQuestion calls, answering after each: ${calls.map((c, i) => `call ${i + 1} = ${callWords(c)}${c.review ? ' (then the 15-answer review)' : ''}`).join(', ')}`;
@@ -1626,6 +1663,8 @@ function run(argv) {
   st.saveState(slug, s);
   console.log(`${cmd} ${phase}: saved${out}`);
   if (cmd === 'done' || cmd === 'approve') printWaiting(path.join(st.base, slug), s);
+  // The next step comes with the answer, so nobody has to ask for it in a call of its own.
+  if (['done', 'approve', 'skip'].includes(cmd)) next(st, slug, s, me, models(cfg), true);
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url))) {
