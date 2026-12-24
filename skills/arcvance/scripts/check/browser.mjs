@@ -15,13 +15,13 @@ export async function launch() {
   const p = spawn(exe, ['--headless', '--remote-debugging-pipe', '--disable-gpu', '--no-first-run', '--disable-extensions', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--mute-audio', '--hide-scrollbars', `--user-data-dir=${dir}`, ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   const [, , , input, output] = p.stdio; let n = 0; let rest = Buffer.alloc(0); let dead = null; const open = new Map(); const listeners = new Set();
   const end = (why) => { dead ??= new Error(why); for (const { no } of open.values()) no(dead); open.clear(); };
-  p.on('error', (e) => end(e.message)); p.on('exit', () => end('The browser closed')); input.on('error', () => {}); output.on('error', () => {});
+  const gone = new Promise((ok) => { p.on('exit', ok); p.on('error', ok); }); p.on('error', (e) => end(e.message)); p.on('exit', () => end('The browser closed')); input.on('error', () => {}); output.on('error', () => {});
   output.on('data', (b) => {
     rest = Buffer.concat([rest, b]); let i;
     while ((i = rest.indexOf(0)) >= 0) { let m; try { m = JSON.parse(rest.subarray(0, i).toString('utf8')); } catch { m = {}; } rest = rest.subarray(i + 1); if (m.id && open.has(m.id)) { const w = open.get(m.id); open.delete(m.id); clearTimeout(w.t); if (m.error) w.no(new Error(m.error.message)); else w.yes(m.result); } else if (m.method) for (const f of listeners) f(m); }
   });
   const send = (method, params = {}, sessionId, ms = 30_000) => new Promise((yes, no) => { if (dead) return no(dead); const id = ++n; const t = setTimeout(() => { open.delete(id); no(new Error(`The browser did not answer (${method})`)); }, ms); open.set(id, { yes, no, t }); input.write(`${JSON.stringify({ id, method, params, sessionId })}\0`); });
-  const close = async () => { await Promise.race([send('Browser.close').catch(() => {}), atMost(3000)]); p.kill('SIGKILL'); await wait(100); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); };
+  const close = async () => { await Promise.race([send('Browser.close').catch(() => {}), atMost(3000)]); await Promise.race([gone, atMost(1000)]); p.kill('SIGKILL'); await wait(100); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* a left over folder in the system's temp must not cost a finished check */ } };
 
   async function page({ width = 1280, height = 900, phone = false, calm = false, slow = false } = {}) {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' }); const { sessionId: s } = await send('Target.attachToTarget', { targetId, flatten: true });

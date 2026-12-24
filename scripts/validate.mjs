@@ -160,7 +160,10 @@ check('Tests pass', () => {
   if (tests.length === 0) return 'no tests found in tests/';
   const r = run(process.execPath, ['--test', ...tests], { env: { ...process.env, NODE_TEST_CONTEXT: undefined } });
   const summary = (r.stdout.match(/^# (tests|pass|fail) \d+$/gm) ?? []).join(', ').replace(/# /g, '');
-  return r.status !== 0 && `node --test failed (${summary || 'no summary'}). Run npm run check to see which test.`;
+  if (r.status === 0) return false;
+  // Name the test and its error here: a test that fails only in CI cannot be looked up on your machine.
+  const lines = r.stdout.split('\n'); const failed = lines.flatMap((l, i) => (/^\s*not ok/.test(l) ? [lines.slice(i, i + 25).join('\n')] : []));
+  return `node --test failed (${summary || 'no summary'}).\n${failed.join('\n').slice(0, 6000)}`;
 });
 
 // Claude Code's own validator. Optional on your machine, required in CI.
