@@ -6,9 +6,16 @@ All notable changes to `@arcvance-technologies/skills` are listed here. The proj
 
 ## [0.1.5] - 2026-12-22
 
-Three new skills for websites, one for bugs, a faster `/grill`, and fixes from a full review of 0.1.4. **If you are building with 0.1.4, update:** a build could be called finished when it was not.
+A security check of every commit, six skills for existing projects, three for being found, one for bugs, a faster `/grill`, and fixes from a full review of 0.1.4. **If you are building with 0.1.4, update:** a build could be called finished when it was not.
 
 ### Added
+- **`/arcvance-secure`** reads every commit on GitHub (all branches, tags and pull requests) for leaked keys and `.env` files, then packages, risky code, GitHub settings, Docker and the live site. It says where to cancel each key and never shows a value. `guard on` stops a commit that holds one.
+- **`/arcvance-audit`** rates any codebase, also one somebody else built: safety, tests, structure, packages, and where to start.
+- **`/arcvance-launch`** helps to put a product online and says ready or not. A backup, a way back and an alarm count only with a date and what was seen.
+- **`/arcvance-care`** is the monthly health check of a live product, compared with last time.
+- **`/arcvance-access`** tries a site in a real browser for people who use a keyboard, a screen reader or a small screen (WCAG 2.2).
+- **`/arcvance-quote`** turns requirements into a quotation. Every requirement has a price or is named as not included, and your own days and day price stay out of it.
+- **`/arcvance-content`** writes missing pages from your real facts, and refuses a number or quotation that nobody gave.
 - **`/arcvance-seo`, `/arcvance-aeo` and `/arcvance-geo`.** Each one rates a website, a site on your computer or a draft from 0 to 100, gives feedback on the content with better wording, and writes a PDF report and a ready prompt for every fix. They also start when you ask, for example "check my SEO".
 - They check whether ChatGPT, Claude, Gemini, Perplexity, Copilot and Google's AI answers may read the site, ask the assistants what customers would ask, and count who is named and linked. Claude is asked through Claude Code; the others by pasting one message. No API keys are needed.
 - Each test names its source and how sure it is. Quotes are checked against the page, numbers the site does not have are refused, and each report is compared with the last one.

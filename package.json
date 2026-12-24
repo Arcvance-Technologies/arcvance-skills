@@ -1,7 +1,7 @@
 {
   "name": "@arcvance-technologies/skills",
   "version": "0.1.5",
-  "description": "Arcvance for Claude Code: takes a product idea from one sentence to research, requirements, design, tickets and tested code. Also rates any website for SEO, AEO and GEO.",
+  "description": "Arcvance for Claude Code: takes a product idea from one sentence to research, requirements, design, tickets and tested code. Also finds leaked keys in every commit, audits code, checks launch, care and accessibility, and rates websites for SEO, AEO and GEO.",
   "author": {
     "name": "Arcvance Technologies",
     "email": "contact@arcvance.in",
@@ -30,6 +30,10 @@
     "aeo",
     "geo",
     "ai-visibility",
+    "security",
+    "secret-scanning",
+    "accessibility",
+    "code-audit",
     "ai-agents"
   ],
   "type": "module",

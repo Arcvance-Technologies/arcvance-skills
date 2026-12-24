@@ -91,21 +91,21 @@
 
   <nav aria-label="Sections">
     <a href="#count">Counts</a><a href="#flow">The flow</a><a href="#loop">How it runs itself</a><a href="#why">Ask why / what if</a><a href="#models">Which model</a><a href="#tracks">Product, client or feature</a><a href="#owner">Owner and review</a>
-    <a href="#skills">All 23 skills</a><a href="#agents">23 agents</a><a href="#checks">What the script refuses</a><a href="#files">Files</a><a href="#size">Size</a>
+    <a href="#skills">All 30 skills</a><a href="#agents">30 agents</a><a href="#checks">What the script refuses</a><a href="#files">Files</a><a href="#size">Size</a>
   </nav>
 
   <section id="count" aria-labelledby="h-count">
     <h2 id="h-count">Counts</h2>
     <div class="stats">
-      <div class="stat"><b>23</b><span>skills in total</span></div>
+      <div class="stat"><b>30</b><span>skills in total</span></div>
       <div class="stat"><b>1</b><span>Arc Pilot (<code>/arcvance</code>), the only one you need to know</span></div>
       <div class="stat"><b>11</b><span>flow skills: setup + 10 phases</span></div>
       <div class="stat"><b>8</b><span>extra skills: website checks, bugs, interviews</span></div>
       <div class="stat"><b>3</b><span>checks against rework: spec, acceptance, security</span></div>
-      <div class="stat"><b>23</b><span>specialist agents: one per skill, and a reviewer</span></div>
+      <div class="stat"><b>30</b><span>specialist agents: one per skill, and a reviewer</span></div>
       <div class="stat"><b>7</b><span>shared guides (questions, rules, UI, reports)</span></div>
       <div class="stat"><b>2</b><span>scripts: state tool and report maker</span></div>
-      <div class="stat"><b>109</b><span>automated tests, all passing</span></div>
+      <div class="stat"><b>133</b><span>automated tests, all passing</span></div>
     </div>
   </section>
 
@@ -253,7 +253,7 @@ recheck only what is listed above</pre>
   </section>
 
   <section id="skills" aria-labelledby="h-skills">
-    <h2 id="h-skills">All 23 skills</h2>
+    <h2 id="h-skills">All 30 skills</h2>
     <div class="scroll">
       <table>
         <thead><tr><th>#</th><th>Skill</th><th>Kind</th><th>What it does</th><th>Writes</th><th class="n">Lines</th></tr></thead>
@@ -281,14 +281,21 @@ recheck only what is listed above</pre>
           <tr><td>21</td><td><code>arcvance-aeo</code></td><td><span class="tag t-auto">extra</span></td><td><code>/arcvance-aeo &lt;website&gt;</code> Rates whether a site is ready to be the direct answer, and drafts missing answers.</td><td>visibility/: PDF, prompts</td><td class="n">39</td></tr>
           <tr><td>22</td><td><code>arcvance-geo</code></td><td><span class="tag t-auto">extra</span></td><td><code>/arcvance-geo &lt;website&gt;</code> Rates whether AI assistants can read, name and link a site, and asks them.</td><td>visibility/: PDF, prompts</td><td class="n">40</td></tr>
           <tr><td>23</td><td><code>arcvance-fix</code></td><td><span class="tag t-auto">extra</span></td><td><code>/arcvance-fix &lt;bug&gt;</code> Makes a bug fail on command, proves the cause, fixes it and leaves a test.</td><td>code, a test</td><td class="n">33</td></tr>
+          <tr><td>24</td><td><code>arcvance-secure</code></td><td><span class="tag t-auto">extra</span></td><td><code>/arcvance-secure &lt;repository&gt;</code> Reads every commit for leaked keys, then packages, code, settings and the live site.</td><td>security/: PDF, prompts</td><td class="n">35</td></tr>
+          <tr><td>25</td><td><code>arcvance-audit</code></td><td><span class="tag t-auto">extra</span></td><td><code>/arcvance-audit &lt;folder&gt;</code> Rates any codebase and says what to repair first.</td><td>checks/: PDF, prompts</td><td class="n">22</td></tr>
+          <tr><td>26</td><td><code>arcvance-launch</code></td><td><span class="tag t-auto">extra</span></td><td><code>/arcvance-launch &lt;website&gt;</code> Puts a product online with a way back, and says ready or not.</td><td>LAUNCH.md, checks/</td><td class="n">34</td></tr>
+          <tr><td>27</td><td><code>arcvance-care</code></td><td><span class="tag t-auto">extra</span></td><td><code>/arcvance-care &lt;website&gt;</code> The monthly health check, compared with last time.</td><td>checks/: PDF, prompts</td><td class="n">22</td></tr>
+          <tr><td>28</td><td><code>arcvance-access</code></td><td><span class="tag t-auto">extra</span></td><td><code>/arcvance-access &lt;website&gt;</code> Tries a site for people who use a keyboard or a screen reader.</td><td>checks/: PDF, prompts</td><td class="n">20</td></tr>
+          <tr><td>29</td><td><code>arcvance-quote</code></td><td><span class="tag t-auto">extra</span></td><td><code>/arcvance-quote &lt;request&gt;</code> Turns requirements into a quotation.</td><td>quotes/: PDF, own sheet</td><td class="n">20</td></tr>
+          <tr><td>30</td><td><code>arcvance-content</code></td><td><span class="tag t-auto">extra</span></td><td><code>/arcvance-content</code> Writes missing pages from the owner’s facts.</td><td>content/: facts, drafts</td><td class="n">22</td></tr>
         </tbody>
       </table>
     </div>
-    <p style="color:var(--muted);font-size:14px">Every skill except Arc Pilot, Fix, SEO, AEO and GEO is hidden from the model until its turn, so an idle session costs only those five short descriptions.</p>
+    <p style="color:var(--muted);font-size:14px">Every skill except Arc Pilot and the eleven that start with arcvance- is hidden from the model until its turn, so an idle session costs only those twelve short descriptions.</p>
   </section>
 
   <section id="agents" aria-labelledby="h-agents">
-    <h2 id="h-agents">23 specialist agents</h2>
+    <h2 id="h-agents">30 specialist agents</h2>
     <p>Each phase and each website check runs in its own agent so long research stays out of your conversation; it returns a short summary.</p>
     <div class="scroll">
       <table>
@@ -312,6 +319,13 @@ recheck only what is listed above</pre>
           <tr><td><code>aeo</code></td><td>Editor who writes answers</td><td><span class="tag t-sonnet">Sonnet</span></td></tr>
           <tr><td><code>geo</code></td><td>Studies why assistants name one company and not another</td><td><span class="tag t-sonnet">Sonnet</span></td></tr>
           <tr><td><code>fix</code></td><td>A patient debugger who never calls a guess a fix</td><td><span class="tag t-sonnet">Sonnet</span></td></tr>
+          <tr><td><code>secure</code></td><td>A careful reviewer who never shows a key</td><td><span class="tag t-sonnet">Sonnet</span></td></tr>
+          <tr><td><code>audit</code></td><td>Senior developer who takes over other people’s projects</td><td><span class="tag t-sonnet">Sonnet</span></td></tr>
+          <tr><td><code>launch</code></td><td>Would rather say “not ready” today</td><td><span class="tag t-sonnet">Sonnet</span></td></tr>
+          <tr><td><code>care</code></td><td>Looks for what breaks next</td><td><span class="tag t-sonnet">Sonnet</span></td></tr>
+          <tr><td><code>access</code></td><td>Thinks in people, not in rule numbers</td><td><span class="tag t-sonnet">Sonnet</span></td></tr>
+          <tr><td><code>quote</code></td><td>Estimator who names the forgotten parts</td><td><span class="tag t-sonnet">Sonnet</span></td></tr>
+          <tr><td><code>content</code></td><td>Writes like a person talks to a customer</td><td><span class="tag t-sonnet">Sonnet</span></td></tr>
           <tr><td><code>grill</code></td><td>Interviewer who looks up the facts first; for <code>/grill deep</code></td><td><span class="tag t-opus">Opus</span></td></tr>
           <tr><td><code>questionnaire</code></td><td>Writes the document for someone else to answer</td><td><span class="tag t-sonnet">Sonnet</span></td></tr>
           <tr><td><code>explain</code></td><td>Says it again in plain words</td><td><span class="tag t-sonnet">Sonnet</span></td></tr>

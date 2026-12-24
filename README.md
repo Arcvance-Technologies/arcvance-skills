@@ -14,7 +14,7 @@ You need only one command:
 
 It runs from one step to the next on its own and keeps going until you say stop. It pauses only for your answers and your confirmation every 15 answers, carries on when you say you don't know an answer, never answers for you when you are away, and saves everything, so you can stop at any time and continue later. Only the person who started the idea answers its questions.
 
-**Contents:** [Website](#website) · [Install](#install) · [Quick start](#quick-start) · [The flow](#the-flow) · [Step by step](#step-by-step) · [SEO, AEO and GEO](#seo-aeo-and-geo) · [When you don't know](#when-you-dont-know-an-answer) · [How it works inside](#how-it-works-inside) · [Stop and resume](#stop-and-resume) · [What you can say](#what-you-can-say) · [Files it creates](#files-it-creates) · [Tokens](#tokens) · [Limits](#limits) · [Problems](#problems) · [Development](#development) · [License](#license)
+**Contents:** [Website](#website) · [Install](#install) · [Quick start](#quick-start) · [The flow](#the-flow) · [Step by step](#step-by-step) · [SEO, AEO and GEO](#seo-aeo-and-geo) · [Check, launch and look after](#check-launch-and-look-after-a-product) · [When you don't know](#when-you-dont-know-an-answer) · [How it works inside](#how-it-works-inside) · [Stop and resume](#stop-and-resume) · [What you can say](#what-you-can-say) · [Files it creates](#files-it-creates) · [Tokens](#tokens) · [Limits](#limits) · [Problems](#problems) · [Development](#development) · [License](#license)
 
 ## Website
 
@@ -34,8 +34,8 @@ Run it in your project folder (or anywhere inside its git repository). It puts e
 your-project/
   .claude/
     skills/arcvance/SKILL.md      Arc Pilot, plus its scripts and references
-    skills/arc-brd/SKILL.md       one folder per skill, 23 in all
-    agents/arcvance-brd.md        one agent per skill, 23 in all
+    skills/arc-brd/SKILL.md       one folder per skill, 30 in all
+    agents/arcvance-brd.md        one agent per skill, 30 in all
     settings.json                 the hooks that keep a run going (your own settings are kept)
     arcvance-skills.json          the list of files it added, for update and uninstall
     arcvance-backup/              your edited files, if an update ever replaced any
@@ -77,6 +77,8 @@ Update replaces only the files it added. If you had edited one, it says so and k
 6. Repeat until the code is built. Run `/arcvance` any time to continue.
 
 `/arcvance` is the only command you need to build a product. Every other skill and agent is run for you by Arc Pilot.
+
+Already have a project? Start with `/arcvance-secure`: it finds keys in old commits. See [Check, launch and look after](#check-launch-and-look-after-a-product).
 
 Already have a website? `/arcvance-seo`, `/arcvance-aeo` and `/arcvance-geo` check it on their own: see [SEO, AEO and GEO](#seo-aeo-and-geo).
 
@@ -132,6 +134,13 @@ Discover, reverse and market don't depend on each other, so they can run in any 
 | `/arcvance-seo <website>` | See how well Google and Bing can find, read and rank a site, with a rating, a PDF report and prompts that fix it |
 | `/arcvance-aeo <website>` | See whether a site is ready to be the direct answer, and which questions it does not answer |
 | `/arcvance-geo <website>` | See whether ChatGPT, Claude, Gemini, Perplexity and Copilot can read, name and link a site, and who they name instead |
+| `/arcvance-secure [repository]` | Find leaked keys and `.env` files in **every commit** on GitHub, not only in today's code. Then packages, risky code, GitHub settings, Docker and the live site. Can stop the next key before it is committed |
+| `/arcvance-audit [folder]` | Rate a codebase, also one somebody else built: safety, tests, structure, packages, and what to repair first |
+| `/arcvance-launch [website]` | Put a product online step by step, and hear "ready" or "not ready": with a backup and a way back that were really tried |
+| `/arcvance-care [website]` | The monthly health check: certificate, domain, broken links, speed, old packages, backup and cost, compared with last month |
+| `/arcvance-access <website>` | See whether everyone can use a site, with a keyboard, a screen reader or poor eyesight. Tried in a real browser |
+| `/arcvance-quote <request>` | Turn a client's message or requirements into a quotation (PDF): scope, price, time and what is not included |
+| `/arcvance-content` | Write the pages and answers a website is missing, using only your real facts |
 
 ### How the questions work
 
@@ -296,6 +305,32 @@ Each skill:
 
 The PDF is made with Chrome, Edge, Brave or Chromium on your computer. Without one you get the same report as a web page to print. Everything is saved in `.arcvance/visibility/`.
 
+## Check, launch and look after a product
+
+Seven skills that work on any project, also one Arcvance did not build. Just ask ("is any key in our commits?", "are we ready to launch?") or type the command.
+
+**`/arcvance-secure`: no key in any commit.** Deleting a key in a new commit does not remove it from the old one. So this reads every commit first: all branches, tags and pull requests on GitHub, and what is only on your computer. It looks for keys of about 25 services, passwords in the text, and `.env` and key files.
+
+1. **An open key comes first.** You see what it is, where it is and where to cancel it. The value is never shown, saved or tried out.
+2. **Then the rest:** packages with known holes, risky places in the code, GitHub workflows and settings, Docker, and whether the live site hands out `/.env` or `/.git`.
+3. **You get** a rating, a PDF and one prompt per fix. The rating stays at 40 or below while a working key is open.
+4. **The guard** (`guard on`) checks each commit on your computer and stops one that holds a key.
+
+Rewriting the history, a force push and GitHub settings are never touched without your yes.
+
+**The others**
+
+| Skill | Measured by the script | Judged by the agent, or told by you |
+|---|---|---|
+| `/arcvance-audit` | tests, automation, long and copied code, swallowed errors, packages, settings | do the tests run, can one customer see another's data, does each part have one job |
+| `/arcvance-launch` | https, broken links, errors, leftovers such as "Lorem ipsum", open private files | a real journey, a backup brought back, a way back, an alarm: each with a date and what was seen |
+| `/arcvance-care` | the same site again next month, with the numbers of last time beside it | backup, alarm and cost |
+| `/arcvance-access` | contrast, the Tab key through every page, 320 pixels width, names, labels, pictures (WCAG 2.2) | whether texts, order and error messages make sense |
+| `/arcvance-quote` | the sums, and that every requirement has a price or is named as not included | the days for each part: best, likely and worst |
+| `/arcvance-content` | every number and quotation in a text must come from your facts or your site | the writing, and what only you can answer: `[ADD: ...]` |
+
+What could not be checked is always listed. A program finds perhaps half of the barriers for people with disabilities, and no check replaces a penetration test: the reports say so too. The browser checks need Chrome, Edge, Brave or Chromium. Reports are kept in `.arcvance/`, and git ignores them.
+
 ## How it works inside
 
 ```mermaid
@@ -380,6 +415,9 @@ Everything is saved in your project:
   lessons.md               what earlier ideas here learned too late, read by every interview
   usage/                   token counts by session
   visibility/<site>/       SEO, AEO and GEO reports, with the PDF and the prompts that fix it
+  security/, checks/       security, audit, care, access and launch reports (git ignores them)
+  quotes/, content/        quotations (git ignores them), your facts and drafts for the website
+  facts.json               what you proved yourself: backup, alarm, monthly cost
   <idea>/activity.jsonl    who did what and when, kept out of git
   movie-reservation/       one folder for each idea
     state.json             progress, approvals, questions and answers
@@ -410,7 +448,7 @@ The HTML reports are single files that open in any browser and can be sent to an
 
 ## Tokens
 
-- When idle, only Arc Pilot's short description and the agents' names are loaded: about 340 tokens per session, measured in December 2026.
+- When idle, only the short descriptions of Arc Pilot and the `arcvance-*` skills and the agents' names are loaded: about 1,000 tokens per session, counted from their length in December 2026.
 - Each skill is opened only when its turn comes.
 - Counts come from Claude Code's own session log after each turn. Sessions that never used Arcvance are not counted.
 - After a long phase, run `/clear` and then `/arcvance`. Your saved progress stays.

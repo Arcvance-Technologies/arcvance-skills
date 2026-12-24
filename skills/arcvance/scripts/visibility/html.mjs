@@ -126,6 +126,7 @@ export function readPage(url, html) {
     headings: find(root, (n) => /^h[1-6]$/.test(n.tag) && !hidden(n)).map((n) => ({ level: Number(n.tag[1]), text: squash(textOf(n)) })),
     images: find(root, 'img').map((n) => ({ src: n.attrs.src ?? '', alt: n.attrs.alt, sized: Boolean((n.attrs.width && n.attrs.height) || /aspect-ratio|height/.test(n.attrs.style ?? '')), decorative: n.attrs.role === 'presentation' || inside(n, ['button']) && !n.attrs.alt })),
     links: find(root, 'a').filter((n) => n.attrs.href).map((n) => ({ href: abs(n.attrs.href), text: squash(textOf(n)) || n.attrs['aria-label'] || squash(find(n, 'img').map((x) => x.attrs.alt ?? '').join(' ')), inMain: !FURNITURE(n) && !inside(n, ['nav', 'footer', 'aside']) })).filter((l) => l.href),
+    reach: find(root, 'a').some((n) => /^(?:mailto|tel|sms):/i.test(n.attrs.href ?? '')),
     schema, schemaErrors, blocks, text, words: words(text),
     dated: Boolean(meta['article:published_time'] || meta['article:modified_time'] || find(root, 'time').length || schema.some((s) => s.datePublished || s.dateModified)) || /\b(updated|published|last reviewed)\b.{0,20}\b(19|20)\d\d\b/i.test(textOf(root)),
     authored: Boolean(meta.author || schema.some((s) => s.author) || find(root, (n) => /author/.test(n.attrs.rel ?? '') || n.attrs.itemprop === 'author').length || /\b(written|reviewed) by\s+\p{Lu}/u.test(text) || /^by\s+\p{Lu}\p{L}+\s+\p{Lu}/mu.test(text)),

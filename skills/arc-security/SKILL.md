@@ -32,7 +32,7 @@ For each cell of the permissions table, try the action as that role, through the
 
 ## 2. The basics
 
-One row each, in a second table with the same columns (`| Check | Expected | Result | What was tried and seen |`), `pass` or `fail` with evidence: sign-in required on every private page and API; passwords never stored or logged in plain text; no secret in the code or the repository history; input checked on the server (try a quote, a very long text, a script tag); a user's data deleted or exported when the BRD says it must be; too many sign-in attempts slowed or stopped; personal data only shown to the roles the BRD allows.
+One row each, in a second table with the same columns (`| Check | Expected | Result | What was tried and seen |`), `pass` or `fail` with evidence: sign-in required on every private page and API; passwords never stored or logged in plain text; no secret in the code or the repository history (`secure.mjs audit`, beside `arc.mjs`, reads every commit); input checked on the server (try a quote, a very long text, a script tag); a user's data deleted or exported when the BRD says it must be; too many sign-in attempts slowed or stopped; personal data only shown to the roles the BRD allows.
 
 ## 3. Result
 

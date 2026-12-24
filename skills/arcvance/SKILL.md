@@ -43,7 +43,7 @@ Run `ARC next`: it works out the step from what is saved and prints one `NEXT` l
 | `unblock implement` | tell the owner exactly what is needed; stop |
 | `finish implement` | "Finish" in `arc-implement` |
 | `read-only` / `identity` | Start, 2 and 3 |
-| `finished` | what was built, where; offer `/retro`; website: `/arcvance-seo` |
+| `finished` | what was built, where; offer `/arcvance-launch`, `/retro` |
 
 **Models.** Every `NEXT` line ends with `[model <name>]`: pass exactly that as the Agent tool's `model`; `spec`, `accept` and `security` get the one a refusal names. Building picks per ticket. A model refused as unavailable: tell the user once, `ARC config modelThink sonnet` (or that tier), retry.
 

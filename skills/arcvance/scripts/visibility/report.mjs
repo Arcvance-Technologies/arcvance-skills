@@ -6,15 +6,15 @@ import { SOURCES, KINDS, grade } from './checks.mjs';
 import { RATINGS, reviewScore } from './review.mjs';
 import { chrome, browser } from './crawl.mjs';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const FULL = { seo: 'Search engine optimisation', aeo: 'Answer engine optimisation', geo: 'Generative engine optimisation' };
 const GOAL = { seo: 'How well search engines can find, read and rank the site.', aeo: 'How ready the site is to be the direct answer, in search boxes, voice and AI answers.', geo: 'How ready the site is to be named and linked by ChatGPT, Claude, Gemini, Perplexity and Copilot.' };
-const LOGO = `data:image/webp;base64,${fs.readFileSync(new URL('./mark.webp', import.meta.url)).toString('base64')}`;
+export const LOGO = `data:image/webp;base64,${fs.readFileSync(new URL('./mark.webp', import.meta.url)).toString('base64')}`;
 const BASIS = { official: 'Official advice', research: 'Published study', practice: 'Common practice' };
 const ORDER = { fail: 0, part: 1, pass: 2, na: 3 };
 const MARK = { pass: ['✓', 'Passed'], part: ['–', 'Partly'], fail: ['✕', 'Not yet'], na: ['?', 'Not tested'] };
-const tag = (s, word = MARK[s][1]) => `<span class="tag ${s}"><i>${MARK[s][0]}</i>${word}</span>`;
-const bar = (n) => `<span class="bar"><b style="width:${Math.max(0, Math.min(100, n))}%"></b></span>`;
+export const tag = (s, word = MARK[s][1]) => `<span class="tag ${s}"><i>${MARK[s][0]}</i>${word}</span>`;
+export const bar = (n) => `<span class="bar"><b style="width:${Math.max(0, Math.min(100, n))}%"></b></span>`;
 const short = (u) => { try { const x = new URL(u); return x.protocol === 'file:' ? u : (x.pathname + x.search).replace(/^\/$/, 'home page'); } catch { return u; } };
 const src = (k) => `<a href="${esc(SOURCES[k][1])}">${esc(SOURCES[k][0])}</a>`;
 
@@ -66,7 +66,7 @@ export function html(d) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${KINDS[kind]} report: ${esc(d.brand)}</title><style>${CSS}</style></head><body>${cover}${first}${areas}${kind === 'seo' ? judged + assistants : assistants + judged}${questions}${every}${pages}${fixes}${how}<footer>Made with Arcvance Skills · <a href="https://skills.arcvance.in">skills.arcvance.in</a></footer></body></html>`;
 }
 
-const CSS = `
+export const CSS = `
 @page{size:A4;margin:17mm 16mm 18mm;@bottom-left{content:"Arcvance Skills";font:9px sans-serif;color:#5b606b}@bottom-right{content:counter(page) " / " counter(pages);font:9px sans-serif;color:#5b606b}}
 *{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0 auto;max-width:860px;padding:32px 24px;color:#16181d;background:#fff;font:14.5px/1.5 "IBM Plex Sans","Segoe UI",-apple-system,"Helvetica Neue",Arial,"Noto Sans",sans-serif;overflow-wrap:break-word}

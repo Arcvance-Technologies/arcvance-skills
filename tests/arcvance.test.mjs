@@ -169,11 +169,12 @@ test('hooks are silent outside Arcvance projects and on bad input', () => {
   }
 });
 
+const MORE = ['secure', 'audit', 'care', 'access', 'launch', 'quote', 'content'];
 test('every phase has a skill, and only Arc Pilot costs tokens when idle', () => {
   const dirs = fs.readdirSync(path.join(repo, 'skills')).sort();
   // Phase skills, Arc Pilot, and four standalone skills the user calls by name (hidden from the model, so no idle cost).
-  // The bug, SEO, AEO and GEO skills stay visible, so "it crashes" or "check my SEO" starts them; their descriptions are kept short.
-  const seen = ['arcvance', 'arcvance-fix', 'arcvance-seo', 'arcvance-aeo', 'arcvance-geo'];
+  // The arcvance-* skills stay visible, so "it crashes" or "are my keys safe" starts them; their descriptions are kept short.
+  const seen = ['arcvance', 'arcvance-fix', 'arcvance-seo', 'arcvance-aeo', 'arcvance-geo', ...MORE.map((n) => `arcvance-${n}`)];
   assert.deepEqual(dirs, [...seen, 'explain', 'grill', 'questionnaire', 'retro', ...[...PHASES, 'setup', 'spec', 'accept', 'security'].map((p) => `arc-${p}`)].sort());
   for (const n of dirs) {
     const text = fs.readFileSync(path.join(repo, 'skills', n, 'SKILL.md'), 'utf8');
@@ -189,7 +190,7 @@ test('every phase has a skill, and only Arc Pilot costs tokens when idle', () =>
 
 test('every skill has its own agent, with a short description', () => {
   const dir = path.join(repo, 'agents');
-  assert.deepEqual(fs.readdirSync(dir).sort(), [...PHASES, 'review', 'setup', 'grill', 'questionnaire', 'retro', 'explain', 'spec', 'accept', 'security', 'fix', 'seo', 'aeo', 'geo'].map((p) => `${p}.md`).sort());
+  assert.deepEqual(fs.readdirSync(dir).sort(), [...PHASES, 'review', 'setup', 'grill', 'questionnaire', 'retro', 'explain', 'spec', 'accept', 'security', 'fix', 'seo', 'aeo', 'geo', ...MORE].map((p) => `${p}.md`).sort());
   for (const f of fs.readdirSync(dir)) {
     const text = fs.readFileSync(path.join(dir, f), 'utf8');
     assert.ok(text.match(/^description: (.*)$/m)[1].length < 70, f);
@@ -918,6 +919,7 @@ test('building on an unconfirmed assumption is said out loud, not blocked', () =
 test('every skill starts its own agent; Arc Pilot runs them all', () => {
   const read = (f) => fs.readFileSync(path.join(repo, f), 'utf8');
   for (const n of ['grill', 'questionnaire', 'retro', 'explain']) assert.match(read(`skills/${n}/SKILL.md`), new RegExp(`arcvance-skills:${n}\` agent`), n);
+  for (const n of [...MORE, 'fix', 'seo', 'aeo', 'geo']) assert.match(read(`skills/arcvance-${n}/SKILL.md`), new RegExp(`arcvance-skills:${n}\` agent`), n);
   assert.match(read('skills/arc-setup/SKILL.md'), /`arcvance-skills:setup` agent/);
   assert.match(read('skills/arcvance/SKILL.md'), /`arcvance-skills:<phase>`/);
   for (const p of PHASES) assert.ok(fs.existsSync(path.join(repo, 'agents', `${p}.md`)), p);
