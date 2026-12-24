@@ -47,6 +47,13 @@ test('a broken page of 2 MB does not hang the reader', () => {
   const t = Date.now(); readPage('https://a.example/', '<a href="'.repeat(200_000)); readPage('https://a.example/', '<div>'.repeat(3000)); assert.ok(Date.now() - t < 5000);
 });
 
+test('a short page is not blamed on JavaScript, an empty one filled by a script is', () => {
+  const v = (html, shown) => { const p = readPage('https://a.example/', html); if (shown !== undefined) p.shown = shown; return CHECKS.find((c) => c.id === 'no-js').run({ pages: [p] }).v; };
+  const short = '<h1>Paws dog salon</h1><p>A wash costs 800 rupees.</p>'; const js = '<script src="/app.js"></script>';
+  assert.equal(v(short), 1, 'no script at all'); assert.equal(v(`${short}<script type="application/ld+json">{}</script>`), 1, 'data is not a script'); assert.equal(v('<div id="root"></div><script>start()</script>', 300), 0, 'a script inside the page'); assert.equal(v(short + js, 9), 1, 'a script that adds no text'); assert.equal(v(`<div id="root"></div>${js}`, 300), 0); assert.equal(v(short + js, 300), 0, 'most of the text comes by script');
+  const reads = (html) => access({ origin: 'https://a.example', pages: [readPage('https://a.example/', html)] })[0].readable; assert.equal(reads(short), 1, 'assistants can read a short page'); assert.equal(reads(`<div id="root"></div>${js}`), 0);
+});
+
 test('robots.txt: the named group wins, then the longest rule, and Allow wins a tie', () => {
   const r = robots('# hi\nUser-agent: *\nDisallow: /private\nAllow: /private/open\n\nUser-agent: GPTBot\nUser-agent: ClaudeBot\nDisallow: /\n\nUser-agent: Bingbot\nDisallow: /*.pdf$\nDisallow:\nSitemap: https://a.example/s.xml');
   assert.equal(r.allows('Googlebot', 'https://a.example/private/x'), false); assert.equal(r.allows('Googlebot', 'https://a.example/private/open/x'), true);

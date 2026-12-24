@@ -59,6 +59,9 @@ export function answers(p) {
 const numbers = (p) => (p.text.match(/(?:[₹$€£]\s?\d[\d,.]*|\d[\d,.]*\s?(?:%|percent|km|kg|cm|mm|gb|mb|hours?|hrs?|minutes?|mins?|days?|weeks?|months?|years?|users?|customers?|people|projects?|clients?|countries|million|billion|lakh|crore|x)\b)/gi) ?? []).length;
 const LOOSE = /^(it|this|that|these|those|they|he|she|here|there|such|as mentioned|as above)\b/i;
 
+// The text is in the HTML itself. A short page without scripts is only short.
+const inHtml = (p) => p.words >= 40 || !p.scripts || (p.shown !== undefined && (p.shown < 40 || p.words >= p.shown / 2));
+
 export const CHECKS = [
   // ── Reach ──
   { id: 'opens', area: 'reach', w: [5, 3, 3], basis: 'official', src: 'essentials', label: 'Pages open without an error', why: 'A page that answers with an error cannot be shown or cited.', site: true,
@@ -74,7 +77,7 @@ export const CHECKS = [
     run: (c) => { const r = share(c.pages, (p) => !muted(p) && !/nocache|noarchive/.test(directives(p)), (p) => directives(p).split(',').filter((x) => /snippet|cache|archive/.test(x)).join(' ').trim()); return { ...r, found: of(r, 'may be quoted') }; },
     fix: 'Remove nosnippet, max-snippet:0, nocache and noarchive from pages you want quoted.' },
   { id: 'no-js', area: 'reach', w: [6, 8, 10], basis: 'practice', src: 'essentials', label: 'The text is there without JavaScript', why: 'Google can run JavaScript, later than it reads HTML. Do not count on AI crawlers to run it: a page whose text arrives by script may look empty to them.',
-    run: (c) => { const r = share(c.pages, (p) => p.words >= 40 || (p.shown !== undefined && p.shown < 40), (p) => (p.shown !== undefined ? `${p.words} words in the HTML, ${p.shown} after JavaScript` : `only ${p.words} words in the HTML`)); return { ...r, found: of(r, 'show their text in the HTML') }; },
+    run: (c) => { const r = share(c.pages, inHtml, (p) => (p.shown !== undefined ? `${p.words} words in the HTML, ${p.shown} after JavaScript` : `only ${p.words} words in the HTML`)); return { ...r, found: of(r, 'show their text in the HTML') }; },
     fix: 'Render the page on the server or at build time, so its headings and text are in the HTML that is sent.' },
   { id: 'assistant-bots', area: 'reach', w: [0, 4, 12], basis: 'official', src: 'openai', label: 'AI search crawlers are allowed', why: 'ChatGPT, Claude and Perplexity each use their own search crawler. Blocked there, you are not shown in their search answers.', site: true,
     run: (c) => { const r = robots(c.robots.text); const bots = ['chatgpt', 'claude', 'perplexity'].flatMap((a) => ASSISTANTS[a].must.map((b) => [b, ASSISTANTS[a].name])); const bad = bots.filter(([b]) => !r.allows(b, `${c.origin}/`)); return { v: 1 - bad.length / bots.length, bad: bad.map(([b, a]) => ({ url: `${c.origin}/robots.txt`, note: `${b} (${a}) is blocked` })), found: `${bots.length - bad.length} of ${bots.length} allowed in robots.txt. A firewall can still block them; that cannot be seen from outside` }; },
@@ -241,7 +244,7 @@ export function score(checks) {
 // What each assistant can reach, from robots.txt and the pages themselves.
 export function access(c) {
   const r = robots(c.robots?.text ?? '');
-  const readable = c.pages.filter((p) => p.words >= 40 && !noindex(p)).length;
+  const readable = c.pages.filter((p) => p.words && inHtml(p) && !noindex(p)).length;
   return Object.entries(ASSISTANTS).map(([id, a]) => ({
     id, name: a.name, src: a.src,
     bots: a.must.map((b) => ({ bot: b, ok: c.files ? null : r.allows(b, `${c.origin}/`) })), training: a.training.map((b) => ({ bot: b, ok: c.files ? null : r.allows(b, `${c.origin}/`) })),

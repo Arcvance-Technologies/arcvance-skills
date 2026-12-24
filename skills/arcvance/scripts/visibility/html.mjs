@@ -130,7 +130,7 @@ export function readPage(url, html) {
     schema, schemaErrors, blocks, text, words: words(text),
     dated: Boolean(meta['article:published_time'] || meta['article:modified_time'] || find(root, 'time').length || schema.some((s) => s.datePublished || s.dateModified)) || /\b(updated|published|last reviewed)\b.{0,20}\b(19|20)\d\d\b/i.test(textOf(root)),
     authored: Boolean(meta.author || schema.some((s) => s.author) || find(root, (n) => /author/.test(n.attrs.rel ?? '') || n.attrs.itemprop === 'author').length || /\b(written|reviewed) by\s+\p{Lu}/u.test(text) || /^by\s+\p{Lu}\p{L}+\s+\p{Lu}/mu.test(text)),
-    scripts: find(root, 'script').filter((s) => s.attrs.src).length,
+    scripts: find(root, 'script').filter((s) => /^(|module|(text|application)\/(java|ecma)script)$/i.test((s.attrs.type ?? '').trim())).length, // those that run, not data such as JSON-LD
     bytes: Buffer.byteLength(html),
   };
 }
