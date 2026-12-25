@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { find, parse, squash, textOf } from '../visibility/html.mjs';
-import { THEMES } from './themes.mjs';
+import { THEMES, toLch } from './themes.mjs';
 
 export const DEVICES = { phone: { width: 390, height: 844, name: 'Phone', parts: 3 }, tablet: { width: 820, height: 1100, name: 'Tablet', parts: 2 }, desktop: { width: 1280, height: 860, name: 'Computer', parts: 2 } };
 export const designDir = (idea) => path.join(idea, 'design');
@@ -43,10 +43,10 @@ export function checkPlan(d, musts = []) {
 export function checkDirections(d) {
   if (say(d.look, 10)) return []; // the look is settled: an existing product, in its own words
   const bad = []; const all = list(d.directions); const ids = all.map((x) => x.id);
-  if (all.length < 2 || all.length > 3 || ids.join('') !== 'ABC'.slice(0, all.length)) bad.push('"directions" needs two or three, with the ids A, B and C. An existing product that keeps its look says so in "look"');
+  if (ids.join('') !== 'ABC') bad.push('"directions" needs three, with the ids A, B and C. An existing product that keeps its look says so in "look"');
   for (const x of all) for (const k of ['name', 'style', 'feel', 'good', 'less']) if (!say(x[k])) bad.push(`direction ${x.id}: "${k}" is missing`);
   for (const x of all) if (!THEMES[x.theme]) bad.push(`direction ${x.id}: "theme" must be one of ${Object.keys(THEMES).join(', ')}`);
-  if (new Set(all.map((x) => x.theme)).size !== all.length) bad.push('two directions use the same "theme"');
+  if (new Set(all.map((x) => x.theme)).size !== all.length) bad.push('directions use the same "theme"');
   if (!ids.includes(d.recommend) || !say(d.because, 10)) bad.push('"recommend" must name one direction, and "because" the reason');
   if (!list(d.samples).length || d.samples.length > 3 || d.samples.some((x) => !list(d.screens).some((s) => s.id === x))) bad.push('"samples" must name one to three screens to show in every direction');
   return bad;
@@ -79,10 +79,15 @@ export function checkPage(file, { links = [], kit = false } = {}) {
 }
 // Directions that differ only in colour give the owner nothing to choose.
 const shape = (file) => { const out = []; const walk = (n) => { for (const k of n.kids ?? []) if (k.tag) { out.push(k.tag); walk(k); } }; walk(find(parse(fs.readFileSync(file, 'utf8')), 'body')[0] ?? {}); return out.join(' '); };
+// Two main colours are alike when the eye sees one family: near each other, or both a colour of nearly the same hue.
+const apart = (a, b) => { const [p, q] = [a, b].map((x) => { const [L, c, h] = toLch(x); return [L, c * Math.cos((h * Math.PI) / 180), c * Math.sin((h * Math.PI) / 180)]; }); return Math.hypot(...p.map((v, i) => v - q[i])); };
+const alike = (a, b) => { const [p, q] = [a, b].map(toLch); const turn = Math.abs(p[2] - q[2]); return apart(a, b) < 0.1 || (p[1] > 0.04 && q[1] > 0.04 && Math.min(turn, 360 - turn) < 40); };
+const mainColour = (dir, x) => { const f = path.join(dir, 'options', x.id, 'tokens.css'); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').match(/--primary:\s*(#[0-9a-f]{6})\b/i)?.[1] : null; };
 export function checkOptions(dir, d) {
   const bad = [...checkPlan({ ...d, screens: list(d.screens).map((s) => ({ opens: 'draft', ...s })) }), ...checkDirections(d)]; if (bad.length) return bad;
   for (const x of list(d.directions)) for (const id of d.samples) { const f = path.join(dir, 'options', x.id, `${id}.html`); for (const b of checkPage(f, { kit: true })) bad.push(`options/${x.id}/${id}.html ${b}`); }
   if (!bad.length) for (const id of d.samples) { const seen = new Map(); for (const x of d.directions) { const k = shape(path.join(dir, 'options', x.id, `${id}.html`)); if (seen.has(k)) bad.push(`${seen.get(k)} and ${x.id} have the same structure on ${id} and differ only in colour or type: change what comes first and how it is arranged`); seen.set(k, x.id); } }
+  if (!say(d.brand, 10)) for (const [i, x] of d.directions.entries()) for (const y of d.directions.slice(i + 1)) { const [a, b] = [mainColour(dir, x), mainColour(dir, y)]; if (a && b && alike(a, b)) bad.push(`${x.id} (${a}) and ${y.id} (${b}) have almost the same main colour, and the owner picks a colour too: give one another theme or --primary, such as a green, a blue and a warm one. Only when the client's rules allow no other colour, say so in "brand"`); }
   return bad;
 }
 export function checkScreens(dir, d, musts = []) {
@@ -96,30 +101,55 @@ const sha = (...files) => { const h = createHash('sha256'); for (const f of file
 // What a screen looked like: its own file, its states and the shared look.
 export const prints = (dir, d) => Object.fromEntries(list(d.screens).map((s) => [s.id, sha(...['tokens.css', 'kit.css', 'kit.js'].map((f) => path.join(dir, 'screens', f)), fileOf(dir, s.id), ...list(s.states).map((x) => fileOf(dir, s.id, x.id)))]));
 const shownFile = (dir) => path.join(dir, 'shown.json');
-export const shown = (dir) => (fs.existsSync(shownFile(dir)) ? JSON.parse(fs.readFileSync(shownFile(dir), 'utf8')) : { options: [], screens: [] });
+export const shown = (dir) => ({ options: [], one: [], screens: [], ...(fs.existsSync(shownFile(dir)) ? JSON.parse(fs.readFileSync(shownFile(dir), 'utf8')) : {}) });
 export function markShown(dir, what, print) { const x = shown(dir); x[what].push({ at: new Date().toISOString(), print }); fs.writeFileSync(shownFile(dir), `${JSON.stringify(x, null, 1)}\n`); }
 
 const YES = /^\W*(?:assumed:\s*)?(yes|ok|okay|approved?|all good|good|perfect|fine|build (?:it|these|them))\b(?!.*\b(but|except|change|however)\b)/i;
+const last = (answers, id) => answers.findLast((a) => a.id === id || a.id.startsWith(`${id}-`));
+function lookProblems(d, answers, x) {
+  if (say(d.look, 10)) return [];
+  const bad = []; const a = last(answers, 'Q-design-look'); const letter = a?.answer.match(/^\W*(?:assumed:\s*)?([ABC])\b(?!\s+(?:with|but|and)\b)/)?.[1];
+  if (!x.options.length) bad.push('the owner has not seen the looks: make design-options.pdf with "design.mjs options"');
+  if (!a) bad.push('the owner has not picked a look: ask the card Q-design-look');
+  else if (letter && letter !== d.chosen) bad.push(`the owner picked ${letter}, but design.json says ${d.chosen}`);
+  return bad;
+}
+// Which screens have the owner's yes. "Q-design-screens" covers all at once, after a change that touched every screen.
+export function approvals(dir, d, answers) {
+  const x = shown(dir); const now = prints(dir, d); const whole = last(answers, 'Q-design-screens'); const waiting = []; let assumed = false;
+  for (const { id, name } of list(d.screens)) {
+    const card = `Q-design-${id}`; const mine = last(answers, card);
+    const tries = [[mine, x.one.filter((s) => s.print[id]), (s) => s.print[id]], [whole, x.screens, (s) => s.print[id]]].filter(([a]) => a).map(([a, all, of]) => { const seen = all.findLast((s) => s.at <= a.at); return { a, yes: YES.test(a.answer), same: seen && of(seen) === now[id] }; }).sort((p, q) => (p.a.at < q.a.at ? 1 : -1));
+    const [t] = tries; const at = `${id} (${name})`;
+    if (t?.yes && t.same) { assumed ||= /^assumed:/i.test(t.a.answer); continue; }
+    if (!t) waiting.push({ id, had: false, why: x.one.some((s) => s.print[id]) ? `the owner has not said yes to ${at}: ask the card ${card}` : `the owner has not seen ${at}: draw it with "design.mjs screen ${dir} ${id}"` });
+    else if (!t.yes) waiting.push({ id, had: false, why: `the owner's last word on ${at} is "${t.a.answer.slice(0, 80)}": make that change, run "design.mjs screen" again and ask once more (${card}-2)` });
+    else waiting.push({ id, had: true, why: `${at} changed after the owner said yes: show it again and ask once more (${card}-2, or Q-design-screens when a change touched them all)` });
+  }
+  return { waiting, assumed };
+}
+// The next screen is drawn only after a yes to the one before it.
+export function turnProblems(dir, d, id, answers) {
+  const at = list(d.screens).findIndex((s) => s.id === id); if (at < 0) return [`${id} is not in design.json: ${list(d.screens).map((s) => s.id).join(', ')}`];
+  const look = say(d.look, 10) || d.directions?.some((x) => x.id === d.chosen) ? [] : ['"chosen" must be the letter of the direction the owner picked']; if (!answers) return look;
+  const before = new Set(d.screens.slice(0, at).map((s) => s.id));
+  return [...new Set([...look, ...lookProblems(d, answers, shown(dir)), ...approvals(dir, d, answers).waiting.filter((w) => before.has(w.id) && !w.had).map((w) => `one screen at a time: ${w.why}`)])];
+}
+export function checkScreen(dir, d, id, musts = []) {
+  const bad = checkPlan(d, musts); if (bad.length) return bad;
+  return allFiles(dir, d).filter((x) => x.s.id === id).flatMap(({ s, state, file }) => checkPage(file, { links: state ? [] : list(s.goes), kit: !say(d.look, 10) }).map((b) => `screens/${path.basename(file)} ${b}`));
+}
 // The design is finished when the owner picked a look from pictures and said yes to the very screens that will be built.
 // `answers` are the saved ones, oldest first: { id, answer, at }.
 export function phaseProblems(idea, answers, musts = []) {
   const dir = designDir(idea); const d = readDesign(dir);
   if (!d) return { bad: ['design/design.json is missing: the plan of the screens (arc-design). A product without screens says why in "noScreens"'] };
   if (say(d.noScreens, 10)) return { bad: [], design: { screens: {}, none: d.noScreens } };
-  const last = (id) => answers.findLast((a) => a.id === id || a.id.startsWith(`${id}-`)); const bad = checkScreens(dir, d, musts); const x = shown(dir);
-  if (!say(d.look, 10)) {
-    const a = last('Q-design-look'); const letter = a?.answer.match(/^\W*(?:assumed:\s*)?([ABC])\b(?!\s+(?:with|but|and)\b)/)?.[1];
-    if (!x.options.length) bad.push('the owner has not seen the looks: make design-options.pdf with "design.mjs options"');
-    if (!a) bad.push('the owner has not picked a look: ask the card Q-design-look');
-    else if (letter && letter !== d.chosen) bad.push(`the owner picked ${letter}, but design.json says ${d.chosen}`);
-  }
-  const a = last('Q-design-screens'); const now = JSON.stringify(prints(dir, d));
-  const seen = a && x.screens.findLast((s) => s.at <= a.at);
-  if (!x.screens.length) bad.push('the owner has not seen the screens: make design-screens.pdf with "design.mjs screens"');
-  else if (!a) bad.push('the owner has not said yes to the screens: ask the card Q-design-screens');
-  else if (!YES.test(a.answer)) bad.push(`the owner's last word on the screens is "${a.answer.slice(0, 80)}": make that change, run "design.mjs screens" again and ask once more (Q-design-screens-2)`);
-  else if (JSON.stringify(seen?.print) !== now) bad.push('the screens changed after the owner said yes: run "design.mjs screens" again and ask once more (Q-design-screens-2)');
-  return { bad, design: { look: d.chosen ?? 'existing', assumed: /^assumed:/i.test(a?.answer ?? '') || undefined, screens: prints(dir, d) } };
+  const bad = checkScreens(dir, d, musts); const x = shown(dir); bad.push(...lookProblems(d, answers, x));
+  // One screen at a time: each needs its own yes, to the very pictures that will be built.
+  const { waiting, assumed } = approvals(dir, d, answers); bad.push(...waiting.map((w) => w.why));
+  if (!waiting.length && JSON.stringify(x.screens.at(-1)?.print) !== JSON.stringify(prints(dir, d))) bad.push('every screen has its yes: make the whole set and the theme for the build with "design.mjs screens"');
+  return { bad, design: { look: d.chosen ?? 'existing', assumed: assumed || undefined, screens: prints(dir, d) } };
 }
 
 // ---------- while building ----------

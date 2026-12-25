@@ -14,7 +14,7 @@ The user's message: $ARGUMENTS
 - State tool, written `ARC` below: `node "${CLAUDE_SKILL_DIR}/scripts/arc.mjs"`. Type it in full, one command per call, no shell variable
 - **Many calls, one message.** Each message re-reads the whole chat, so send calls that don't need each other's result together, such as `ARC start` with its agent
 - Phase skills: `${CLAUDE_SKILL_DIR}/../arc-<phase>/SKILL.md`. Fixed questions: `${CLAUDE_SKILL_DIR}/references/standard-questions.md`
-- Agents read their own skill. Open only `arc-setup` and `arc-implement` yourself, in their turn.
+- Agents read their own skill. Open only `arc-setup` and `arc-implement` yourself.
 
 ## Start
 
@@ -47,20 +47,20 @@ Run `ARC next`: it works out the step from what is saved and prints one `NEXT` l
 
 **Models.** Every `NEXT` line ends with `[model <name>]`: pass exactly that as the Agent tool's `model`; `spec`, `accept` and `security` get the one a refusal names. Building picks per ticket. A model refused as unavailable: tell the user once, `ARC config modelThink sonnet` (or that tier), retry.
 
-**Agents.** Each phase has its own, `arcvance-skills:<phase>`, so reading and writing happen there. Its prompt, short: the job (`questions`, `write`, `change`), the skills folder `${CLAUDE_SKILL_DIR}/..`, the idea's folder, the request, the full `ARC` command, new answers. `discover` and `market` may run side by side. `tickets`: publishing to a tracker happens here after approval, per `arc-tickets/references/trackers.md`. `implement`: read `arc-implement/SKILL.md` and follow it here. One that died: start it again from its note.
+**Agents.** Each phase has its own, `arcvance-skills:<phase>`, so reading and writing happen there. Its prompt: the job (`questions`, `write`, `change`), the skills folder `${CLAUDE_SKILL_DIR}/..`, the idea's folder, the request, the full `ARC` command, new answers. `discover` and `market` may run side by side. `tickets`: publishing to a tracker happens here after approval, per `arc-tickets/references/trackers.md`. `implement`: read `arc-implement/SKILL.md` and follow it here. One that died: start it again from its note.
 
 ## Questions
 
 Every question is multiple choice, in AskUserQuestion. The agent saves one round of question cards in `round.md`:
 
 1. `ARC ask <phase> --from round.md` saves and prints them, and which go in each call. Your own cards: `ARC ask <phase> "<card>" ...`. "already answered": drop that card.
-2. Ask one call: each question opens with the card's `where`; 2 or 3 real options, the recommended one first and marked, each label short with the rest (and a big decision's leads to, best for, evidence) as its description, then **Not sure, ask the client**; the tool adds **Other**. A PDF to pick from: first give its path.
+2. Ask one call: each question opens with the card's `where`; 2 or 3 real options, the recommended one first and marked, each label short with the rest (and a big decision's leads to, best for, evidence) as its description, then **Not sure, ask the client**; the tool adds **Other**. A design card, one per call: first `ARC show <look|S1|screens>` opens the picture; send the PNG too if you can (SendUserFile).
 3. `ARC answer "<reply 1>" "<reply 2>" ...`: that call's replies, in its order, word for word. "own words": check the typed reply answers its question. `CHECK`: if it contradicts the earlier answer, `ARC conflict`, ask its prompt at once, then `ARC resolve`. Then the next call.
 4. **Don't know or skip: carry on.** Reply `@unsure` (Not sure) or `@skip` (they skip it or say "you decide"), say what is assumed, never push. A typed doubt is a chat: answer it, ask again.
 5. **No response: nobody answered.** Never guess, use the default or `@skip`. Repeat the question, end the turn.
 6. `REVIEW DUE`, even mid-round: `ARC review`; show number, question and answer as a short table and any conflict; ask R1; `ARC revise` changes; `ARC review done "<their choice>"`. Then the rest.
 
-Send the answers, assumed ones too, to the same agent with SendMessage. It returns any problem as a card first, then the next round, until `frontier empty`: show its summary and ask the owner to confirm it.
+Send the answers, assumed ones too, to the same agent with SendMessage. It returns any problem as a card first, then the next round, until `frontier empty`: show its summary and ask the owner to confirm it (`design`: their yeses were that).
 
 ## The client
 
@@ -68,11 +68,11 @@ Send the answers, assumed ones too, to the same agent with SendMessage. It retur
 
 ## Finish and approve
 
-1. `ARC done <phase> "<file>" "<summary>"`. A refusal names what is missing and which agent does it.
+1. `ARC done <phase> "<file>" "<summary>"`. A refusal names what is missing and who does it.
 2. Report in three lines at most, with the file's path. Name the next phase, then start it.
-3. `ideas`: say the verdict in plain words, then ask which ideas go in: multiSelect cards of at most 4 options, recommended first, saved with `ARC ask`/`ARC answer`.
-4. `stack`: show **Expected usage** as a short table before its questions.
-5. A waiting phase (`approve`): A1, **Approve** (recommended), **Change something**, **Stop here**, plus Other; only Approve runs `ARC approve <phase>`. A don't-build verdict: say plainly what would change it; if they go on, approve and record their reason as a risk. A **Change it** verdict: say the change and why, ask as `ARC next` says, then `ARC approve ideas "<their choice>"`; the interview starts from it.
+3. `ideas`: say the verdict plainly, then ask which ideas go in: multiSelect cards, at most 4 options, recommended first, saved with `ARC ask`/`ARC answer`.
+4. `stack`: show **Expected usage** before its questions.
+5. A waiting phase (`approve`): A1, **Approve** (recommended), **Change something**, **Stop here**, plus Other; only Approve runs `ARC approve <phase>`. A don't-build verdict: say what would change it; if they go on, approve and record their reason as a risk. A **Change it** verdict: say it and why, ask as `ARC next` says, then `ARC approve ideas "<their choice>"`; the interview starts from it.
 
 ## Other requests
 
@@ -81,7 +81,7 @@ Send the answers, assumed ones too, to the same agent with SendMessage. It retur
 - `ARC tokens`; "what did we do": `ARC log`.
 - A change to something finished: `ARC reopen <phase>`. Later phases become `stale`; recheck each against the change only.
 - "Why does this code exist?": `ARC why <file>:<line>` (or a ticket, `F3`, `R1`, `Q-brd-3`, `idea 2`).
-- "What if I change answer 7?": `ARC impact 7` first, show what it reaches, then on a yes `ARC revise 7 "<new>"` and reopen only what it lists.
-- Odd failures: `ARC doctor`. Settings: `ARC config <key> "<value>"` (`modelResearch`, `modelThink`, `modelBuild`).
+- "What if I change answer 7?": `ARC impact 7`, show what it reaches, on a yes `ARC revise 7 "<new>"`, reopen only what it lists.
+- Odd failures: `ARC doctor`. Settings: `ARC config <key> "<value>"` (`modelThink`, ...).
 
 When the owner stops: all is saved; `/clear`, then `/arcvance`, continues.

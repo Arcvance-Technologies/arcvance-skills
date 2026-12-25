@@ -1,44 +1,43 @@
 ---
 name: arc-design
-description: Show the owner looks to pick from and every screen as pictures, before anything is built. Normally run by /arcvance.
+description: Show the owner three themes to pick from, then one screen at a time, each with their yes, before anything is built. Normally run by /arcvance.
 disable-model-invocation: true
 ---
 
 # Design
 
-Nothing is built that the owner has not seen. They pick a look from pictures, then see every screen, then say yes. The build is compared with exactly those screens, so nobody does the work twice.
+Work like a designer sitting beside the client: **three themes, they pick one. One screen, they like it. Then the next screen.** Never show more at once. The build is compared with exactly those screens.
 
 Sources: `05-brd.md`, `05-glossary.md`, the choices in `06-stack.md`, the API in `07-system.md`, the journeys in `01-discover.md`. Read `references/grilling.md` and `references/ui-rules.md` in the arcvance skill folder, and [styles.md](references/styles.md) and [kit.md](references/kit.md) here, before you start.
 
 `D` is `node "<skills folder>/arcvance/scripts/design.mjs"`, typed in full. It checks the pages, takes the pictures and makes the PDFs. It refuses pale text (light and dark), small buttons, sideways scrolling, own colours or text sizes and dead links: fix what it names. Don't read its code; it says what is wrong.
 
-## Round 1: ask only what pictures cannot show
+One card a round in `round.md`, then return. The tool refuses a screen before the one ahead of it has its yes.
 
-Job `questions`, as `grilling.md` says. First look up the logo, colours and font in the repository, the chosen UI kit, and WCAG 2.2 AA. Then ask, drafts first, at most four cards:
+## Step 1: three themes and colours
 
-- A brand already (logo, colours, font, a product to match)?
-- Who holds the screen, where, and on which device most?
-- Two or three products whose feel they like, and what they like (never copy their look). What must it never look like?
-- The one action each main screen must make easy, from the journeys, to confirm.
+No questions first: the pictures are the question. Look up the logo, colours, font, and who holds the screen and where.
 
-## Round 2: pick a look
-
-1. Write `design/design.json` (below) with all screens. Every must requirement has a screen, or a reason in `none`.
-2. Take **three directions** from `styles.md`: a finished theme and a structure each, both different. "Smallest useful": two.
-3. `D theme <idea>/design A hearth` (with the client's colour: `--primary "#1f5b43"`) puts the theme and the components in `options/A`. Draw the same one to three main screens (`samples`) in each, `options/A/S1.html`, from the parts in `kit.md`.
-4. `D options <idea>/design` makes `design-options.pdf` and one picture for a chat. Look at every picture and go through "Before the owner sees it" in `styles.md`.
-5. Return the card `Q-design-look`: an option per letter, "A: <name>", what it is like and gives up in its description, your recommendation first. Name the PDF and the picture in your return.
+1. Write `design/design.json` (below) with all screens, in the order people meet them. Every must requirement has a screen, or a reason in `none`.
+2. Take **three directions** from `styles.md`: a finished theme, main colour and structure each, all different.
+3. `D theme <idea>/design A hearth` puts the theme and the components in `options/A`. The client's colour (`--primary "#1f5b43"`) goes in the one you recommend; `"brand"` with the rule only if no other colour is allowed. Draw the first real screen (`samples`: one) in each, `options/A/S1.html`, from the parts in `kit.md`.
+4. `D options <idea>/design` makes `design-options.pdf` and a picture. Look at every picture as "Before the owner sees it" in `styles.md` says.
+5. Card `Q-design-look`: an option per letter, "A: <name>", its colours, feel and what it gives up in two short sentences, your recommendation first. Say in `why`: their colour or logo goes into any, and they can mix.
 
 A mix ("B with the colours of A") or none: draw it, run `D options` again, card `Q-design-look-2`.
 
-**An existing product** keeps its look: take its tokens from the code and write where they come from in `"look"`. Then skip this round, unless the layout itself is open, and draw with its own components instead of the kit.
+**An existing product** keeps its look: its tokens from the code, and where they come from in `"look"`. Skip this step and draw with its own components, not the kit.
 
-## Round 3: every screen
+## Step 2: one screen, a yes, the next screen
 
-1. Put the letter in `chosen`. `D theme <idea>/design screens` puts the chosen theme there. Draw **every** screen, `screens/S1.html`, and every state people will meet, `screens/S1.empty.html`: loading, empty, error, success, no permission, slow network, and the product's own from the BRD rules.
-2. `D screens <idea>/design` makes `design-screens.pdf`, each screen on each device, and `design/theme/`: the same theme for Tailwind and shadcn/ui, and as `tokens.json`. Look at every picture again. Follow the main journey through its links once.
-3. Return the card `Q-design-screens`: "Is this what you want?" with **Yes, build these** (recommended) and **Change something**. For a change: do it, run `D screens` again, card `Q-design-screens-2`. Only a yes to the newest pictures counts.
-4. Then `frontier empty`.
+First put the letter in `chosen`; `D theme <idea>/design screens` puts the theme there. Then for S1, S2 and on, **one per round**:
+
+1. Draw `screens/S1.html` and the states people will meet in it, `screens/S1.empty.html`: loading, empty, error, success, no permission, slow network, and its own from the BRD rules.
+2. `D screen <idea>/design S1` makes `design-S1.pdf` and a picture. Look at them.
+3. Card `Q-design-S1`: "S1 <name>: do you like it?" with **Yes, next screen** (recommended; on the last one **Yes, that is all**) and **Change something**. Return. Don't draw S2 yet.
+4. A yes: the next screen. A change: make it, run `D screen` again, card `Q-design-S1-2`. What they said about one screen counts for all that follow.
+
+After the last yes: follow the main journey through its links once. `D screens <idea>/design` makes `design-screens.pdf` with all of them, and `design/theme/` for the build. If a later change touched approved screens, it asks for one more yes (`Q-design-screens`). Then `frontier empty`.
 
 Not sure, ask the client: carry on with your recommendation; they get the PDF to send.
 
@@ -53,7 +52,7 @@ Not sure, ask the client: carry on with your recommendation; they get the PDF to
 - Works from 320 pixels wide. For children: `ui-rules.md`.
 
 ```json
-{ "product": "Groomly", "devices": ["phone", "desktop"], "samples": ["S1", "S2"], "recommend": "B", "because": "why it fits these people", "chosen": "",
+{ "product": "Groomly", "devices": ["phone", "desktop"], "samples": ["S1"], "recommend": "B", "because": "why it fits these people", "chosen": "",
   "directions": [{ "id": "A", "name": "Calm counter", "theme": "hearth", "style": "Guided, one step at a time", "feel": "one sentence", "good": "for whom, when", "less": "what it gives up" }],
   "screens": [{ "id": "S1", "name": "Home", "who": "Pet owner", "does": "Finds a free time", "covers": ["F1"], "goes": ["S2"], "states": [{ "id": "empty", "name": "No free time" }] }],
   "none": { "F9": "runs at night, nobody sees it" } }

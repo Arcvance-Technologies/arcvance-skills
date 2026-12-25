@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Shows the owner what they will get before it is built: looks to choose from, then every screen, as pictures in a PDF.
+// Shows the owner what they will get before it is built: three looks to choose from, then one screen at a time, as pictures and PDFs.
 // Later it puts each built screen beside the approved one and names what differs.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { mustIds } from './arc.mjs';
+import { designAnswers, mustIds } from './arc.mjs';
 import { launch } from './check/browser.mjs';
 import { look as measureLook } from './check/access.mjs';
 import { makeTheme, productFiles, themeSheet, THEMES, tokensCss } from './design/themes.mjs';
-import { allFiles, builtFile, checkOptions, checkScreens, DEVICES, fileOf, markShown, prints, readBuilt, readDesign } from './design/check.mjs';
+import { allFiles, approvals, builtFile, checkOptions, checkScreen, checkScreens, DEVICES, fileOf, markShown, prints, readBuilt, readDesign, turnProblems } from './design/check.mjs';
 import { esc, LOGO, pdf } from './visibility/report.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -18,8 +18,9 @@ const HELP = `usage: node design.mjs <command> <the idea's design folder>
   theme <dir> <A|B|C> <theme>      puts one in options/A: tokens.css, kit.css and kit.js
       --primary "#1f5b43" --highlight "#f3c969" --radius 14   the client's own colours and corners
   theme <dir> screens              puts the chosen look in screens/
-  options <dir>                    draws two or three looks on the same screens: design-options.pdf, to pick one
-  screens <dir>                    draws every screen in the chosen look: design-screens.pdf, to say yes to,
+  options <dir>                    draws the first screen in three themes: design-options.pdf, to pick one
+  screen <dir> <S1>                draws one screen in the chosen look: design-S1.pdf, to say yes to before the next
+  screens <dir>                    when each has its yes: all of them in design-screens.pdf,
                                    and theme/globals.css (Tailwind 4, shadcn/ui) and theme/tokens.json for the build
   compare <dir> <screen> <address> the running screen beside the approved one, and what differs (S1, or S1.empty for a state)
       --first <address> --do "<js>"  open this first and run this there, such as a sign-in with the demo account
@@ -126,7 +127,7 @@ const CSS = `@page{size:A4 landscape;margin:11mm 12mm 13mm;@bottom-left{content:
 .head{border-bottom:2px solid #16181d;padding-bottom:8px;margin-bottom:10px}.head .top{display:flex;align-items:baseline;gap:12px}.id{font-weight:600;color:#b44a0c}.facts{display:flex;flex-wrap:wrap;gap:2px 22px;margin-top:4px}.facts b{font-weight:600}
 .row{display:flex;gap:6mm;align-items:flex-start;justify-content:center;flex:1}figure{margin:0;flex:none}figure img,figure .live{display:block;width:100%;border:1px solid #c9ccd2;border-radius:6px;overflow:hidden}figcaption{font-size:11.5px;color:#5b606b;margin-top:4px}.live{position:relative}.live iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
 .cols{display:grid;gap:9mm;flex:1}.cols>div{min-width:0}.cols figure{margin:8px auto}.letter{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#16181d;color:#fff;font-weight:600;font-size:15px;margin-right:8px}.rec{color:#b44a0c;font-weight:600}
-.look{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-top:1px solid #c9ccd2;padding-top:8px;margin-top:8px}.sw{display:flex;align-items:center;gap:6px;font-size:11.5px}.sw i{width:22px;height:22px;border-radius:5px;border:1px solid #c9ccd2}.map{display:grid;gap:5mm;margin-top:10px}.map>div{min-width:0}
+.look{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-top:1px solid #c9ccd2;padding-top:8px;margin-top:8px}.sw{display:flex;align-items:center;gap:6px;font-size:11.5px}.sw i{width:34px;height:34px;border-radius:7px;border:1px solid #c9ccd2;flex:none}.sw{line-height:1.35}.strip{display:flex;height:16px;margin-top:6px;border:1px solid #c9ccd2;border-radius:5px;overflow:hidden;max-width:220px}.strip i{flex:1}.strip i:first-child{flex:2}.map{display:grid;gap:5mm;margin-top:10px}.map>div{min-width:0}
 .say{font-size:17px;line-height:1.6;max-width:210mm}.say li{margin-bottom:8px}.ok{color:#18794e;font-weight:600}.no{color:#b42318;font-weight:600}ul{margin:4px 0;padding-left:18px}
 @media screen{.page{height:auto;overflow:visible;margin:24px 0 48px}}`;
 const doc = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${CSS}</style></head><body>${body}</body></html>`;
@@ -157,7 +158,11 @@ export function swatches(css) {
   const fonts = [...new Set([...vars].filter(([k]) => /font/.test(k) && !/size|weight|line/.test(k)).map(([, v]) => solve(v).split(',')[0].replace(/["']/g, '').trim()).filter((x) => /^[a-z]/i.test(x)))];
   return { colours: [...out].slice(0, 8), fonts };
 }
-const lookLine = (css) => { const s = swatches(css); return `<div class="look">${s.colours.map(([k, v]) => `<span class="sw"><i style="background:${esc(v)}"></i>${esc(k)} ${esc(v)}</span>`).join('')}${s.fonts.length ? `<span class="sw">Type: ${esc(s.fonts.join(', '))}</span>` : ''}</div>`; };
+// The colours an owner cares about, in words, as people see them in daylight.
+const PALETTE = { primary: 'Main colour', 'primary-soft': 'Soft', highlight: 'Highlight', background: 'Background', foreground: 'Text' };
+const palette = (css) => { const day = css.match(/:root\s*\{([^}]*)\}/)?.[1] ?? ''; const of = (k) => day.match(new RegExp(`--${k}:\\s*(#[0-9a-f]{3,8})`, 'i'))?.[1]; const list = Object.entries(PALETTE).map(([k, n]) => [n, of(k)]).filter(([, v]) => v); return list.length === 5 ? list : null; };
+const strip = (css) => { const p = palette(css); return p ? `<div class="strip">${p.map(([, v]) => `<i style="background:${v}"></i>`).join('')}</div>` : ''; };
+const lookLine = (css) => { const p = palette(css); if (p) { const fonts = swatches(css).fonts.filter((f) => !/mono/i.test(f)); return `<div class="look">${p.map(([n, v]) => `<span class="sw"><i style="background:${v}"></i><span><b>${n}</b><br>${v}</span></span>`).join('')}<span class="sw"><span><b>Letters</b><br>${esc(fonts.join(' and '))}</span></span></div>`; } const s = swatches(css); return `<div class="look">${s.colours.map(([k, v]) => `<span class="sw"><i style="background:${esc(v)}"></i>${esc(k)} ${esc(v)}</span>`).join('')}${s.fonts.length ? `<span class="sw">Type: ${esc(s.fonts.join(', '))}</span>` : ''}</div>`; };
 
 function write(dir, name, title, body) {
   const html = path.join(dir, `${name}.html`); const out = path.join(dir, `${name}.pdf`); fs.writeFileSync(html, doc(title, body)); fs.rmSync(out, { force: true });
@@ -177,13 +182,12 @@ async function options(dir) {
     const got = view ? await pool(jobs, 3, (j) => shoot(view, url(j.file), j.device, path.join(dir, 'pictures', `${j.x.id}-${j.id}`), { parts: 1, dark: true })) : jobs.map((j) => ({ device: j.device, shots: [], live: url(j.file), bad: [] }));
     refuse(jobs.flatMap((j, i) => got[i].bad.map((b) => `options/${j.x.id}/${j.id}.html ${b}`)));
     const at = (x, id, device) => got[jobs.findIndex((j) => j.x === x && j.id === id && j.device === device)]; const [device] = d.devices; const name = (id) => d.screens.find((s) => s.id === id).name; const n = d.directions.length;
-    const w = Math.min((W - 9 * (n - 1)) / n, 122 * full(device)); const best = d.directions.find((x) => x.id === d.recommend);
-    const cover = page(`${brand}<h1>${esc(d.product)}: pick a look</h1><p class="lead">The same screen, “${esc(name(d.samples[0]))}”, in ${n === 2 ? 'two' : 'three'} looks. We suggest <span class="rec">${best.id}, ${esc(best.name)}</span>: ${esc(d.because)}</p>
-      <div class="cols" style="grid-template-columns:repeat(${n},1fr);margin-top:12px">${d.directions.map((x) => `<div><h3><span class="letter">${x.id}</span>${esc(x.name)}</h3><p class="grey">${esc(x.style)}</p>${figure(dir, first(at(x, d.samples[0], device)), w)}</div>`).join('')}</div>`);
-    const themes = {}; for (const x of d.directions) themes[x.id] = await sheets(view, dir, path.join('options', x.id), x.name);
-    const each = d.directions.flatMap((x) => [...d.devices.flatMap((v) => (full(v) > 1 ? d.samples.map((id) => [v, [id]]) : [[v, d.samples]])).map(([v, ids], i) => page(`<div class="head"><div class="top"><h2><span class="letter">${x.id}</span>${esc(x.name)}</h2><span class="grey">${esc(x.style)} · ${DEVICES[v].name}</span></div><div class="facts"><span>${esc(x.feel)}</span><span><b>Good for:</b> ${esc(x.good)}</span><span><b>Less good:</b> ${esc(x.less)}</span></div></div>${row(dir, ids.map((id) => first(at(x, id, v), name(id))), 132)}${i === 0 && !themes[x.id] ? lookLine(fs.readFileSync(path.join(dir, 'options', x.id, 'tokens.css'), 'utf8')) : ''}`)), ...(themes[x.id] ? [page(`<div class="head"><div class="top"><h2><span class="letter">${x.id}</span>${esc(x.name)}</h2><span class="grey">colours, type and components, in light and dark</span></div></div>${themes[x.id]}`)] : [])]);
-    const last = page(`${brand}<h2>Which one do you want?</h2><ol class="say" style="margin-top:16px"><li>Say ${d.directions.map((x) => x.id).join(d.directions.length === 2 ? ' or ' : ', ').replace(/, ([A-Z])$/, ' or $1')}.</li><li>You can mix: “B, but with the colours of A”.</li><li>None fits? Say what is wrong. New ones are drawn.</li></ol><p class="say">Next you see every screen in the look you picked. Nothing is built before you say yes to them.</p>`);
-    const made = write(dir, 'design-options', `${d.product}: pick a look`, cover + each.join('') + last); const png = await sheet(view, made, path.join(dir, 'design-options.png'));
+    const w = Math.min((W - 9 * (n - 1)) / n, 114 * full(device)); const best = d.directions.find((x) => x.id === d.recommend);
+    const cover = page(`${brand}<h1>${esc(d.product)}: pick a look</h1><p class="lead">The same screen, “${esc(name(d.samples[0]))}”, in three themes. We suggest <span class="rec">${best.id}, ${esc(best.name)}</span>: ${esc(d.because)} Say A, B or C, or mix: “B with the colours of A”.</p>
+      <div class="cols" style="grid-template-columns:repeat(${n},1fr);margin-top:12px">${d.directions.map((x) => `<div><h3><span class="letter">${x.id}</span>${esc(x.name)}</h3><p class="grey">${esc(x.style)}</p>${strip(fs.readFileSync(path.join(dir, 'options', x.id, 'tokens.css'), 'utf8'))}${figure(dir, first(at(x, d.samples[0], device)), w)}</div>`).join('')}</div>`);
+    // One page a look: phone, computer and its colours. Nothing more to read before picking.
+    const each = d.directions.flatMap((x) => d.samples.map((id) => page(`<div class="head"><div class="top"><h2><span class="letter">${x.id}</span>${esc(x.name)}</h2><span class="grey">${esc(x.style)}${d.samples.length > 1 ? ` · ${esc(name(id))}` : ''}</span></div><div class="facts"><span>${esc(x.feel)}</span><span><b>Good for:</b> ${esc(x.good)}</span><span><b>Less good:</b> ${esc(x.less)}</span></div></div>${row(dir, d.devices.map((v) => first(at(x, id, v), DEVICES[v].name)), 118)}${lookLine(fs.readFileSync(path.join(dir, 'options', x.id, 'tokens.css'), 'utf8'))}`)));
+    const made = write(dir, 'design-options', `${d.product}: pick a look`, cover + each.join('')); const png = await sheet(view, made, path.join(dir, 'design-options.png'));
     markShown(dir, 'options', d.directions.map((x) => x.id).join('')); console.log(`${n} looks on ${d.samples.length} screen(s): ${d.directions.map((x) => `${x.id} ${x.name}`).join(', ')}`); tell(made, png); fontNote(got);
     console.log('ASK THE OWNER with the pictures in front of them: card Q-design-look, one option per letter');
   } finally { await view?.close(); }
@@ -191,27 +195,48 @@ async function options(dir) {
 
 const mainOf = (d, s) => s.main ?? d.devices[0];
 const mustsOf = (dir) => { const f = path.join(dir, '..', '05-brd.md'); return fs.existsSync(f) ? mustIds(fs.readFileSync(f, 'utf8')) : []; };
-async function screens(dir) {
-  const d = need(dir); if (d.noScreens) stop(`This product has no screens: ${d.noScreens}`); refuse(checkScreens(dir, d, mustsOf(dir)));
-  const view = await launch(); const jobs = allFiles(dir, d).flatMap((x) => (x.state ? [mainOf(d, x.s)] : d.devices).map((device) => ({ ...x, device }))); const key = (j) => `${j.s.id}${j.state ? `.${j.state.id}` : ''}`;
+const key = (j) => `${j.s.id}${j.state ? `.${j.state.id}` : ''}`;
+// The pictures of some screens and their states, on the devices they are used on.
+async function pictures(view, dir, d, only) {
+  const jobs = allFiles(dir, d).filter((x) => !only || x.s.id === only).flatMap((x) => (x.state ? [mainOf(d, x.s)] : d.devices).map((device) => ({ ...x, device })));
+  const got = view ? await pool(jobs, 3, (j) => shoot(view, url(j.file), j.device, path.join(dir, 'pictures', key(j)), { parts: j.state ? 1 : undefined, dark: !d.look && j.device === mainOf(d, j.s) })) : jobs.map((j) => ({ device: j.device, shots: [], live: url(j.file), bad: [] }));
+  refuse(jobs.flatMap((j, i) => got[i].bad.map((b) => `screens/${key(j)}.html ${b}`)));
+  return { got, of: (s, state) => jobs.map((j, i) => ({ j, r: got[i] })).filter(({ j }) => j.s === s && j.state === state) };
+}
+function pagesOf(dir, d, s, of, aside = '') {
+  const name = (id) => d.screens.find((x) => x.id === id).name;
+  const head = (more) => `<div class="head"><div class="top"><span class="id" style="font-size:20px">${s.id}</span><h2>${esc(s.name)}</h2>${more || aside ? `<span class="grey">${esc(more || aside)}</span>` : ''}</div>${more ? '' : `<div class="facts"><span><b>For:</b> ${esc(s.who)}</span><span><b>Does:</b> ${esc(s.does)}</span>${list(s.goes).length ? `<span><b>Goes to:</b> ${esc(s.goes.map((g) => `${g} ${name(g)}`).join(', '))}</span>` : ''}${s.opens ? `<span><b>Opened from:</b> ${esc(s.opens)}</span>` : ''}${list(s.covers).length ? `<span class="grey">${esc(s.covers.join(', '))}</span>` : ''}</div>`}</div>`;
+  const mine = of(s); const out = [page(head('') + row(dir, mine.map(({ r }) => first(r, DEVICES[r.device].name))))];
+  const down = mine.flatMap(({ r }) => r.shots.slice(1).map((x, i) => ({ device: r.device, full: full(r.device), file: x.file, caption: `${DEVICES[r.device].name}, further down${r.more && i === r.shots.length - 2 ? ' (it goes on)' : ''}` })));
+  const states = list(s.states).map((x) => first(of(s, x)[0].r, x.name)); const more = [...down, ...states]; const narrow = more.filter((x) => x.full < 1); const wide = more.filter((x) => x.full >= 1);
+  for (const part of [...spread(narrow, 5), ...spread(wide, 2)]) out.push(page(head(states.length ? 'further down, and the other cases' : 'further down').replace(down.length ? '' : 'further down, and ', '') + row(dir, part))); return out;
+}
+
+// One screen, shown alone. The next is drawn only after a yes to it.
+async function screen(dir, id) {
+  const d = need(dir); if (d.noScreens) stop(`This product has no screens: ${d.noScreens}`); refuse(turnProblems(dir, d, id, designAnswers(path.join(dir, '..')))); refuse(checkScreen(dir, d, id, mustsOf(dir)));
+  const view = await launch();
   try {
-    const got = view ? await pool(jobs, 3, (j) => shoot(view, url(j.file), j.device, path.join(dir, 'pictures', key(j)), { parts: j.state ? 1 : undefined, dark: !d.look && j.device === mainOf(d, j.s) })) : jobs.map((j) => ({ device: j.device, shots: [], live: url(j.file), bad: [] }));
-    refuse(jobs.flatMap((j, i) => got[i].bad.map((b) => `screens/${key(j)}.html ${b}`)));
-    const of = (s, state) => jobs.map((j, i) => ({ j, r: got[i] })).filter(({ j }) => j.s === s && j.state === state); const look = d.directions?.find((x) => x.id === d.chosen); const name = (id) => d.screens.find((s) => s.id === id).name; const [cols, tall] = mapSize(d.screens.length, full(d.devices[0])); const count = d.screens.reduce((n, s) => n + 1 + list(s.states).length, 0);
+    const { got, of } = await pictures(view, dir, d, id); const at = d.screens.findIndex((s) => s.id === id); const s = d.screens[at]; const next = d.screens[at + 1]; const n = d.screens.length;
+    const made = write(dir, `design-${id}`, `${d.product}: ${s.name}`, pagesOf(dir, d, s, of, `screen ${at + 1} of ${n}`).join('')); const png = await sheet(view, made, path.join(dir, `design-${id}.png`));
+    markShown(dir, 'one', { [id]: prints(dir, d)[id] }); console.log(`${id} ${s.name}: screen ${at + 1} of ${n}, ${1 + list(s.states).length} picture(s)`); tell(made, png); fontNote(got);
+    console.log(`ASK THE OWNER now, with only this screen: card Q-design-${id} (after a change: Q-design-${id}-2). ${next ? `Draw ${next.id} ${next.name} only after their yes` : 'It is the last one: after their yes run "screens"'}`);
+  } finally { await view?.close(); }
+}
+
+async function screens(dir) {
+  const d = need(dir); if (d.noScreens) stop(`This product has no screens: ${d.noScreens}`); refuse(checkScreens(dir, d, mustsOf(dir))); const answers = designAnswers(path.join(dir, '..'));
+  if (answers) refuse(approvals(dir, d, answers).waiting.filter((w) => !w.had).map((w) => `one screen at a time: ${w.why}`));
+  const view = await launch();
+  try {
+    const { got, of } = await pictures(view, dir, d); const look = d.directions?.find((x) => x.id === d.chosen); const [cols, tall] = mapSize(d.screens.length, full(d.devices[0])); const count = d.screens.reduce((n, s) => n + 1 + list(s.states).length, 0);
     const cover = page(`${brand}<h1>${esc(d.product)}: every screen</h1><p class="lead">${d.screens.length} screen${d.screens.length === 1 ? '' : 's'}${count > d.screens.length ? `, ${count} pictures with the empty, error and other cases` : ''}. Look: ${esc(look ? `${look.id}, ${look.name}` : d.look)}. This is what gets built.</p><div class="map" style="grid-template-columns:repeat(${cols},1fr)">${d.screens.map((s) => { const p = first(of(s)[0].r); return `<div>${figure(dir, p, tall * p.full)}<h3 style="margin-top:5px"><span class="id">${s.id}</span> ${esc(s.name)}</h3>${list(s.goes).length ? `<p class="grey" style="font-size:11.5px">goes to ${s.goes.join(', ')}</p>` : ''}</div>`; }).join('')}</div>`);
-    const each = d.screens.flatMap((s) => {
-      const head = (more) => `<div class="head"><div class="top"><span class="id" style="font-size:20px">${s.id}</span><h2>${esc(s.name)}</h2>${more ? `<span class="grey">${esc(more)}</span>` : ''}</div>${more ? '' : `<div class="facts"><span><b>For:</b> ${esc(s.who)}</span><span><b>Does:</b> ${esc(s.does)}</span>${list(s.goes).length ? `<span><b>Goes to:</b> ${esc(s.goes.map((g) => `${g} ${name(g)}`).join(', '))}</span>` : ''}${s.opens ? `<span><b>Opened from:</b> ${esc(s.opens)}</span>` : ''}${list(s.covers).length ? `<span class="grey">${esc(s.covers.join(', '))}</span>` : ''}</div>`}</div>`;
-      const mine = of(s); const out = [page(head('') + row(dir, mine.map(({ r }) => first(r, DEVICES[r.device].name))))];
-      const down = mine.flatMap(({ r }) => r.shots.slice(1).map((x, i) => ({ device: r.device, full: full(r.device), file: x.file, caption: `${DEVICES[r.device].name}, further down${r.more && i === r.shots.length - 2 ? ' (it goes on)' : ''}` })));
-      const states = list(s.states).map((x) => first(of(s, x)[0].r, x.name)); const more = [...down, ...states]; const narrow = more.filter((x) => x.full < 1); const wide = more.filter((x) => x.full >= 1);
-      for (const part of [...spread(narrow, 5), ...spread(wide, 2)]) out.push(page(head(states.length ? 'further down, and the other cases' : 'further down').replace(down.length ? '' : 'further down, and ', '') + row(dir, part))); return out;
-    });
+    const each = d.screens.flatMap((s) => pagesOf(dir, d, s, of)); const none = Object.entries(d.none ?? {}).map(([k, v]) => `${esc(k)} (${esc(v)})`).join('; '); const without = none ? `<p class="grey" style="margin-top:14px">Without a screen: ${none}</p>` : '';
     const tokens = path.join(dir, 'screens', 'tokens.css'); const sheetOf = await sheets(view, dir, 'screens', d.product); if (sheetOf) { fs.mkdirSync(path.join(dir, 'theme'), { recursive: true }); for (const [f, x] of Object.entries(productFiles(fs.readFileSync(tokens, 'utf8')))) fs.writeFileSync(path.join(dir, 'theme', f), x); }
-    if (sheetOf) each.push(page(`<div class="head"><div class="top"><h2>The theme</h2><span class="grey">colours, type and components, in light and dark. The same file goes into the product</span></div></div>${sheetOf}`));
-    const last = page(`${brand}<h2>Is this what you want?</h2><ol class="say" style="margin-top:16px"><li><b>Yes, build these.</b> The product is then built from these screens and compared with them.</li><li><b>Change something.</b> Name the screen and the change: “S3: show the price bigger”.</li></ol><p class="say">A change is quick now. After building it means doing work again.</p>${sheetOf ? '' : lookLine(fs.readFileSync(tokens, 'utf8'))}${Object.keys(d.none ?? {}).length ? `<p class="grey" style="margin-top:14px">Without a screen: ${Object.entries(d.none).map(([k, v]) => `${esc(k)} (${esc(v)})`).join('; ')}</p>` : ''}`);
-    const made = write(dir, 'design-screens', `${d.product}: every screen`, cover + each.join('') + last); const png = await sheet(view, made, path.join(dir, 'design-screens.png'));
+    each.push(page(`<div class="head"><div class="top"><h2>The theme</h2><span class="grey">${sheetOf ? 'colours, type and components, in light and dark. The same file goes into the product' : 'colours and type'}</span></div></div>${sheetOf || lookLine(fs.readFileSync(tokens, 'utf8'))}${without}`));
+    const made = write(dir, 'design-screens', `${d.product}: every screen`, cover + each.join('')); const png = await sheet(view, made, path.join(dir, 'design-screens.png'));
     markShown(dir, 'screens', prints(dir, d)); console.log(`${d.screens.length} screens, ${count} pictures${sheetOf ? `\ntheme for the build: ${path.join(dir, 'theme')}, globals.css and tokens.json` : ''}`); tell(made, png, fileOf(dir, d.screens[0].id)); fontNote(got);
-    console.log('ASK THE OWNER with the PDF in front of them: card Q-design-screens (after a change: Q-design-screens-2, -3)');
+    const again = answers ? approvals(dir, d, answers).waiting.map((w) => w.id) : []; console.log(again.length ? `${again.join(', ')} changed after their yes: ASK THE OWNER once for all of them, card Q-design-screens` : 'Every screen has its yes: nothing more to ask');
   } finally { await view?.close(); }
 }
 
@@ -264,7 +289,7 @@ function built(dir) {
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2); const o = {}; for (const k of ['first', 'do', 'picture', 'says', 'agreed', 'primary', 'highlight', 'radius']) { const i = args.indexOf(`--${k}`); if (i >= 0) { if (args[i + 1] === undefined) stop(HELP); o[k] = args[i + 1]; args.splice(i, 2); } }
-  const [cmd, dir, a, b] = args; const run = { themes: () => console.log(Object.entries(THEMES).map(([k, t]) => `${k.padEnd(11)}${t.for}. ${t.feel}. ${[...new Set([t.heading, t.font])].join(' with ')}, ${t.base} px, corners ${t.radius} px`).join('\n')), theme: () => theme(dir, a, b, o), options: () => options(dir), screens: () => screens(dir), compare: () => compare(path.resolve(dir ?? ''), a, b, o), built: () => built(dir) }[cmd];
+  const [cmd, dir, a, b] = args; const run = { themes: () => console.log(Object.entries(THEMES).map(([k, t]) => `${k.padEnd(11)}${t.for}. ${t.feel}. ${[...new Set([t.heading, t.font])].join(' with ')}, ${t.base} px, corners ${t.radius} px`).join('\n')), theme: () => theme(dir, a, b, o), options: () => options(dir), screen: () => screen(dir, a), screens: () => screens(dir), compare: () => compare(path.resolve(dir ?? ''), a, b, o), built: () => built(dir) }[cmd];
   if (!run) { console.log(HELP); process.exit(cmd && cmd !== '--help' ? 1 : 0); }
   try { await run(); } catch (e) { stop(e.message); }
 }

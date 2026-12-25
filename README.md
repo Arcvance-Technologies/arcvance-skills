@@ -150,7 +150,7 @@ Discover, reverse and market don't depend on each other, so they can run in any 
 | 5 | **BRD** | Interviews you first, in rounds, with questions chosen for your kind of product and a recommended answer for each. Then writes the requirements, business rules, scope, risks, plan and a glossary | Yes | `brd` |
 | 6 | **Stack** | First shows the expected usage: users at launch, after a year and at peak, load, data and the monthly cost. Then researches each layer on official pages and asks you to choose it, one question each: hosting, database, backend, frontend, sign-in, files and the rest the product needs, each with a recommended option, its version, cost and licence. Writes the result with a verification table of versions, licences and prices | Yes | `stack` |
 | 7 | **System** | Fixes the data and API contract in one place (every table and field, every API operation, and every role against every action), then designs failures and security to last for years, with the monthly cost at launch, 10× and 100× | Yes | `system` |
-| 8 | **Design** | Two or three professional looks on your own screens in a PDF, to pick one, each with a finished theme. Then every screen in that look, on phone and computer, with the empty and error cases, in a second PDF, to say yes to. The build is compared with exactly those | Yes | `design` |
+| 8 | **Design** | Three themes with different colours, on your own first screen, to pick one. Then one screen at a time, on phone and computer, with the empty and error cases: you like it, the next one is drawn. The build is compared with exactly those | Yes | `design` |
 | 9 | **Tickets** | Creates all tickets at once, with QA cases and connected areas | | `tickets` |
 | 10 | **Implement** | Builds, reviews and tests every ticket, one after another, without asking between them | Once, where the code goes | `implement` and `review` |
 
@@ -204,7 +204,7 @@ Most rework starts with a gap caught too late. Five guards catch it early:
 - **A conflict is caught when it happens.** Every answer is checked against every earlier answer, in every phase. If answer 15 undoes answer 1, the questions stop, both are quoted back word for word, and you choose: keep the earlier one, switch to the new one, or change both. The record keeps both wordings and what you chose, and anything already written from the old answer is rechecked.
 - **Spec check** (after the requirements): an independent agent reads every requirement back as a "a user can..." story with a pass rule, and flags anything vague, missing or contradictory. The requirements are not finished until it is clear.
 - **Data and API contract** (in the system design): every table and field, every API operation, and every role against every action, written once before the tickets. Tickets build against it; a change to it reopens the system design instead of drifting halfway.
-- **You see it before it is built**: you pick a look from pictures and say yes to every screen. Each ticket names its screens, and it can't close until the running screen was put beside the approved one: words, colours, type and the main button by the tool, order and spacing by the reviewer. If a drawing changes after your yes, you are asked again.
+- **You see it before it is built**: you pick one of three themes, then see one screen at a time; the next is drawn only after your yes. Each ticket names its screens, and it can't close until the running screen was put beside the approved one: words, colours, type and the main button by the tool, order and spacing by the reviewer. If a drawing changes after your yes, you are asked again.
 - **Themes ready for production**: ten finished themes, each for a kind of product, with light and dark, one set of components and icons, and your brand colour put in without losing readability. The theme you approve is the file the product uses: `design/theme/globals.css` for Tailwind CSS 4 and shadcn/ui, and `tokens.json` for other apps.
 - **Acceptance review and security check** (after each milestone and before the build is finished): one agent tries every story in the running product and lists exactly what is missing; another tries every role against every action and the basics (sign-in, secrets, input). The build is not finished while any result is not a clear pass, a must requirement has no result, or a must ticket is not built. Should and could tickets can be left for later only when you say so. A check that fails after its ticket was closed opens the ticket again.
 - **Lessons learned**: `/retro` saves what went wrong to `.arcvance/lessons.md`, and every later interview in the project reads it, so the next one asks the right question early.
@@ -470,7 +470,7 @@ Everything is saved in your project:
     06-stack.md
     07-system.md           design, with the data and API contract and the permissions table
     08-design.md
-    design/                design-options.pdf (pick a look), design-screens.pdf (every screen), the pages to click
+    design/                design-options.pdf (pick a theme), design-S1.pdf (one screen), design-screens.pdf (all), the pages to click
                            through in screens/, theme/ for the code, and design-check.pdf (approved beside built)
     09-tickets.md          list, order and progress, updated automatically
     tickets/               one file for each ticket

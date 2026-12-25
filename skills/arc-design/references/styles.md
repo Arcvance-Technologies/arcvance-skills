@@ -11,7 +11,7 @@ By who uses it and for what, not by taste. The client's colour goes in with `--p
 | Business software, admin, CRM | meridian | console (used all day), ledger |
 | Finance, legal, insurance | ledger | civic, meridian |
 | Health, care | clinic | hearth, civic |
-| Salon, pets, repairs, food, home | hearth | clinic, storefront |
+| Salon, pets, repairs, food, home | hearth | campus, storefront, atelier |
 | Shop, marketplace, delivery | storefront | hearth, pulse |
 | Hotel, property, luxury | atelier | storefront |
 | Learning, children, community | campus | clinic, hearth |
@@ -21,7 +21,7 @@ By who uses it and for what, not by taste. The client's colour goes in with `--p
 
 ## Which structure
 
-Directions shown together use different themes **and** different structures.
+The three shown together use different themes, main colours of different families (say green, blue and a warm one) **and** different structures. They show the same things (what is offered, prices, free times), so the owner compares looks and not contents. `data-photo` places fill at most a quarter of a picture until real photos are in `design/images/`: grey boxes lose every comparison.
 
 - **Guided**: one decision a screen, steps on top, the main action always in reach. New or rare users.
 - **Everything at once**: choices left, a summary that follows right; on a phone a bar with price and button. Booking, buying, quotes.

@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { briefLines, changedSince, designDir, phaseProblems, planProblems, ticketProblems, ticketScreens } from './design/check.mjs';
 import { documentFiles, readCard, waiting, writeDocuments } from './documents.mjs';
 
@@ -86,7 +86,7 @@ export const TRACKS = {
 export const PHASE_WORDS = {
   discover: 'checking whether it already exists', reverse: 'taking apart the top-rated product', market: 'sizing the market',
   ideas: 'new ideas and the verdict', brd: 'the requirements interview', stack: 'the expected usage and the tech stack',
-  system: 'the system design', design: 'the screens: looks to pick from, then every screen as a picture', tickets: 'writing the tickets', implement: 'building the tickets',
+  system: 'the system design', design: 'the screens: three themes to pick from, then one screen at a time', tickets: 'writing the tickets', implement: 'building the tickets',
 };
 const VERDICT_WORDS = { 'build it': 'to build it as planned', 'change it': 'to change it first', "don't build it": 'not to build it', 'not proven': 'that it is not proven yet' };
 export function verdictOf(text) {
@@ -934,7 +934,21 @@ function guardOwner(s, me, cmd) {
   }
 }
 
-function sinceReview(s) { return s.answers.length - s.reviewed; }
+// Opens the drawn page on the owner's screen. In the cloud or over ssh there is none, so it only says where the files are.
+function show(dir, what) {
+  const name = { look: 'design-options', screens: 'design-screens' }[what] ?? `design-${what}`; const file = (x) => path.join(dir, `${name}.${x}`); const f = ['pdf', 'html'].map(file).find((x) => fs.existsSync(x));
+  if (!f) throw new Error(`${file('pdf')} does not exist: the design agent draws it first`);
+  const far = process.env.ARCVANCE_NO_OPEN || process.env.CI || process.env.CLAUDE_CODE_REMOTE || process.env.SSH_CONNECTION || (process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY);
+  if (!far) { const [c, a] = process.platform === 'darwin' ? ['open', [f]] : process.platform === 'win32' ? ['explorer.exe', [f]] : ['xdg-open', [f]]; const p = spawn(c, a, { detached: true, stdio: 'ignore' }); p.on('error', () => {}); p.unref(); }
+  console.log(`${far ? 'no screen here to open it on: send the picture, or give the path' : 'opened on their screen'}\npdf: ${f}${fs.existsSync(file('png')) ? `\npicture: ${file('png')}` : ''}`);
+}
+// A yes to a picture is its own confirmation: it never brings the 15-answer review closer.
+const PICTURE = /^Q-design-(look|screens|S\d+)\b/;
+const onPicture = (a) => PICTURE.test(readCard(a.question).id ?? '');
+function sinceReview(s) { return s.answers.slice(s.reviewed).filter((a) => !onPicture(a)).length; }
+// The design tool draws the next screen only after a yes to the one before. Null outside an idea.
+const answersOf = (s) => (s.answers ?? []).map((x) => ({ id: readCard(x.question).id, answer: x.answer, at: x.revised ?? x.at }));
+export const designAnswers = (folder) => { const s = readJson(path.join(folder, 'state.json'), null); return s && answersOf(s); };
 
 // The review shows the question as the owner saw it, never the card's id line.
 function printReview(s) {
@@ -942,7 +956,7 @@ function printReview(s) {
   const list = s.answers.slice(from);
   if (!list.length) return console.log('nothing answered since the last review');
   console.log(`answers ${from + 1} to ${s.answers.length} (fix one with: revise <number> "<new answer>")`);
-  list.forEach((a, i) => console.log(`${from + i + 1}. (${a.phase}) ${readCard(a.question).question || a.question.split('\n')[0]} => ${a.answer}${a.was ? `  [was: ${a.was.at(-1)}]` : ''}`));
+  list.forEach((a, i) => onPicture(a) || console.log(`${from + i + 1}. (${a.phase}) ${readCard(a.question).question || a.question.split('\n')[0]} => ${a.answer}${a.was ? `  [was: ${a.was.at(-1)}]` : ''}`));
   if (s.open.length) console.log(`after the review: ${s.open.length} question(s) of this round still to ask`);
 }
 
@@ -1270,10 +1284,10 @@ function doctor(dir, st) {
 
 let afterSuccess = null;
 // Commands that only read, so they never wait for one that is saving.
-const LOOK = new Set(['hook', 'status', 'brief', 'why', 'impact', 'doctor', 'log', 'tokens']);
+const LOOK = new Set(['hook', 'show', 'status', 'brief', 'why', 'impact', 'doctor', 'log', 'tokens']);
 // Commands that save a decision or move on from one. While nobody has answered, they refuse.
 const DECIDES = new Set(['config', 'new', 'owner', 'track', 'start', 'done', 'approve', 'skip', 'reopen', 'answer', 'client', 'review', 'revise', 'resolve']);
-const COMMANDS = 'status, next, stop, why, impact, doctor, documents, config, new, use, owner, track, intent, start, done, approve, skip, reopen, note, ask, answer, client, review, revise, log, tokens, tickets, tickets check, ticket, brief, qa, conflict, resolve';
+const COMMANDS = 'status, next, stop, show, why, impact, doctor, documents, config, new, use, owner, track, intent, start, done, approve, skip, reopen, note, ask, answer, client, review, revise, log, tokens, tickets, tickets check, ticket, brief, qa, conflict, resolve';
 
 // After a change: add it to the idea's history, then write the documents again from the new state.
 function keep(st, slug, me, cmd, args) {
@@ -1415,6 +1429,7 @@ function run(argv) {
     writeIndex(path.join(st.base, slug));
     return console.log(`${r.count} tickets with ${r.cases} QA cases: all complete`);
   }
+  if (cmd === 'show') return show(designDir(path.join(st.base, slug)), args[0] ?? 'look');
   if (cmd === 'tokens') return printTokens(st, slug);
   if (cmd === 'documents') {
     const f = writeDocuments(path.join(st.base, slug), slug, s, { order: PHASES });
@@ -1511,7 +1526,7 @@ function run(argv) {
     });
     saved.forEach((_, i) => {
       const n = first + i;
-      const near = related(s, n);
+      const near = onPicture(s.answers[n - 1]) ? [] : related(s, n).filter((x) => !onPicture(x.a)); // the next picture replaces the last one
       if (near.length) out += `\nCHECK answer ${n} against earlier answers on the same subject: ${near.map((x) => quote(x.a, x.n)).join('; ')}. If they disagree, run conflict ${n} <earlier> "<why>" and ask the owner before anything else`;
     });
     if (s.open.length) out += `\n${s.open.length} question(s) of this round still open: ask them next${sinceReview(s) >= REVIEW_EVERY ? ', after the review' : ''}`;
@@ -1622,7 +1637,7 @@ function run(argv) {
     }
     if (phase === 'design') {
       const brdFile = path.join(st.base, slug, s.phases.brd?.file ?? '05-brd.md');
-      const r = phaseProblems(path.join(st.base, slug), s.answers.map((x) => ({ id: readCard(x.question).id, answer: x.answer, at: x.revised ?? x.at })), fs.existsSync(brdFile) ? mustIds(fs.readFileSync(brdFile, 'utf8')) : []);
+      const r = phaseProblems(path.join(st.base, slug), answersOf(s), fs.existsSync(brdFile) ? mustIds(fs.readFileSync(brdFile, 'utf8')) : []);
       if (r.bad.length) throw new Error(`the design is not ready:\n- ${r.bad.join('\n- ')}`);
       s.design = { at: now(), ...r.design };
     }
