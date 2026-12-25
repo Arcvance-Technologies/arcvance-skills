@@ -108,7 +108,7 @@ export async function crawl(target, { pages: limit = 20, log = () => {} } = {}) 
   const rules = robots(robotsOk ? rob.body : '');
   const map = await sitemap(rules.sitemaps.length ? rules.sitemaps : [`${origin}/sitemap.xml`], home.host);
   const pages = []; const blocked = []; const walled = []; const failed = []; const seen = new Set(); const from = new Map();
-  let queue = [plain(first.url)]; const drawn = { left: 10 };
+  let queue = [plain(first.url)]; const drawn = { left: 20 };
   const add = (u, parent) => { if (seen.has(u) || queue.includes(u)) return; queue.push(u); if (parent) from.set(u, parent); };
   const start = plain(origin + '/'); if (start !== queue[0]) queue.push(start);
   const take = async (u) => {
