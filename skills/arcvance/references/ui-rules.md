@@ -21,7 +21,7 @@ A priority ladder, so effort goes where users are hurt most. Work from 1 down; d
 2. **Semantic**: roles that point at primitives (`text`, `surface`, `accent`, `danger`).
 3. **Component**: a button reads semantic tokens only.
 
-Screens use only semantic and component tokens, so a theme or dark mode is a change in one place. List every token with its value in `08-design.md`.
+Screens use only semantic and component tokens, so a theme or dark mode is a change in one place. They live in `design/screens/tokens.css`, which the project's theme is made from.
 
 ## Every screen has its states
 
@@ -31,11 +31,11 @@ Loading · empty · error · success · no permission · offline or slow · plus
 
 Reading level to match the youngest user; no countdown pressure unless a rule needs one; no streak shaming; no dark patterns around payment; the adult who pays always sees what is bought, from whom and for how much before confirming.
 
-## Pre-delivery checklist (run it on the prototype)
+## Pre-delivery checklist (run it on the drawn screens)
 
 - [ ] Every must requirement and every journey step has a screen
 - [ ] Every screen has its states with real words
-- [ ] Contrast, focus, keyboard and labels checked on the prototype itself
+- [ ] Contrast, focus, keyboard and labels checked on the screens themselves
 - [ ] Touch targets 44 px; works at 320 px wide; no sideways scroll
 - [ ] No raw colours in components; one icon set; no emoji as icons
 - [ ] Forms have visible labels and errors beside the field

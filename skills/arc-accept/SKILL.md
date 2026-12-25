@@ -26,7 +26,7 @@ For each story of this milestone's requirements (and, at the end, all of them), 
 - **Result** is one word alone: `pass`, `partial`, `missing`, or `deferred` (it needs a real device or account nobody has here; say who checks it and how in the last column). Anything else, such as "pass, but slow" or "not tested", is refused.
 - One row per story, and at least one for every must requirement; its id in the first column.
 - **What was done and seen** is the evidence: the steps and what the screen or response showed. "Looks fine" is not evidence.
-- Check the failure path of each journey too, and the exact words the design says are shown.
+- Check the failure path of each journey too, and the exact words the approved screens show (`design/screens/`).
 - Also list anything built that no requirement asked for.
 
 ## 3. What is missing

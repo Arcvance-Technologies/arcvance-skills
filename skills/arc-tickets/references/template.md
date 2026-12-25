@@ -15,6 +15,7 @@ status: todo
 needs: [1, 3]
 connects: [5, 9]
 covers: [F3, R1]
+screens: [S2]
 external:
 ---
 ## Why
@@ -54,6 +55,7 @@ What a reader might expect here, and the ticket that has it.
 
 - **Title**: `"[Area] Who can do what"`, in quotes, up to 90 characters. It says the result, not the work: "Customer can pay by UPI", not "UPI integration". No ticket numbers or words like "fix" and "improve" on their own.
 - **type**: `feature`, `setup` (foundations), `task` (a person does it), `qa` (end of a milestone). **priority**: `must`, `should`, `could`. **size**: `S`, `M`, `L`.
+- **screens**: ids from `design/design.json` that look and work as approved when this ticket closes. Every screen is in one ticket, the one that completes it; an earlier ticket that only starts it says so in **What**. The developer gets the pictures, and the ticket closes only after the built screen was compared with them. Leave it out when there is none.
 - **needs** must be finished first. **connects** are tickets that share a screen, table, API or rule, with no fixed order. Both hold numbers.
 - **Connected areas**: go through screens, API, database tables, other tickets, outside services, messages sent, reports, permissions, languages. List the ones really touched. "None" needs a reason.
 - **QA testing**: exact starting state, steps and expected result, so a tester who has never seen the product can do it. Real example data, no "works correctly".

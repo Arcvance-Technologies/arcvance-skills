@@ -16,7 +16,8 @@ Review in two passes and say which pass each finding is from. **Pass 1, spec**: 
 2. **Run the QA cases.** Do every `auto` case in the ticket and compare with what is expected. Do a `manual` case too when you can do it truthfully from here; otherwise leave it for a person. Then check each connected area for damage.
 3. **Do the tests prove it?** Would each one fail if the feature were broken? Is the failure path tested?
 4. **Is it safe?** Rules and permissions enforced on the server, input checked, no secret in code or logs, no query built from raw input, and two people doing it at once.
-5. **Does it fit?** The repository's style and instructions, official packages only, nothing beyond the ticket.
+5. **Is it the approved screen?** For screens listed in the brief, run its `compare` yourself and look at the picture: order, spacing and what stands out, not only what the tool lists. A difference nobody agreed is a finding.
+6. **Does it fit?** The repository's style and instructions, official packages only, nothing beyond the ticket.
 
 Report only what you confirmed, with file and line, what goes wrong, and for whom. Taste is not a finding.
 

@@ -1,65 +1,68 @@
 ---
 name: arc-design
-description: Design the screens, flows and states from the BRD. Normally run by /arcvance.
+description: Show the owner looks to pick from and every screen as pictures, before anything is built. Normally run by /arcvance.
 disable-model-invocation: true
 ---
 
 # Design
 
-Decide what people see and do, precisely enough to build without guessing, and let them try it before it is built. Write `08-design.md`. Sources: `05-brd.md`, `05-glossary.md`, the choices in `06-stack.md`, the API in `07-system.md` and the journeys in `01-discover.md`.
+Nothing is built that the owner has not seen. They pick a look from pictures, then see every screen, then say yes. The build is compared with exactly those screens, so nobody does the work twice.
 
-Read `references/grilling.md` (how to ask) and `references/ui-rules.md` (the priority ladder, tokens and the pre-delivery checklist) in the arcvance skill folder before you start.
+Sources: `05-brd.md`, `05-glossary.md`, the choices in `06-stack.md`, the API in `07-system.md`, the journeys in `01-discover.md`. Read `references/grilling.md` and `references/ui-rules.md` in the arcvance skill folder, and [styles.md](references/styles.md) and [kit.md](references/kit.md) here, before you start.
 
-## 1. Decide what question the design must answer
+`D` is `node "<skills folder>/arcvance/scripts/design.mjs"`, typed in full. It checks the pages, takes the pictures and makes the PDFs. It refuses pale text (light and dark), small buttons, sideways scrolling, own colours or text sizes and dead links: fix what it names. Don't read its code; it says what is wrong.
 
-A design is a set of answers. Name the open questions first, and pick the right tool for each:
+## Round 1: ask only what pictures cannot show
 
-| Question | Tool |
-|---|---|
-| What should it look and feel like? | A throwaway **UI prototype** with two or three directions in one file |
-| Does this flow or rule feel right? (a booking, a marking rule, a hold timer) | A throwaway **logic prototype**: a single HTML file with the state shown after every action |
-| Which words, structure, order? | Write the real copy and the screen map, and test it in the prototype |
+Job `questions`, as `grilling.md` says. First look up the logo, colours and font in the repository, the chosen UI kit, and WCAG 2.2 AA. Then ask, drafts first, at most four cards:
 
-If the user is away and the question is unclear, choose the branch that fits the main journey and state the assumption at the top.
+- A brand already (logo, colours, font, a product to match)?
+- Who holds the screen, where, and on which device most?
+- Two or three products whose feel they like, and what they like (never copy their look). What must it never look like?
+- The one action each main screen must make easy, from the journeys, to confirm.
 
-## 2. Ask: the design tree
+## Round 2: pick a look
 
-Run job `questions` as `grilling.md` says. Look up first: the brand files in the repository, the chosen UI kit's docs, the accessibility rules that apply (WCAG 2.2 AA unless the BRD says otherwise). Then ask, with a recommended option each:
+1. Write `design/design.json` (below) with all screens. Every must requirement has a screen, or a reason in `none`.
+2. Take **three directions** from `styles.md`: a finished theme and a structure each, both different. "Smallest useful": two.
+3. `D theme <idea>/design A hearth` (with the client's colour: `--primary "#1f5b43"`) puts the theme and the components in `options/A`. Draw the same one to three main screens (`samples`) in each, `options/A/S1.html`, from the parts in `kit.md`.
+4. `D options <idea>/design` makes `design-options.pdf` and one picture for a chat. Look at every picture and go through "Before the owner sees it" in `styles.md`.
+5. Return the card `Q-design-look`: an option per letter, "A: <name>", what it is like and gives up in its description, your recommendation first. Name the PDF and the picture in your return.
 
-- Is there a brand already: logo, colours, font, an existing product to match?
-- Two or three products whose feel they like, and exactly what they like (never copy their look).
-- Who is on the screen, how old, with what help (a parent beside the child, a tutor on a laptop, a person in a queue), and on which device?
-- How should it feel? Offer two or three concrete directions you describe in a line each.
-- The one action each main screen must make easy, taken from the journeys, to be confirmed.
-- Tone of the words: how formal, which language level, what is never said (for children and money, this matters).
-- What this product must never look like.
+A mix ("B with the colours of A") or none: draw it, run `D options` again, card `Q-design-look-2`.
 
-Draft first and never ask what the BRD or the stack settled (`grilling.md`). A visual question (layout, density, colour direction, navigation) is shown, not described: build a small option page, `prototype/options-<n>.html`, with each option on the same real screen of this product and real sample data, and ask with it open, its options named as on the page. One page per question; never build one for what a sentence settles.
+**An existing product** keeps its look: take its tokens from the code and write where they come from in `"look"`. Then skip this round, unless the layout itself is open, and draw with its own components instead of the kit.
 
-## 3. Design
+## Round 3: every screen
 
-1. **Screen map**: every screen, which journey step it serves, and how people move between them (mermaid). A screen that serves no journey goes.
-2. **Each screen**: its one main action, what it shows in order of importance, and where the data comes from.
-3. **Every state**: loading, empty, error, success, no permission, slow or lost network, plus the domain's own states from the BRD rules. Write the real words shown, in glossary terms.
-4. **Look**: colours, type, spacing and corners as exact values in three token layers (primitive, semantic, component) from `ui-rules.md`, for light and dark if needed. Text contrast 4.5:1 or better.
-5. **Components**: use the chosen framework's official or recommended kit. List what is used as is, what is changed, and what is custom.
-6. **For everyone**: keyboard use, screen reader names, touch targets, text that grows, and meaning never by colour alone. Leave room for longer words in other languages. For children's products: reading level, no dark patterns, no pressure timers unless a rule requires one.
+1. Put the letter in `chosen`. `D theme <idea>/design screens` puts the chosen theme there. Draw **every** screen, `screens/S1.html`, and every state people will meet, `screens/S1.empty.html`: loading, empty, error, success, no permission, slow network, and the product's own from the BRD rules.
+2. `D screens <idea>/design` makes `design-screens.pdf`, each screen on each device, and `design/theme/`: the same theme for Tailwind and shadcn/ui, and as `tokens.json`. Look at every picture again. Follow the main journey through its links once.
+3. Return the card `Q-design-screens`: "Is this what you want?" with **Yes, build these** (recommended) and **Change something**. For a change: do it, run `D screens` again, card `Q-design-screens-2`. Only a yes to the newest pictures counts.
+4. Then `frontier empty`.
 
-Follow the platform's own guidelines. Take ideas from other products, never their look.
+Not sure, ask the client: carry on with your recommendation; they get the PDF to send.
 
-## 4. Prototype it
+## How to draw
 
-Build `prototype/index.html` in the idea's folder, one file, made-up data, no persistence, clearly marked "PROTOTYPE: throw away".
+- One HTML file per screen or state, written directly, from the parts in `kit.md`. Pictures: the client's own files, or `data-photo` with what to take.
+- **Buildable as drawn**: only what the chosen kit and stack can do. Anything special is named in `08-design.md`.
+- Another component library than shadcn/ui in `06-stack.md`: the same theme goes in through `tokens.json`; name in `08-design.md` which part of theirs replaces which.
+- Real words in glossary terms, and real-looking data of this product. Wrap data that changes in `data-sample`; every other word must be the same in the build.
+- `data-main` on the one main action. A screen that is only read: `data-no-main` on `<body>`.
+- Links between screens are real (`href="S2.html"`), so the folder can be clicked through.
+- Works from 320 pixels wide. For children: `ui-rules.md`.
 
-- **UI question**: two or three directions of the main journey, switchable with a visible control, each differing in structure and feel, not only colour. Name the directions.
-- **Version one is "Smallest useful"**: two directions of the main screen only, on the one option page that asks which to keep. Then build just the chosen one here, for the main journey.
-- **Logic question**: the state model with buttons for every action, and the full state printed after each one.
-- Open it, click through the main journey and one failure path yourself, and check it prints no errors. Show it to the user and ask which direction to keep and what is wrong with it.
-- The owner may not be able to open the file where they are (a phone, a chat away from this computer). So before asking, give each direction as a short walkthrough in words: the main screen top to bottom, what one tap does, how it differs from the others. With a browser tool, add one picture with every direction's main screen beside each other. Put the walkthroughs in `08-design.md` too.
-- The prototype is never the product. Fold the validated decision into `08-design.md`, and say in the file which parts the prototype settled. Keep the file only as a reference.
+```json
+{ "product": "Groomly", "devices": ["phone", "desktop"], "samples": ["S1", "S2"], "recommend": "B", "because": "why it fits these people", "chosen": "",
+  "directions": [{ "id": "A", "name": "Calm counter", "theme": "hearth", "style": "Guided, one step at a time", "feel": "one sentence", "good": "for whom, when", "less": "what it gives up" }],
+  "screens": [{ "id": "S1", "name": "Home", "who": "Pet owner", "does": "Finds a free time", "covers": ["F1"], "goes": ["S2"], "states": [{ "id": "empty", "name": "No free time" }] }],
+  "none": { "F9": "runs at night, nobody sees it" } }
+```
 
-## 5. File
+`devices`: the main one first; `"main": "desktop"` on a screen used mostly on another one, so its states are drawn there. `opens` on a screen reached from outside, such as an email. No screens at all (an API): only `product` and `noScreens` with the reason.
 
-Direction in three lines · Each direction in words (the walkthrough) · What the prototype settled and what it did not · Screen map · Screens with states and text · Look · Components · Accessibility · Open points.
+A rule that must be felt (a hold timer, a price that changes): also a throwaway `prototype/<rule>.html`, a button per action and the state after each.
 
-Run the pre-delivery checklist in `ui-rules.md` on the prototype and say which lines failed. Check that every must requirement has a screen or a reason not to, and that every word shown is a glossary word. Then return; Arc Pilot reports it and carries on.
+## Job write: `08-design.md`
+
+Short, because the screens say the rest: the look in three lines and why it was picked · screen map (mermaid) · per screen the rules a picture cannot show (what loads first, limits, keyboard order, where data comes from) · components: used as they are, changed, own · accessibility · what is special to build · open points. Run the checklist in `ui-rules.md` and name the lines that failed.

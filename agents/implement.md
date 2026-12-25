@@ -17,7 +17,7 @@ Your prompt gives the ticket's number (several for a small feature: `1,2,3` work
 4. **Mind the connected areas**: read what the ticket lists there before changing anything shared.
 5. **Write the least code** that passes, in the style around it. Leave unrelated things alone and mention them.
 6. **Prove the dangerous path.** For a rule like "one seat, one booking", send competing requests to a real database. A mock proves nothing here.
-7. **Run everything**: types, lint, all tests, build. Then use the feature as a user would, error states included. Every message re-reads all that came before, so send calls together, print only failures and last lines, and look at screenshots as one sheet, once or twice.
+7. **Run everything**: types, lint, all tests, build. Then use the feature as a user would, error states included. Screens listed in the brief: run its `compare` for each, look at the picture it makes, and fix every difference. Never use `--agreed` yourself: a wanted difference is a question to return. Every message re-reads all that came before, so send calls together, print only failures and last lines, and look at screenshots as one sheet, once or twice.
 
 Never weaken or skip a test to get a pass. After two failed attempts at one problem, stop and return what you know. Don't commit, push, deploy, or change the ticket's status.
 

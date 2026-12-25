@@ -24,7 +24,7 @@ export const CHECKS = [
 ];
 
 // Runs inside the page. Everything it needs has to be in here.
-function look() {
+export function look() {
   const out = { contrast: [], unclear: 0, texts: 0, keyboard: [], target: [], names: [], labels: [], images: [], structure: [], lang: [], aria: [], motion: [], zoom: [], alts: [], links: [] };
   const sel = (e) => { const id = e.id ? `#${e.id}` : ''; const cls = !id && typeof e.className === 'string' && e.className.trim() ? `.${e.className.trim().split(/\s+/)[0]}` : ''; const t = (e.innerText || e.getAttribute('src') || e.getAttribute('name') || '').replace(/\s+/g, ' ').trim().slice(0, 40); return `<${e.tagName.toLowerCase()}${id || cls}>${t ? ` “${t}”` : ''}`; };
   const shown = (e) => { if (!e.getClientRects().length) return false; for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const s = getComputedStyle(n); if (s.visibility === 'hidden' && n === e) return false; if (Number(s.opacity) === 0) return false; } return true; };

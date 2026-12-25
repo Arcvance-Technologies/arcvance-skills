@@ -54,7 +54,7 @@ Run `ARC next`: it works out the step from what is saved and prints one `NEXT` l
 Every question is multiple choice, in AskUserQuestion. The agent saves one round of question cards in `round.md`:
 
 1. `ARC ask <phase> --from round.md` saves and prints them, and which go in each call. Your own cards: `ARC ask <phase> "<card>" ...`. "already answered": drop that card.
-2. Ask one call: each question opens with the card's `where`; 2 or 3 real options, the recommended one first and marked, each label short with the rest (and a big decision's leads to, best for, evidence) as its description, then **Not sure, ask the client**; the tool adds **Other**. An option page: open it first.
+2. Ask one call: each question opens with the card's `where`; 2 or 3 real options, the recommended one first and marked, each label short with the rest (and a big decision's leads to, best for, evidence) as its description, then **Not sure, ask the client**; the tool adds **Other**. A PDF to pick from: first give its path.
 3. `ARC answer "<reply 1>" "<reply 2>" ...`: that call's replies, in its order, word for word. "own words": check the typed reply answers its question. `CHECK`: if it contradicts the earlier answer, `ARC conflict`, ask its prompt at once, then `ARC resolve`. Then the next call.
 4. **Don't know or skip: carry on.** Reply `@unsure` (Not sure) or `@skip` (they skip it or say "you decide"), say what is assumed, never push. A typed doubt is a chat: answer it, ask again.
 5. **No response: nobody answered.** Never guess, use the default or `@skip`. Repeat the question, end the turn.
@@ -84,4 +84,4 @@ Send the answers, assumed ones too, to the same agent with SendMessage. It retur
 - "What if I change answer 7?": `ARC impact 7` first, show what it reaches, then on a yes `ARC revise 7 "<new>"` and reopen only what it lists.
 - Odd failures: `ARC doctor`. Settings: `ARC config <key> "<value>"` (`modelResearch`, `modelThink`, `modelBuild`).
 
-When the owner stops, say: all is saved; `/clear`, then `/arcvance`, continues.
+When the owner stops: all is saved; `/clear`, then `/arcvance`, continues.

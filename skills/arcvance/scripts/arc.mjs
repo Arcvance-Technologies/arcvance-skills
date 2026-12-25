@@ -5,7 +5,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { briefLines, changedSince, designDir, phaseProblems, planProblems, ticketProblems, ticketScreens } from './design/check.mjs';
 import { documentFiles, readCard, waiting, writeDocuments } from './documents.mjs';
 
 export const PHASES = ['discover', 'reverse', 'market', 'ideas', 'brd', 'stack', 'system', 'design', 'tickets', 'implement'];
@@ -84,7 +86,7 @@ export const TRACKS = {
 export const PHASE_WORDS = {
   discover: 'checking whether it already exists', reverse: 'taking apart the top-rated product', market: 'sizing the market',
   ideas: 'new ideas and the verdict', brd: 'the requirements interview', stack: 'the expected usage and the tech stack',
-  system: 'the system design', design: 'the screens and the prototype', tickets: 'writing the tickets', implement: 'building the tickets',
+  system: 'the system design', design: 'the screens: looks to pick from, then every screen as a picture', tickets: 'writing the tickets', implement: 'building the tickets',
 };
 const VERDICT_WORDS = { 'build it': 'to build it as planned', 'change it': 'to change it first', "don't build it": 'not to build it', 'not proven': 'that it is not proven yet' };
 export function verdictOf(text) {
@@ -534,6 +536,8 @@ export function checkTickets(folder) {
   }
   // A small feature of an existing product needs few, short tickets: the developer and the reviewer read each one.
   const state = readJson(path.join(folder, 'state.json'), {});
+  // The owner said yes to pictures of these screens: each belongs to a ticket.
+  if (list.length) bad.push(...planProblems(folder, list.map((t) => fs.readFileSync(path.join(dir, t.file), 'utf8')), state.design));
   const small = smallFeature(folder, state);
   if (list.every((t) => t.status === 'todo') && (small || isSmall(state))) {
     for (const t of list) {
@@ -636,6 +640,12 @@ function brief(folder, id) {
   const ids = text.match(/^covers:(.*)$/m)?.[1].match(/[A-Z]+\d+/g) ?? [];
   const rows = ids.map((x) => lines.find((l) => new RegExp(`^[|\\s*-]*${x}\\b`).test(l)) ?? `${x}: not found in 05-brd.md`);
   if (rows.length) console.log(`\nREQUIREMENTS AND RULES IT COVERS (05-brd.md)\n${rows.join('\n')}`);
+  const drawn = briefLines(folder, text);
+  if (drawn.length) {
+    const d = designDir(folder); const tool = `node "${fileURLToPath(new URL('./design.mjs', import.meta.url))}"`;
+    console.log(`\nSCREENS IT FINISHES: the owner picked and approved these pictures. Build exactly them: the same words, order, colours, type and spacing\n${drawn.join('\n')}\nThe theme: ${fs.existsSync(path.join(d, 'theme')) ? `${path.join(d, 'theme')}: globals.css for Tailwind 4 and shadcn/ui, tokens.json for other apps` : path.join(d, 'screens', 'tokens.css')} (put it in the project once, unchanged; never type a colour in a screen). kit.css in design/screens says how each component looks; its class names are the shadcn/ui parts\nPictures: ${path.join(d, 'pictures')}\nCompare each one before you return: ${tool} compare "${d}" ${ticketScreens(text)[0]} <address of the running screen> [--first <address> --do "<js that signs in the demo user>"]\nA design that cannot be built as drawn is a question for the owner, not a change you make`);
+    for (const x of changedSince(folder, readJson(path.join(folder, 'state.json'), {}).design)) console.log(`WARNING ${x}`);
+  }
   const before = t.needs.map((n) => list.find((x) => x.id === n)).filter(Boolean);
   if (before.length) console.log(`\nBUILT BEFORE IT\n${before.map((x) => `${x.id} ${x.title} (${x.status})`).join('\n')}`);
   const proof = read('06-stack.md').match(/^##\s+.*Verification.*$([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? '';
@@ -772,6 +782,7 @@ export function checkBuilt(folder, leave = []) {
   for (const t of list.filter((x) => x.status === 'done')) {
     const left = qaCases(fs.readFileSync(path.join(dir, t.file), 'utf8')).filter((c) => !settledCase(c));
     if (left.length) bad.push(`ticket ${t.id} is closed, but QA is not passed: ${left.map((c) => c.id).join(', ')}`);
+    for (const x of ticketProblems(folder, fs.readFileSync(path.join(dir, t.file), 'utf8'))) bad.push(`ticket ${t.id}: ${x}`);
   }
   return bad;
 }
@@ -887,6 +898,8 @@ function tickets(dir, args, m = models({}), group = []) {
     const left = cases.filter((c) => !settledCase(c));
     if (left.length) throw new Error(`QA not passed: ${left.map((c) => `${c.id} (${c.run})`).join(', ')}`);
     if (!/\bPASS\b/.test(review) || review.length < 20) throw new Error(`ticket ${t.id} needs the independent reviewer's verdict: ticket ${t.id} done --review "PASS: <reviewer agent and model, what it ran and checked>"`);
+    const off = ticketProblems(path.dirname(dir), fs.readFileSync(file, 'utf8'));
+    if (off.length) throw new Error(`ticket ${t.id} is not what the owner approved yet:\n- ${off.join('\n- ')}`);
     later = cases.filter((c) => c.result === 'deferred').map((c) => c.id);
   }
   let text = fs.readFileSync(file, 'utf8').replace(/^---\r?\n[\s\S]*?\r?\n---/, (head) => head.replace(/\r?\nblocked:.*/, '')
@@ -1606,6 +1619,12 @@ function run(argv) {
     if (phase === 'system') {
       const lost = ['Data model', 'API', 'Permissions'].filter((h) => !new RegExp(`^##\\s+.*${h}`, 'mi').test(text));
       if (lost.length) throw new Error(`the system file needs the data and API contract (arc-system/references/contract.md): ${lost.map((h) => `"## ${h}"`).join(', ')} missing`);
+    }
+    if (phase === 'design') {
+      const brdFile = path.join(st.base, slug, s.phases.brd?.file ?? '05-brd.md');
+      const r = phaseProblems(path.join(st.base, slug), s.answers.map((x) => ({ id: readCard(x.question).id, answer: x.answer, at: x.revised ?? x.at })), fs.existsSync(brdFile) ? mustIds(fs.readFileSync(brdFile, 'utf8')) : []);
+      if (r.bad.length) throw new Error(`the design is not ready:\n- ${r.bad.join('\n- ')}`);
+      s.design = { at: now(), ...r.design };
     }
     if (phase === 'stack' && !/^##\s+.*Expected usage/mi.test(text)) {
       throw new Error('the stack file needs a "## Expected usage" section: users at launch, after one year and at peak, requests and data, and the monthly running cost, shown to the owner before the stack questions');

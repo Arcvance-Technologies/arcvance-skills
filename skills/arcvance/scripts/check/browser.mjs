@@ -23,7 +23,7 @@ export async function launch() {
   const send = (method, params = {}, sessionId, ms = 30_000) => new Promise((yes, no) => { if (dead) return no(dead); const id = ++n; const t = setTimeout(() => { open.delete(id); no(new Error(`The browser did not answer (${method})`)); }, ms); open.set(id, { yes, no, t }); input.write(`${JSON.stringify({ id, method, params, sessionId })}\0`); });
   const close = async () => { await Promise.race([send('Browser.close').catch(() => {}), atMost(3000)]); await Promise.race([gone, atMost(1000)]); p.kill('SIGKILL'); await wait(100); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* a left over folder in the system's temp must not cost a finished check */ } };
 
-  async function page({ width = 1280, height = 900, phone = false, calm = false, slow = false } = {}) {
+  async function page({ width = 1280, height = 900, phone = false, calm = false, slow = false, scale = 1 } = {}) {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' }); const { sessionId: s } = await send('Target.attachToTarget', { targetId, flatten: true });
     const c = (m, a, ms) => send(m, a, s, ms); let errors = []; let requests = new Map(); let loaded = null; let last = 0;
     const hear = (m) => {
@@ -37,7 +37,7 @@ export async function launch() {
       if (m.method === 'Page.javascriptDialogOpening') c('Page.handleJavaScriptDialog', { accept: false }).catch(() => {});
     };
     listeners.add(hear); await Promise.all(['Page', 'Runtime', 'Network'].map((d) => c(`${d}.enable`)));
-    const size = (w, h, mobile = phone) => c('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+    const size = (w, h, mobile = phone) => c('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: scale, mobile });
     await size(width, height); if (calm) await c('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     // An ordinary phone on an ordinary mobile line, the same numbers Google's Lighthouse uses.
     if (slow) { await c('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1_638_400 / 8, uploadThroughput: 750_000 / 8 }); await c('Emulation.setCPUThrottlingRate', { rate: 4 }); }
@@ -50,7 +50,8 @@ export async function launch() {
         await Promise.race([done, atMost(slow ? 45_000 : 20_000)]); const until = Date.now() + 5000; last = Date.now(); while (Date.now() - last < 500 && Date.now() < until) await wait(100);
       },
       key: async (key) => { const k = { key, code: key, windowsVirtualKeyCode: { Tab: 9, Escape: 27, Enter: 13 }[key] }; await c('Input.dispatchKeyEvent', { type: 'keyDown', ...k }); await c('Input.dispatchKeyEvent', { type: 'keyUp', ...k }); },
-      shot: async (file) => { const r = await c('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(file, Buffer.from(r.data, 'base64')); },
+      // The clip stays inside the window: drawing beyond it sometimes repeats a strip of the page.
+      shot: async (file, clip) => { const r = await c('Page.captureScreenshot', { format: 'png', ...(clip ? { clip: { x: 0, y: 0, scale: 1, ...clip } } : {}) }); fs.writeFileSync(file, Buffer.from(r.data, 'base64')); },
       get errors() { return errors; }, get requests() { return [...requests.values()]; },
       close: async () => { listeners.delete(hear); await send('Target.closeTarget', { targetId }).catch(() => {}); },
     };
