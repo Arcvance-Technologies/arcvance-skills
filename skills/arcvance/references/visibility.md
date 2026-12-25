@@ -25,6 +25,8 @@ Everything is in `.arcvance/visibility/<site>/<date>-<kind>/`. The next audit of
 
 70% measured by fixed rules, the same every time, and 30% your judgement of the content. It rates readiness, never a position. Each test says how sure the advice is: official, a published study, or common practice. Don't raise a rating to please anyone, and don't promise rankings, traffic or a place in an answer.
 
+GEO is held at 40 while most pages are empty without JavaScript: most AI crawlers do not run it. Google does, so for SEO and AEO such pages are read in a browser. A page that answers with a bot check (“Just a moment”) is left out and named; if the first page does, there is nothing to rate: say so and ask for the localhost address.
+
 What the assistants said is shown beside the rating and never mixed into it: one try per question is a sample, not a ranking.
 
 ## review.json

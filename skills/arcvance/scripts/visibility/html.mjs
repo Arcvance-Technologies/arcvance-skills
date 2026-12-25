@@ -80,6 +80,10 @@ const cutter = new Intl.Segmenter(undefined, { granularity: 'word' });
 export const words = (s) => { let n = 0; for (const w of cutter.segment(s)) if (w.isWordLike) n++; return n; };
 
 const inside = (n, tags) => { for (let p = n.parent; p; p = p.parent) if (tags.includes(p.tag)) return true; return false; };
+const unseen = (n) => { for (let p = n; p; p = p.parent) if (p.attrs && hidden(p)) return true; return false; };
+const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?'; const DAY = '\\d{1,2}(?:st|nd|rd|th)?';
+// A full date somebody can read: 6 Feb 2015, February 6th, 2015, 2015-02-06, 6.2.2015.
+const DATE = new RegExp(`\\b(?:${DAY},?\\s+${MONTH},?\\s+|${MONTH}\\s+${DAY},?\\s+)(?:19|20)\\d\\d\\b|\\b20\\d\\d-[01]\\d-[0-3]\\d\\b|\\b\\d{1,2}[./]\\d{1,2}[./]20\\d\\d\\b`, 'i');
 const FURNITURE = (n) => ['nav', 'footer', 'aside', 'form', 'button', 'dialog'].includes(n.tag) || (n.tag === 'header' && !inside(n, ['main', 'article'])) || ['navigation', 'banner', 'contentinfo', 'search'].includes(n.attrs?.role);
 
 // Everything the checks need from one page.
@@ -125,10 +129,10 @@ export function readPage(url, html) {
     viewport: meta.viewport ?? '',
     headings: find(root, (n) => /^h[1-6]$/.test(n.tag) && !hidden(n)).map((n) => ({ level: Number(n.tag[1]), text: squash(textOf(n)) })),
     images: find(root, 'img').map((n) => ({ src: n.attrs.src ?? '', alt: n.attrs.alt, sized: Boolean((n.attrs.width && n.attrs.height) || /aspect-ratio|height/.test(n.attrs.style ?? '')), decorative: n.attrs.role === 'presentation' || inside(n, ['button']) && !n.attrs.alt })),
-    links: find(root, 'a').filter((n) => n.attrs.href).map((n) => ({ href: abs(n.attrs.href), text: squash(textOf(n)) || n.attrs['aria-label'] || squash(find(n, 'img').map((x) => x.attrs.alt ?? '').join(' ')), inMain: !FURNITURE(n) && !inside(n, ['nav', 'footer', 'aside']) })).filter((l) => l.href),
+    links: find(root, 'a').filter((n) => n.attrs.href && !unseen(n)).map((n) => ({ href: abs(n.attrs.href), text: squash(textOf(n)) || n.attrs['aria-label'] || squash(find(n, 'img').map((x) => x.attrs.alt ?? '').join(' ')) || squash(find(n, (x) => x.tag === 'svg' || x.attrs['aria-label']).map((x) => x.attrs['aria-label'] ?? decode(x.raw?.match(/<title[^>]*>([^<]*)/i)?.[1] ?? '')).join(' ')) || squash(n.attrs.title), inMain: !FURNITURE(n) && !inside(n, ['nav', 'footer', 'aside']) })).filter((l) => l.href),
     reach: find(root, 'a').some((n) => /^(?:mailto|tel|sms):/i.test(n.attrs.href ?? '')),
     schema, schemaErrors, blocks, text, words: words(text),
-    dated: Boolean(meta['article:published_time'] || meta['article:modified_time'] || find(root, 'time').length || schema.some((s) => s.datePublished || s.dateModified)) || /\b(updated|published|last reviewed)\b.{0,20}\b(19|20)\d\d\b/i.test(textOf(root)),
+    dated: Boolean(meta['article:published_time'] || meta['article:modified_time'] || find(root, 'time').length || schema.some((s) => s.datePublished || s.dateModified)) || /\b(updated|published|last reviewed)\b.{0,20}\b(19|20)\d\d\b/i.test(squash(textOf(root))) || DATE.test(squash(textOf(root))),
     authored: Boolean(meta.author || schema.some((s) => s.author) || find(root, (n) => /author/.test(n.attrs.rel ?? '') || n.attrs.itemprop === 'author').length || /\b(written|reviewed) by\s+\p{Lu}/u.test(text) || /^by\s+\p{Lu}\p{L}+\s+\p{Lu}/mu.test(text)),
     scripts: find(root, 'script').filter((s) => /^(|module|(text|application)\/(java|ecma)script)$/i.test((s.attrs.type ?? '').trim())).length, // those that run, not data such as JSON-LD
     bytes: Buffer.byteLength(html),

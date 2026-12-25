@@ -8,8 +8,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readPage, parse, find, fromMarkdown, words } from '../skills/arcvance/scripts/visibility/html.mjs';
-import { robots, crawl } from '../skills/arcvance/scripts/visibility/crawl.mjs';
-import { CHECKS, SOURCES, AREAS, ASSISTANTS, measure, score, access, answers, namesOf, prompt } from '../skills/arcvance/scripts/visibility/checks.mjs';
+import { robots, crawl, wall } from '../skills/arcvance/scripts/visibility/crawl.mjs';
+import { CHECKS, SOURCES, AREAS, ASSISTANTS, measure, score, access, answers, brandOf, namesOf, prompt } from '../skills/arcvance/scripts/visibility/checks.mjs';
 import { ask, pasted, kit, tally, links } from '../skills/arcvance/scripts/visibility/engines.mjs';
 import { checkReview, RATINGS } from '../skills/arcvance/scripts/visibility/review.mjs';
 
@@ -207,4 +207,73 @@ test('the three skills start their agent, share one guide and promise nothing', 
     assert.match(read(`agents/${k}.md`), new RegExp(`V audit ${k} `));
   }
   assert.match(guide, /Never invent/); assert.match(guide, /No llms\.txt/); assert.deepEqual(Object.keys(ASSISTANTS), ['chatgpt', 'claude', 'gemini', 'perplexity', 'copilot', 'google']);
+});
+
+// Found on real sites: what the first version judged wrongly.
+const page = (title, body, extra = '') => `<!doctype html><html lang="en"><head><title>${title}</title>${extra}</head><body>${body}</body></html>`;
+const long = `<p>${para.repeat(8)}</p>`;
+const measured = (c, kind = 'seo') => Object.fromEntries(measure(kind, c).map((k) => [k.id, k]));
+
+test('a bot check is never rated as the page', async () => {
+  const s = await serve({ '/': page('Acme', `<main><h1>Acme</h1>${long}<a href="/a">Lift repair</a><a href="/b">Prices</a></main>`), '/a': page('Client Challenge', '<p>JavaScript is disabled in your browser.</p>'), '/b': page('Prices', `<main>${long}</main>`) });
+  const w = await serve({ '/': page('Just a moment...', '<p>Checking.</p>') });
+  try {
+    const c = await crawl(s.url, { pages: 8 }); assert.equal(c.pages.length, 2); assert.deepEqual(c.walled, [`${s.url}/a`]);
+    assert.match(measured(c, 'geo')['ai-can-read']?.found ?? Object.values(measured(c, 'geo')).map((k) => k.found).join(' '), /bot check/);
+    await assert.rejects(crawl(w.url, { pages: 8 }), /bot check.*nothing to rate/);
+  } finally { s.close(); w.close(); }
+  const r = { headers: {} }; const p = (t, n) => ({ title: t, words: n });
+  assert.ok(wall(r, p('Access denied', 12))); assert.ok(!wall(r, p('Access denied: what the 403 error means', 600))); assert.ok(wall({ headers: { 'cf-mitigated': 'challenge' } }, p('Shop', 500)));
+});
+
+test('a text sitemap counts, sign-in pages come last, and "refused" is not "broken"', async () => {
+  let own = ''; const s = await serve({
+    '/': (q) => { own = `http://${q.headers.host}`; return [200, page('Acme', `<main><h1>Acme</h1>${long}<a href="/login">Sign in</a><a href="/secret">Members</a><a href="/gone">Old page</a><a href="/a">Lift repair</a></main>`)]; },
+    '/a': page('Lift repair', `<main>${long}</main>`), '/b': page('Prices', `<main>${long}</main>`), '/login': page('Sign in', '<form></form>'), '/secret': [403, 'no'],
+    '/robots.txt': (q) => [200, `User-agent: *\nAllow: /\nSitemap: http://${q.headers.host}/sitemap.txt`], '/sitemap.txt': (q) => [200, ['', 'a', 'b'].map((x) => `http://${q.headers.host}/${x}`).join('\n')],
+  });
+  try {
+    const c = await crawl(s.url, { pages: 3 }); assert.deepEqual(c.pages.map((p) => p.url.replace(own, '')).sort(), ['/', '/a', '/b']);
+    const m = measured(await crawl(s.url, { pages: 8 })); assert.equal(m.sitemap.v, 1, m.sitemap.found);
+    const all = await crawl(s.url, { pages: 8 }); assert.deepEqual(all.refused.map((x) => x.status), [403]); assert.deepEqual(all.failed.map((x) => x.status), [404]);
+    assert.ok(!JSON.stringify(m['links-work'].bad).includes('/secret')); assert.ok(JSON.stringify(m['links-work'].bad).includes('/gone'));
+    assert.equal(measured(c)['found-by-links'].v, c.more ? null : measured(c)['found-by-links'].v);
+  } finally { s.close(); }
+});
+
+test('questions, names of links, dates and hidden links are read as a person reads them', () => {
+  const p = readPage('https://a.example/x', page('X', `<main><h2>When everything online can be made by AI, trust matters</h2>${long}<h2>What you may hear, and what is true</h2>${long}<h2>Who it is for</h2>${long}
+    <h2>How to wash a dog</h2>${long}<h2>What does it cost</h2>${long}<h2>Is my dog too old?</h2>${long}
+    <a href="/1"><svg><title>Algolia</title></svg></a><a href="/2" title="Flutter Favorite"><i></i></a><a href="/3" aria-hidden="true"></a><a href="/4"></a></main><aside><dl><dt>Last Updated</dt><dd>Feb 06, 2015</dd></dl></aside>`));
+  assert.deepEqual(answers(p).map((a) => a.q ?? a.question ?? a.text), ['How to wash a dog', 'What does it cost', 'Is my dog too old?']);
+  assert.deepEqual(p.links.map((l) => l.text), ['Algolia', 'Flutter Favorite', '']); assert.ok(p.dated);
+  assert.ok(!readPage('https://a.example/y', page('Y', '<main><p>Since 2015 we repair 12 lifts a day, version 1.2.3.</p></main>')).dated);
+});
+
+test('the name of a site comes from the part of the title that is also in its address', () => {
+  const b = (host, title, meta = {}) => brandOf({ host, pages: [{ url: `https://${host}/`, title, meta, schema: [], links: [] }], first: `https://${host}/` });
+  assert.equal(b('rubygems.org', 'RubyGems.org | your community gem host'), 'RubyGems.org'); assert.equal(b('crates.io', 'crates.io: Rust Package Registry'), 'crates.io');
+  assert.equal(b('nodejs.org', 'Node.js — Run JavaScript Everywhere'), 'Node.js'); assert.equal(b('acme.example', 'Lift repair in Pune | Acme Lifts'), 'Acme Lifts');
+  assert.equal(b('pypi.org', 'Welcome', { 'og:site_name': 'PyPI' }), 'PyPI');
+});
+
+test('a site that is empty without JavaScript: read in a browser for SEO, held at 40 for GEO', async (t) => {
+  const { browser } = await import('../skills/arcvance/scripts/visibility/crawl.mjs'); if (!browser()) return t.skip('no browser on this computer');
+  const app = (title, body) => page(title, `<div id="r"></div><script>document.getElementById('r').innerHTML=${JSON.stringify(body)}</script>`);
+  const s = await serve({ '/': app('Acme', `<main><h1>Acme Lifts</h1>${long}<a href="/a">Lift repair</a></main>`), '/a': app('Lift repair', `<main><h1>Lift repair</h1>${long}</main>`) });
+  try {
+    const c = await crawl(s.url, { pages: 4 }); assert.equal(c.pages.length, 2, 'the link that a script made was followed');
+    assert.ok(c.pages.every((p) => p.html.words === 0 && p.words > 40)); assert.equal(measured(c)['no-js'].v, 0);
+    const geo = score(measure('geo', c), 'geo'); assert.ok(geo.score <= 40, String(geo.score)); assert.equal(score(measure('seo', c), 'seo').cap, undefined);
+    assert.deepEqual(access(c).filter((x) => x.readable).map((x) => x.id).sort(), ['gemini', 'google']);
+  } finally { s.close(); }
+});
+
+test('an opening that names its subject stands alone, and a page of questions needs no list', () => {
+  const at = (first, body = '') => ({ pages: [readPage('https://a.example/', page('A', `<main><h2>Repairs</h2><p>${first}</p>${body}</main>`))], known: {}, first: 'https://a.example/', host: 'a.example', origin: 'https://a.example', sitemap: { pages: [] }, robots: { ok: true, text: '' } });
+  const v = (c, id) => { const k = CHECKS.find((x) => x.id === id); return k.run(c, c.pages).v; };
+  assert.equal(v(at('This is the preferred way to repair.'), 'stands-alone'), 0); assert.equal(v(at('It does this too.'), 'stands-alone'), 0);
+  assert.equal(v(at('This independent package covers every lift in Pune.'), 'stands-alone'), 1);
+  const faq = ['What does it cost?', 'Is it fast?', 'Who is it for?'].map((q) => `<h2>${q}</h2>${long}`).join('');
+  assert.equal(v(at('Acme repairs lifts.', faq), 'lists-tables'), 1); assert.equal(v(at('Acme repairs lifts.', long.repeat(3)), 'lists-tables'), 0);
 });

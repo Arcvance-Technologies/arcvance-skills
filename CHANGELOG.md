@@ -9,6 +9,7 @@ All notable changes to `@arcvance-technologies/skills` are listed here. The proj
 A security check of every commit, six skills for existing projects, three for being found, one for bugs, a faster `/grill`, and fixes from a full review of 0.1.4. **If you are building with 0.1.4, update:** a build could be called finished when it was not.
 
 ### Added
+- **Choose your skills.** `npx @arcvance-technologies/skills@latest` now asks: everything, or mark the ones you want. `add seo geo`, `remove fix` and `list` do it by name, and `update` keeps your choice. Each skill brings only its own files; the hooks come only with Arc Pilot.
 - **`/arcvance-secure`** reads every commit on GitHub (all branches, tags and pull requests) for leaked keys and `.env` files, then packages, risky code, GitHub settings, Docker and the live site. It says where to cancel each key and never shows a value. `guard on` stops a commit that holds one.
 - **`/arcvance-audit`** rates any codebase, also one somebody else built: safety, tests, structure, packages, and where to start.
 - **`/arcvance-launch`** helps to put a product online and says ready or not. A backup, a way back and an alarm count only with a date and what was seen.
@@ -25,6 +26,7 @@ A security check of every commit, six skills for existing projects, three for be
 - **A promise, not a compliment.** The verdict is at most "Not proven" until someone has committed to use the product for real, and before the first ticket Arc Pilot suggests finding one or two such users and writes the message to send them. You can still build at once. `/grill` says after the first round whether to go on or to prove it first, and ends with what to settle before building and what can wait until launch.
 
 ### Changed
+- **SEO, AEO and GEO judge real websites fairly.** Tried on nine public sites and corrected: a firewall's "are you human?" page is never rated as yours, pages built by JavaScript are read in a browser as Google does, and a site that is empty without JavaScript is held at 40 for GEO, because most AI crawlers do not run it. A missing link is reported only when the whole site was read, "sign in first" is not a broken page, text sitemaps and visible dates count, and headings that ask nothing are no longer questions.
 - **`/grill` is quick and goes to the end.** The first questions come in the chat within seconds, without an agent or web search. It then walks from today to your goal and asks wherever it would have to guess. `/grill deep` looks up facts first, as before.
 - **Every skill uses less.** Agents have an effort limit and only the tools they need. A developer reads one brief instead of every plan file. The shared guide to asking is half as long. Arc Pilot sends far fewer messages per ticket, and question rounds are saved from a file.
 - **Small features stay small.** A feature with 8 must requirements or fewer now gets 1 to 4 short tickets, each something people can use, written by the faster model. Before, it also got a ticket that only recorded today's behaviour and a separate QA ticket.

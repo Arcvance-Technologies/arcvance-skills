@@ -5,6 +5,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { CHOICES, needed } from '../bin/arcvance.mjs';
 import { next } from '../scripts/version.mjs';
 import { notes } from '../scripts/notes.mjs';
 
@@ -192,4 +193,47 @@ test('the public package holds the whole plugin and nothing else', () => {
   const walk = (d) => fs.readdirSync(path.join(repo, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
   for (const f of ['bin', '.claude-plugin', 'agents', 'hooks', 'skills'].flatMap(walk)) assert.ok(files.includes(f), `${f} is missing from the package`);
   for (const f of files) assert.match(f, /^(bin|\.claude-plugin|agents|hooks|skills)\/|^(package\.json|README\.md|LICENSE)$/, `${f} should not be published`);
+});
+
+const skillsOf = (r) => fs.readdirSync(path.join(r.claude, 'skills')).filter((s) => fs.existsSync(path.join(r.claude, 'skills', s, 'SKILL.md'))).sort();
+const saved = (r) => JSON.parse(fs.readFileSync(path.join(r.claude, 'arcvance-skills.json'), 'utf8')).skills;
+
+test('each skill can be installed alone, with everything it needs and nothing of the pilot', { skip }, async () => {
+  const seen = new Set();
+  for (const c of CHOICES) {
+    const files = needed([c.name]); files.forEach((f) => seen.add(f));
+    for (const s of c.skills) assert.ok(files.includes(`skills/${s}/SKILL.md`) && (s === 'arcvance' || files.includes(`agents/${s.replace(/^(arcvance|arc)-/, '')}.md`)), `${c.name}: ${s}`);
+    if (c.name !== 'arcvance') assert.ok(!files.includes('skills/arcvance/SKILL.md'), c.name);
+    for (const f of files) {
+      const text = fs.readFileSync(path.join(repo, f), 'utf8');
+      if (f.endsWith('.mjs')) for (const [, to] of text.matchAll(/from '(\.{1,2}\/[^']+)'/g)) assert.ok(files.includes(path.posix.join(path.posix.dirname(f), to)), `${c.name}: ${f} needs ${to}`);
+      if (f.endsWith('.md')) for (const [, to] of text.matchAll(/arcvance\/((?:scripts|references)\/[\w./-]+\.(?:mjs|md))/g)) assert.ok(files.includes(`skills/arcvance/${to}`), `${c.name}: ${f} names ${to}`);
+    }
+  }
+  const all = needed(CHOICES.map((c) => c.name)); assert.deepEqual(all.filter((f) => !seen.has(f)), [], 'a file that no choice brings along');
+  const r = run(['add', 'seo']); assert.equal(r.status, 0, r.stderr); assert.deepEqual(skillsOf(r), ['arcvance-seo']);
+  assert.ok(!fs.existsSync(path.join(r.claude, 'settings.json')), 'hooks belong to the pilot');
+  const go = spawnSync(process.execPath, [path.join(r.claude, 'skills/arcvance/scripts/visibility.mjs'), '--help'], { encoding: 'utf8' }); assert.equal(go.status, 0, go.stderr);
+  assert.match(fs.readFileSync(path.join(r.claude, 'skills/arcvance-seo/SKILL.md'), 'utf8'), /Not installed here: `\/arcvance`.*add arcvance`/);
+});
+
+test('the choice is kept, grows with add and shrinks with remove', { skip }, () => {
+  const r = run(['add', '/arcvance-seo,GEO', 'arcvance-fix']); const go = (...a) => { const x = run(a, { project: r.project }); assert.equal(x.status, 0, x.stderr); return x; };
+  assert.deepEqual(saved(r), ['seo', 'geo', 'fix']);
+  go(); go('update'); assert.deepEqual(saved(r), ['seo', 'geo', 'fix'], 'no terminal, no question, same choice');
+  go('add', 'arcvance'); assert.ok(skillsOf(r).includes('arc-brd')); assert.ok(JSON.parse(fs.readFileSync(path.join(r.claude, 'settings.json'), 'utf8')).hooks.Stop);
+  assert.match(go('remove', 'explain').stdout, /part of arcvance/); assert.ok(skillsOf(r).includes('explain'));
+  go('remove', 'arc-brd', 'fix', 'explain', 'questionnaire'); assert.deepEqual(skillsOf(r), ['arcvance-geo', 'arcvance-seo']);
+  assert.doesNotMatch(fs.existsSync(path.join(r.claude, 'settings.json')) ? fs.readFileSync(path.join(r.claude, 'settings.json'), 'utf8') : '', /arc\.mjs/);
+  assert.match(go('list').stdout, /\[x\] seo[\s\S]*\[ \] secure/);
+  assert.match(go('remove', 'grill').stdout, /Nothing was changed/);
+  go('--all'); assert.equal(saved(r), 'all'); assert.equal(skillsOf(r).length, 30);
+  go('remove', ...CHOICES.map((c) => c.name)); assert.ok(!fs.existsSync(path.join(r.claude, 'arcvance-skills.json')));
+});
+
+test('a wrong name, a name without a command and an install from before the choice', { skip }, () => {
+  const wrong = run(['add', 'seoo']); assert.equal(wrong.status, 1); assert.match(wrong.stderr, /no skill is called seoo.*seo, aeo, geo/); assert.ok(!fs.existsSync(wrong.claude));
+  for (const a of [['add'], ['remove'], ['seo'], ['add', 'seo', '--fast']]) assert.equal(run(a).status, 1, a.join(' '));
+  const r = run([]); const f = path.join(r.claude, 'arcvance-skills.json'); const m = JSON.parse(fs.readFileSync(f, 'utf8')); delete m.skills; m.version = '0.1.4'; fs.writeFileSync(f, JSON.stringify(m));
+  assert.equal(run(['update'], { project: r.project }).status, 0); assert.equal(skillsOf(r).length, 30, 'an older install had everything and keeps it');
 });

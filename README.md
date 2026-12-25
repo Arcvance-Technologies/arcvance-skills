@@ -28,7 +28,31 @@ You need [Claude Code](https://code.claude.com/docs) and [Node.js](https://nodej
 npx @arcvance-technologies/skills@latest
 ```
 
-Run it in your project folder (or anywhere inside its git repository). It puts everything into the project itself, so you can see, edit and commit every file:
+Run it in your project folder (or anywhere inside its git repository). It asks which skills you want: everything, or only the ones you mark.
+
+```
+Mark the skills you want:
+  [ ] arcvance       Build a product from an idea, start to finish
+  [x] seo            Be found in Google and Bing
+> [x] geo            Be named by ChatGPT, Claude, Gemini and Perplexity
+  [ ] secure         Find leaked keys in every commit, and open doors
+```
+
+Know what you want already? Name it:
+
+```bash
+npx @arcvance-technologies/skills@latest add seo aeo geo
+```
+
+| Name | What it is for |
+|---|---|
+| `arcvance` | Build a product from an idea, start to finish: Arc Pilot, its 14 steps, retro, explain and questionnaire |
+| `seo` `aeo` `geo` | Be found in search, be the direct answer, be named by AI assistants |
+| `secure` `audit` `launch` `care` `access` | Check a project, put it online, look after it |
+| `content` `quote` | Write website pages, write a quotation |
+| `fix` `grill` `explain` `questionnaire` | Fix a bug, test a plan, explain simply, ask somebody else |
+
+The files go into the project itself, so you can see, edit and commit every one. With everything installed:
 
 ```
 your-project/
@@ -45,14 +69,22 @@ Nothing is installed for your whole computer. Commit `.claude/` and everyone who
 
 | To | Run |
 |---|---|
-| Install into this project | `npx @arcvance-technologies/skills@latest` |
-| Update to the newest version | `npx @arcvance-technologies/skills@latest update` |
-| Remove from this project | `npx @arcvance-technologies/skills@latest uninstall` |
+| Choose and install | `npx @arcvance-technologies/skills@latest` |
+| Install everything, no question | `npx @arcvance-technologies/skills@latest --all` |
+| Add skills later | `npx @arcvance-technologies/skills@latest add secure fix` |
+| Take skills out | `npx @arcvance-technologies/skills@latest remove fix` |
+| See all skills and which you have | `npx @arcvance-technologies/skills@latest list` |
+| Update the ones you have | `npx @arcvance-technologies/skills@latest update` |
+| Remove all from this project | `npx @arcvance-technologies/skills@latest uninstall` |
 | Install into another folder | `npx @arcvance-technologies/skills@latest --dir path/to/project` |
 | See the installed version | `npx @arcvance-technologies/skills --version` |
 | See every option | `npx @arcvance-technologies/skills --help` |
 
 Update replaces only the files it added. If you had edited one, it says so and keeps your version in `.claude/arcvance-backup/`. A skill or agent of the same name that did not come from here is never overwritten (`--force` replaces it). Uninstalling removes only the files it added and its hooks, and never touches your `.arcvance` folder.
+
+Without a terminal (a script or CI) nothing is asked: a new project gets everything, an existing one keeps its choice.
+
+> Use this command, not `npx skills add`: the skills work with their own agents and shared scripts, which only this installer puts in place.
 
 > Up to 0.1.1 this was installed as a plugin for the whole computer. Running 0.1.2 or later removes that plugin, so the commands are not listed twice.
 

@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const SOURCE = fileURLToPath(new URL('../', import.meta.url));
@@ -16,14 +17,40 @@ const BACKUPS = 'arcvance-backup'; // in .claude/: files you had edited, kept wh
 const OURS = '.claude/skills/arcvance/scripts/arc.mjs'; // how our hooks are told apart from the project's own
 // Up to 0.1.1 this was a Claude Code plugin installed for the whole computer; that copy is removed.
 const OLD_HOME = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'arcvance-plugin');
+
+// What can be chosen: name, what it is for, how it is called, and the skills that come with it.
+const PHASES = fs.readdirSync(path.join(SOURCE, 'skills')).filter((n) => n.startsWith('arc-'));
+export const CHOICES = [
+  ['arcvance', 'Build a product from an idea, start to finish', '/arcvance your idea', ['arcvance', ...PHASES, 'retro', 'explain', 'questionnaire']],
+  ['seo', 'Be found in Google and Bing', '/arcvance-seo https://your-site.com'],
+  ['aeo', 'Be the direct answer in search and voice', '/arcvance-aeo https://your-site.com'],
+  ['geo', 'Be named by ChatGPT, Claude, Gemini and Perplexity', '/arcvance-geo https://your-site.com'],
+  ['secure', 'Find leaked keys in every commit, and open doors', '/arcvance-secure'],
+  ['audit', 'Rate any codebase', '/arcvance-audit'],
+  ['launch', 'Go online, with a way back', '/arcvance-launch'],
+  ['care', 'Monthly health check of a live site', '/arcvance-care https://your-site.com'],
+  ['access', 'Can everyone use your site?', '/arcvance-access https://your-site.com'],
+  ['content', 'Write website pages from your real facts', '/arcvance-content'],
+  ['quote', 'Turn a client request into a quotation', '/arcvance-quote'],
+  ['fix', 'Find and fix a bug for good', '/arcvance-fix what goes wrong'],
+  ['grill', 'Questions that test a plan before you build', '/grill your plan', ['grill']],
+  ['explain', 'Say it again in plain words', '/explain', ['explain']],
+  ['questionnaire', 'Questions to send to somebody else', '/questionnaire', ['questionnaire']],
+].map(([name, what, call, skills = [`arcvance-${name}`]]) => ({ name, what, call, skills }));
+const NPX = 'npx @arcvance-technologies/skills@latest';
+
 const HELP = `Arcvance Skills ${version}: add the skills to this project for Claude Code.
 
-  install     add them to the project, or bring them up to date (the default)
-  update      same as install
-  uninstall   remove them from the project (your .arcvance folder stays)
-              files you edited are copied to .claude/arcvance-backup first
-  --dir <folder>   the project (default: the git repository you are in, else this folder)
-  --force          replace skills or agents of the same name that did not come from here
+  (nothing)          in a terminal, asks which skills you want; elsewhere installs all of them
+  add <skill ...>    add only these, for example: add seo aeo geo
+  remove <skill ...> take these out again
+  list               every skill you can choose, and which ones you have
+  update             bring the skills you have up to date
+  uninstall          remove them all from the project (your .arcvance folder stays)
+                     files you edited are copied to .claude/arcvance-backup first
+  --all              every skill, without asking
+  --dir <folder>     the project (default: the git repository you are in, else this folder)
+  --force            replace skills or agents of the same name that did not come from here
   --version, --help
 
 Files go to <project>/.claude/skills, .claude/agents and .claude/settings.json (hooks).`;
@@ -52,21 +79,102 @@ const writeJson = (f, v) => { fs.mkdirSync(path.dirname(f), { recursive: true })
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 const TEXT = /\.(md|mjs|js|json|html|css|txt)$/;
 
+// The names somebody typed (seo, arcvance-seo, /arcvance-seo, arc-brd) as names from CHOICES.
+export function chosen(words) {
+  const unknown = []; const out = new Set();
+  for (const w of words.flatMap((x) => x.split(',')).filter(Boolean)) {
+    const n = w.toLowerCase().replace(/^\//, '');
+    const c = CHOICES.find((x) => x.name === n || x.name === n.replace(/^arcvance-/, '')) ?? CHOICES.find((x) => x.skills.includes(n));
+    if (n === 'pilot' || n === 'arc-pilot') out.add('arcvance'); else if (c) out.add(c.name); else unknown.push(w);
+  }
+  if (unknown.length) throw new Error(`no skill is called ${unknown.join(', ')}. You can choose from: ${CHOICES.map((c) => c.name).join(', ')}`);
+  return CHOICES.filter((c) => out.has(c.name)).map((c) => c.name);
+}
+
+// The files the chosen skills need: their own folder, their agent, and from the shared folder (skills/arcvance)
+// only the guides and scripts that these mention, directly or through each other.
+export function needed(names) {
+  const rel = (f) => path.relative(SOURCE, f).split(path.sep).join('/');
+  const every = [...walk(path.join(SOURCE, 'skills')), ...walk(path.join(SOURCE, 'agents'))].map(rel);
+  if (names.length === CHOICES.length) return every;
+  const skills = new Set(CHOICES.filter((c) => names.includes(c.name)).flatMap((c) => c.skills));
+  const shared = every.filter((f) => /^skills\/arcvance\/(scripts|references)\//.test(f));
+  const take = new Set(); const queue = [];
+  const add = (f) => { if (every.includes(f) && !take.has(f)) { take.add(f); queue.push(f); } };
+  for (const f of every) if (skills.has(f.split('/')[1]) && f.startsWith('skills/')) add(f);
+  for (const n of skills) add(`agents/${n.replace(/^(arcvance|arc)-/, '')}.md`);
+  while (queue.length) {
+    const f = queue.shift(); if (!TEXT.test(f)) continue;
+    const text = fs.readFileSync(path.join(SOURCE, f), 'utf8');
+    for (const [, a] of text.matchAll(/arcvance-skills:([a-z]+)/g)) add(`agents/${a}.md`);
+    if (f.endsWith('.mjs')) {
+      for (const [, to] of text.matchAll(/['"](\.{1,2}\/[\w./-]+)['"]/g)) add(path.posix.normalize(path.posix.join(path.posix.dirname(f), to)));
+      for (const [, name] of text.matchAll(/['"]([\w-]+\.(?:webp|png|svg|json|md|html|mjs))['"]/g)) add(`${path.posix.dirname(f)}/${name}`);
+    } else for (const [name] of text.matchAll(/(?:[\w-]+\/)*[\w-]+\.(?:mjs|md)\b/g)) shared.filter((x) => x.endsWith(`/${name.replace(/^.*?((?:scripts|references)\/)/, '$1')}`)).forEach(add);
+  }
+  return [...take];
+}
+
 // Every file to write: its path inside .claude/ -> { data, mode }, worked out before anything is touched.
-function plan() {
-  const files = new Map();
-  const add = (to, from) => {
+function plan(names) {
+  const files = new Map(); const have = new Set(CHOICES.filter((c) => names.includes(c.name)).flatMap((c) => c.skills));
+  const others = CHOICES.filter((c) => !have.has(c.skills[0])).map((c) => ({ name: c.name, call: `/${c.skills[0]}` }));
+  for (const rel of needed(names)) {
+    const from = path.join(SOURCE, rel); const to = rel.startsWith('agents/') ? `agents/arcvance-${path.basename(rel)}` : rel;
     let data = fs.readFileSync(from);
     if (TEXT.test(from)) {
       let text = rewrite(data.toString('utf8'));
       if (to.startsWith('agents/')) text = text.replace(/^name: ([a-z]+)$/m, 'name: arcvance-$1').replace(/^(---\n[\s\S]*?\n---\n)/, (head) => `${head}\n${FROM_ROOT}\n`);
+      // A skill that points to one the owner did not choose must not send them to a command that is not there.
+      if (to.endsWith('/SKILL.md')) {
+        const missing = others.filter((o) => new RegExp(`${o.call}(?![\\w-])`).test(text));
+        if (missing.length) text = `${text.trimEnd()}\n\nNot installed here: ${missing.map((o) => `\`${o.call}\``).join(', ')}. Name one only with how to add it: \`${NPX} add ${missing.map((o) => o.name).join(' ')}\`.\n`;
+      }
       data = Buffer.from(text);
     }
     files.set(to, { data, mode: fs.statSync(from).mode & 0o777 });
-  };
-  for (const f of walk(path.join(SOURCE, 'skills'))) add(path.relative(SOURCE, f).split(path.sep).join('/'), f);
-  for (const f of walk(path.join(SOURCE, 'agents'))) add(`agents/arcvance-${path.basename(f)}`, f);
+  }
   return files;
+}
+
+// A list in the terminal: arrows move, Space marks, Enter goes on. Returns null when it is left with Esc or Ctrl+C.
+function menu(title, items, { many = false, marked = [] } = {}) {
+  const { stdin, stdout } = process; const on = new Set(marked); let at = 0; let drawn = 0; let hint = '';
+  const wide = Math.max(...items.map((i) => i.label.length));
+  const draw = () => {
+    // A low terminal shows a part of the list that moves along.
+    const fit = Math.min(items.length, Math.max(3, (stdout.rows || 24) - title.split('\n').length - 2)); const from = Math.min(Math.max(0, at - fit + 2), items.length - fit);
+    const lines = [...title.split('\n'), ...items.map((i, n) => `${n === at ? '>' : ' '} ${many ? (on.has(i.value) ? '[x] ' : '[ ] ') : ''}${i.label.padEnd(wide)}  ${i.text ?? ''}`).slice(from, from + fit), hint || (many ? 'Arrows: move   Space: mark   A: all or none   Enter: install   Esc: cancel' : 'Arrows: move   Enter: choose   Esc: cancel')];
+    const room = Math.max(20, (stdout.columns || 80) - 1); // a line that wraps would break the redraw
+    if (drawn) stdout.write(`\x1b[${drawn}A\x1b[J`);
+    stdout.write(lines.map((l, n) => { const t = l.trimEnd().slice(0, room); return n === at - from + title.split('\n').length ? `\x1b[1m${t}\x1b[22m` : t; }).join('\n') + '\n'); drawn = lines.length;
+  };
+  return new Promise((done) => {
+    const end = (v) => { stdin.off('keypress', key); stdin.setRawMode(false); stdin.pause(); stdout.write('\x1b[?25h'); done(v); };
+    const key = (ch, k = {}) => {
+      hint = '';
+      if (k.name === 'escape' || (k.ctrl && k.name === 'c')) return end(null);
+      if (k.name === 'up' || ch === 'k') at = (at + items.length - 1) % items.length;
+      else if (k.name === 'down' || ch === 'j') at = (at + 1) % items.length;
+      else if (many && k.name === 'space') { const v = items[at].value; if (!on.delete(v)) on.add(v); }
+      else if (many && ch?.toLowerCase() === 'a') { if (on.size === items.length) on.clear(); else items.forEach((i) => on.add(i.value)); }
+      else if (k.name === 'return' || k.name === 'enter') { if (!many) return end(items[at].value); if (on.size) return end(items.map((i) => i.value).filter((v) => on.has(v))); hint = 'Nothing is marked yet. Press Space to mark a skill, or A for all.'; }
+      return draw();
+    };
+    readline.emitKeypressEvents(stdin); stdin.setRawMode(true); stdin.resume(); stdin.on('keypress', key); stdout.write('\x1b[?25l'); draw();
+  });
+}
+
+async function askWhich(have) {
+  const all = CHOICES.map((c) => c.name);
+  const first = await menu(`\nArcvance Skills ${version}. Which skills do you want in this project?`, [
+    ...(have ? [{ value: 'keep', label: 'Update', text: have.length === all.length ? 'every skill, as now' : `the ones you have: ${have.join(', ')}` }] : []),
+    ...(have?.length === all.length ? [] : [{ value: 'all', label: 'Everything', text: 'all skills, from idea to live product' }]),
+    { value: 'pick', label: 'Let me choose', text: 'mark the ones you want' },
+  ]);
+  if (first === null || first === 'keep') return first && have;
+  if (first === 'all') return all;
+  return menu('\nMark the skills you want:', CHOICES.map((c) => ({ value: c.name, label: c.name, text: c.what })), { many: true, marked: have ?? [] });
 }
 
 // The list of files is read from the project, which may be someone else's: only plain paths inside our two folders
@@ -163,16 +271,16 @@ function removeOldPlugin() {
   if (market || had) console.log('Removed the older plugin install (0.1.1 and before) from this computer.');
 }
 
-function main(argv) {
+async function main(argv) {
   const args = [...argv];
   if (args.includes('--help') || args.includes('-h')) return console.log(HELP);
   if (args.includes('--version') || args.includes('-v')) return console.log(version);
-  const force = args.includes('--force');
-  if (force) args.splice(args.indexOf('--force'), 1);
+  const flag = (name) => { const i = args.indexOf(name); if (i >= 0) args.splice(i, 1); return i >= 0; };
+  const force = flag('--force'); const every = flag('--all'); const quiet = flag('--yes') || flag('-y');
   const at = args.indexOf('--dir');
   const dir = at >= 0 ? args.splice(at, 2)[1] : null;
-  const command = args[0] ?? 'install';
-  if (dir === undefined || args.length > 1 || !['install', 'update', 'uninstall'].includes(command)) throw new Error(`not understood: ${argv.join(' ')}\n\n${HELP}`);
+  const command = args[0] ?? 'install'; const names = args.slice(1); const takes = ['add', 'remove'].includes(command);
+  if (dir === undefined || args.some((a) => a.startsWith('-')) || (names.length && !takes) || !['install', 'add', 'remove', 'list', 'update', 'uninstall'].includes(command)) throw new Error(`not understood: ${argv.join(' ')}\n\n${HELP}`);
 
   const root = projectRoot(dir);
   if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) throw new Error(`${root} is not a folder`);
@@ -184,9 +292,30 @@ function main(argv) {
   const before = all.filter((rel) => listed(rel) && inside(root, path.join(claudeDir, rel)));
   if (before.length < all.length) console.log(`Left alone: ${all.length - before.length} path(s) in ${MANIFEST} that are not Arcvance files in this project.`);
   const settingsFile = path.join(claudeDir, 'settings.json');
+  // Before 0.1.5 there was no choice, so an install without a list has every skill.
+  const have = before.length ? (Array.isArray(manifest.skills) ? CHOICES.map((c) => c.name).filter((n) => manifest.skills.includes(n)) : CHOICES.map((c) => c.name)) : null;
+  if (command === 'list') {
+    console.log(`Arcvance Skills ${version}. [x] is in ${root}\n`);
+    const wide = Math.max(...CHOICES.map((c) => c.name.length));
+    for (const c of CHOICES) console.log(`  ${have?.includes(c.name) ? '[x]' : '[ ]'} ${c.name.padEnd(wide)}  ${c.what}`);
+    return console.log(`\nAdd some:  ${NPX} add seo aeo geo\nAdd all:   ${NPX} --all`);
+  }
+  if (takes && !names.length) throw new Error(`name at least one skill, for example: ${command} seo geo. See them with: list`);
   readSettings(settingsFile);
 
-  if (command === 'uninstall') {
+  let want = CHOICES.map((c) => c.name);
+  if (command === 'add' && !every) want = want.filter((n) => chosen(names).includes(n) || have?.includes(n));
+  else if (command === 'remove') {
+    if (!have) throw new Error(`Arcvance Skills is not in ${root}`);
+    const out = chosen(names); const gone = out.filter((n) => have.includes(n)); if (!gone.length) return console.log(`Not installed here: ${out.join(', ')}. Nothing was changed.`);
+    want = have.filter((n) => !out.includes(n));
+  } else if (command !== 'uninstall' && !every) {
+    if (command === 'install' && !quiet && !process.env.CI && process.stdin.isTTY && process.stdout.isTTY) {
+      want = await askWhich(have); if (!want) return console.log('Nothing was changed.');
+    } else if (have) want = have;
+  }
+
+  if (command === 'uninstall' || !want.length) {
     const kept = backUp(claudeDir, manifest, before, null);
     removeFiles(claudeDir, before);
     setHooks(settingsFile, false);
@@ -195,7 +324,12 @@ function main(argv) {
     return console.log(`Arcvance Skills is removed from ${root}. Your .arcvance folder is untouched.${kept ? `\nYou had edited ${kept.edited.length} file(s); copies are in ${kept.to}` : ''}`);
   }
 
-  const files = plan();
+  // What comes with a chosen skill is chosen too.
+  const come = new Set(CHOICES.filter((c) => want.includes(c.name)).flatMap((c) => c.skills));
+  const staying = command === 'remove' ? chosen(names).filter((n) => come.has(CHOICES.find((c) => c.name === n).skills[0])) : [];
+  want = CHOICES.filter((c) => come.has(c.skills[0])).map((c) => c.name);
+  if (staying.length) console.log(`${staying.join(' and ')} ${staying.length === 1 ? 'stays: it is' : 'stay: they are'} part of arcvance.`);
+  const files = plan(want);
   const targets = [...files.keys()].sort();
   const known = new Set(before);
   const clash = [...new Set(targets.filter((t) => {
@@ -211,7 +345,7 @@ function main(argv) {
   const kept = backUp(claudeDir, manifest, before, files);
   // The list is saved before the files, so an install that is interrupted can simply be run again.
   const hashes = Object.fromEntries(targets.map((t) => [t, hash(files.get(t).data)]));
-  writeJson(manifestFile, { name: '@arcvance-technologies/skills', version, files: [...new Set([...targets, ...before])].sort(), hashes });
+  writeJson(manifestFile, { name: '@arcvance-technologies/skills', version, skills: want.length === CHOICES.length ? 'all' : want, files: [...new Set([...targets, ...before])].sort(), hashes });
   // Replaced whole, so a file dropped from a newer version does not linger.
   removeFiles(claudeDir, before);
   for (const [to, { data, mode }] of files) {
@@ -221,23 +355,25 @@ function main(argv) {
     fs.writeFileSync(out, data);
     fs.chmodSync(out, mode);
   }
-  setHooks(settingsFile, true);
-  writeJson(manifestFile, { name: '@arcvance-technologies/skills', version, files: targets, hashes });
+  // The hooks keep a run of Arc Pilot going; without it they would have nothing to do.
+  const pilot = want.includes('arcvance');
+  if (pilot || fs.existsSync(settingsFile)) setHooks(settingsFile, pilot);
+  writeJson(manifestFile, { name: '@arcvance-technologies/skills', version, skills: want.length === CHOICES.length ? 'all' : want, files: targets, hashes });
   if (newer(manifest.version, version)) console.log(`Note: this project had the newer version ${manifest.version}; it now has ${version}. For the newest, run npx @arcvance-technologies/skills@latest`);
   if (kept) {
     console.log(manifest.hashes ? `You had edited ${kept.edited.length} file(s), and the update replaced them:\n  ${kept.edited.join('\n  ')}\nYour versions are in ${kept.to}`
       : `The version before this one kept no record of your edits, so the ${kept.edited.length} file(s) that changed were copied to ${kept.to}. If you never edited them, delete that folder.`);
   }
   removeOldPlugin();
-  const skills = new Set(targets.filter((t) => t.startsWith('skills/')).map((t) => t.split('/')[1]));
+  const skills = targets.filter((t) => t.endsWith('/SKILL.md')).length; const agents = targets.filter((t) => t.startsWith('agents/')).length;
+  const some = want.length < CHOICES.length; const calls = CHOICES.filter((c) => want.includes(c.name)).map((c) => c.call);
   console.log(`\nArcvance Skills ${version} is in ${claudeDir}
-  skills/          ${skills.size} skills, each with its SKILL.md
-  agents/          ${targets.filter((t) => t.startsWith('agents/')).length} agents, named arcvance-<name>
-  settings.json    hooks that keep a run going
-Commit .claude/ to share them with your team. Restart Claude Code in this project, then run: /arcvance your idea
-To let it work without a permission click at every step, switch to auto mode in Claude Code (Shift+Tab).`);
+  skills/          ${skills === 1 ? '1 skill' : `${skills} skills, each`} with its SKILL.md${some ? `: ${want.join(', ')}` : ''}
+  agents/          ${agents} ${agents === 1 ? `agent, ${targets.find((t) => t.startsWith('agents/')).slice(7, -3)}` : 'agents, named arcvance-<name>'}${pilot ? '\n  settings.json    hooks that keep a run going' : ''}
+Commit .claude/ to share them with your team. Restart Claude Code in this project, then run:${some ? calls.slice(0, 4).map((c) => `\n  ${c}`).join('') : ' /arcvance your idea'}${pilot ? '\nTo let it work without a permission click at every step, switch to auto mode in Claude Code (Shift+Tab).' : ''}
+${some ? `More skills: ${NPX} list` : `Want only some of them? ${NPX} remove <skill ...>, or run it in a terminal and choose.`}`);
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { main(process.argv.slice(2)); } catch (e) { console.error(`error: ${e.message}`); process.exitCode = 1; }
+  try { await main(process.argv.slice(2)); } catch (e) { console.error(`error: ${e.message}`); process.exitCode = 1; }
 }

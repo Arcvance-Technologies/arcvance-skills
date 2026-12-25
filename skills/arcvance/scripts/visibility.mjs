@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { crawl, readFiles, rendered, get, isLocal } from './visibility/crawl.mjs';
+import { crawl, readFiles, get, isLocal } from './visibility/crawl.mjs';
 import { KINDS, measure, score, access, brandOf, namesOf, prompt, grade, noindex } from './visibility/checks.mjs';
 import { ask, hasClaudeCode, kit, pasted, tally } from './visibility/engines.mjs';
 import { checkReview, RATINGS } from './visibility/review.mjs';
@@ -61,10 +61,8 @@ async function audit(o) {
   const isFile = !/^https?:/i.test(target) && fs.existsSync(target);
   const c = isFile ? readFiles(target, { pages: limit }) : await crawl(target, { pages: limit, log });
   if (!c.pages.length) stop('No page could be read, so there is nothing to rate.');
-  // Pages that look empty: does their text come from JavaScript?
-  if (!c.files) for (const p of c.pages.filter((x) => x.words < 40 && x.scripts).slice(0, 3)) { log(`opening ${p.url} in a browser: its HTML is almost empty`); const r = rendered(p.url); if (r) p.shown = r.words; }
   if (o.speed && !c.files && !isLocal(new URL(c.first).hostname)) { log('asking Google PageSpeed Insights'); c.vitals = await pagespeed(c.first); }
-  const checks = measure(kind, c); const result = score(checks);
+  const checks = measure(kind, c); const result = score(checks, kind);
   const date = new Date().toISOString().slice(0, 10);
   const name = c.host.replace(/[^\w.-]+/g, '-');
   const parent = path.join(BASE(), name);
@@ -73,7 +71,7 @@ async function audit(o) {
   fs.mkdirSync(path.join(dir, 'pages'), { recursive: true });
   // The report is for people; the raw text of a client's site does not belong in git.
   if (!fs.existsSync(path.join(BASE(), '.gitignore'))) write(path.join(BASE(), '.gitignore'), 'pages/\naudit.json\n');
-  c.pages.forEach((p, i) => { p.file = `pages/${String(i + 1).padStart(2, '0')}.md`; write(path.join(dir, p.file), `Page: ${p.url}\nTitle: ${p.title}\nDescription: ${p.description}\n\n${p.blocks.map((b) => (b.kind === 'h' ? `${'#'.repeat(b.level)} ${b.text}` : b.kind === 'li' ? `- ${b.text}` : b.text)).join('\n\n') || p.text}\n`); });
+  c.pages.forEach((p, i) => { p.file = `pages/${String(i + 1).padStart(2, '0')}.md`; write(path.join(dir, p.file), `Page: ${p.url}\nTitle: ${p.title}\nDescription: ${p.description}\n${p.html ? `Without JavaScript this page has ${p.html.words} words. Below is what a browser shows.\n` : ''}\n${p.blocks.map((b) => (b.kind === 'h' ? `${'#'.repeat(b.level)} ${b.text}` : b.kind === 'li' ? `- ${b.text}` : b.text)).join('\n\n') || p.text}\n`); });
   const old = before && readJson(path.join(before, 'audit.json'));
   const d = { kind, date, limit, brand: o.brand ?? brandOf(c), also: o.also ? o.also.split(',').map((s) => s.trim()) : [], audit: c, checks, result, access: access(c), before: old ? { dir: before, date: old.date, score: old.final ?? old.result.score, failed: old.checks.filter((k) => k.gain > 0).map((k) => k.id) } : null };
   write(path.join(dir, 'audit.json'), d);
@@ -87,6 +85,8 @@ function show(dir, d) {
   const t = total({ result: d.result, review: d.reviewed });
   console.log(`dir: ${path.relative(process.cwd(), dir) || '.'}\n${KINDS[d.kind]} for ${d.brand}: ${t.score}/100, ${grade(t.score)}${t.review === null ? ' (measured part only)' : ` (measured ${t.measured}, content ${t.review})`}${d.before ? `; ${d.before.score} on ${d.before.date}` : ''}`);
   console.log(`${d.audit.pages.length} pages read, ${d.result.tested} of ${d.result.all} tests possible`);
+  if (d.result.cap) console.log(`Held at ${d.result.cap.max}: ${d.result.cap.why}`);
+  if (d.audit.walled?.length) console.log(`Not rated: ${d.audit.walled.length} page(s) answered with a bot check instead of the page`);
   for (const a of d.result.areas) console.log(`  ${a.label}: ${a.score}`);
   const todo = d.checks.filter((k) => k.gain > 0).sort((a, b) => b.gain - a.gain);
   console.log(todo.length ? 'To fix, biggest first:' : 'Every test passed.');

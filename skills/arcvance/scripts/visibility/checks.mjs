@@ -39,8 +39,9 @@ const of = (r, good) => `${r.n - r.bad.length} of ${r.n} pages ${good}`;
 const directives = (p) => `${p.robots},${p.headerRobots}`;
 const noindex = (p) => /\b(noindex|none)\b/.test(directives(p));
 const muted = (p) => /nosnippet|max-snippet:\s*0\b/.test(directives(p));
-const QUESTION = /^(how|what|why|when|where|who|which|can|could|do|does|did|is|are|was|will|would|should|may|has|have)\b/i;
-const isQuestion = (s) => /[?？؟]\s*$/.test(s) || (QUESTION.test(s) && s.split(' ').length > 2);
+const QUESTION = /^(how (to|much|many|long|often|far|fast|big|old|soon|can|could|do|does|did|is|are|was|will|would|should)|(what|why|when|where|who|which)( (?!(it|they|we|you|he|she|this|that|there|i) )\p{L}+)? (is|are|was|were|do|does|did|can|could|will|would|should|has|have|to)|(can|could|do|does|did|is|are|will|would|should|may|has|have) (i|you|we|they|it|he|she|there|this|that|the|an?|my|your|our)) /iu;
+// "How to wash a dog" asks; "Who it is for" and "When everything is made by AI, ..." do not.
+const isQuestion = (s) => /[?？؟]\s*$/.test(s) || (QUESTION.test(s) && s.split(' ').length > 2 && !/[.,:;!]/.test(s));
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const cut = (s, n = 90) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 const site = (c) => c.first ?? c.target;
@@ -57,10 +58,11 @@ export function answers(p) {
   return out;
 }
 const numbers = (p) => (p.text.match(/(?:[₹$€£]\s?\d[\d,.]*|\d[\d,.]*\s?(?:%|percent|km|kg|cm|mm|gb|mb|hours?|hrs?|minutes?|mins?|days?|weeks?|months?|years?|users?|customers?|people|projects?|clients?|countries|million|billion|lakh|crore|x)\b)/gi) ?? []).length;
-const LOOSE = /^(it|this|that|these|those|they|he|she|here|there|such|as mentioned|as above)\b/i;
+// "This is why" points back; "This independent package covers" names what it is about.
+const LOOSE = /^(it|they|he|she|here|there|such|as mentioned|as above|(this|that|these|those)(?! \p{L}+ \p{L}+ (is|are|has|have|covers?|helps?|works?|shows?|lets?|gives?|makes?)\b))\b/iu;
 
 // The text is in the HTML itself. A short page without scripts is only short.
-const inHtml = (p) => p.words >= 40 || !p.scripts || (p.shown !== undefined && (p.shown < 40 || p.words >= p.shown / 2));
+const inHtml = (p) => !p.html && (p.words >= 40 || !p.scripts || (p.shown !== undefined && (p.shown < 40 || p.words >= p.shown / 2)));
 
 export const CHECKS = [
   // ── Reach ──
@@ -77,10 +79,10 @@ export const CHECKS = [
     run: (c) => { const r = share(c.pages, (p) => !muted(p) && !/nocache|noarchive/.test(directives(p)), (p) => directives(p).split(',').filter((x) => /snippet|cache|archive/.test(x)).join(' ').trim()); return { ...r, found: of(r, 'may be quoted') }; },
     fix: 'Remove nosnippet, max-snippet:0, nocache and noarchive from pages you want quoted.' },
   { id: 'no-js', area: 'reach', w: [6, 8, 10], basis: 'practice', src: 'essentials', label: 'The text is there without JavaScript', why: 'Google can run JavaScript, later than it reads HTML. Do not count on AI crawlers to run it: a page whose text arrives by script may look empty to them.',
-    run: (c) => { const r = share(c.pages, inHtml, (p) => (p.shown !== undefined ? `${p.words} words in the HTML, ${p.shown} after JavaScript` : `only ${p.words} words in the HTML`)); return { ...r, found: of(r, 'show their text in the HTML') }; },
+    run: (c) => { const r = share(c.pages, inHtml, (p) => (p.shown !== undefined ? `${p.html?.words ?? p.words} words in the HTML, ${p.shown} after JavaScript` : `only ${p.words} words in the HTML`)); return { ...r, found: of(r, 'show their text in the HTML') }; },
     fix: 'Render the page on the server or at build time, so its headings and text are in the HTML that is sent.' },
   { id: 'assistant-bots', area: 'reach', w: [0, 4, 12], basis: 'official', src: 'openai', label: 'AI search crawlers are allowed', why: 'ChatGPT, Claude and Perplexity each use their own search crawler. Blocked there, you are not shown in their search answers.', site: true,
-    run: (c) => { const r = robots(c.robots.text); const bots = ['chatgpt', 'claude', 'perplexity'].flatMap((a) => ASSISTANTS[a].must.map((b) => [b, ASSISTANTS[a].name])); const bad = bots.filter(([b]) => !r.allows(b, `${c.origin}/`)); return { v: 1 - bad.length / bots.length, bad: bad.map(([b, a]) => ({ url: `${c.origin}/robots.txt`, note: `${b} (${a}) is blocked` })), found: `${bots.length - bad.length} of ${bots.length} allowed in robots.txt. A firewall can still block them; that cannot be seen from outside` }; },
+    run: (c) => { const r = robots(c.robots.text); const bots = ['chatgpt', 'claude', 'perplexity'].flatMap((a) => ASSISTANTS[a].must.map((b) => [b, ASSISTANTS[a].name])); const bad = bots.filter(([b]) => !r.allows(b, `${c.origin}/`)); return { v: 1 - bad.length / bots.length, bad: bad.map(([b, a]) => ({ url: `${c.origin}/robots.txt`, note: `${b} (${a}) is blocked` })), found: `${bots.length - bad.length} of ${bots.length} allowed in robots.txt. ${c.walled?.length ? `${count(c.walled.length, 'page')} answered us with a bot check, so your firewall may stop them too` : 'A firewall can still block them; that cannot be seen from outside'}` }; },
     fix: 'Allow OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot and Perplexity-User in robots.txt, and check the bot settings of your firewall or CDN. Training crawlers (GPTBot, ClaudeBot) are a separate choice.' },
   { id: 'google-extended', area: 'reach', w: [0, 1, 4], basis: 'official', src: 'extended', label: 'Gemini may use the site for its answers', why: 'Google-Extended also decides whether the Gemini app may look things up on your site. It does not change Google Search.', site: true,
     run: (c) => { const ok = robots(c.robots.text).allows('Google-Extended', `${c.origin}/`); return { v: ok ? 1 : 0, bad: ok ? [] : [{ url: `${c.origin}/robots.txt`, note: 'Google-Extended is blocked' }], found: ok ? 'Allowed' : 'Blocked' }; },
@@ -95,7 +97,7 @@ export const CHECKS = [
     run: (c) => { const bad = []; if (!c.https) bad.push({ url: c.origin, note: 'not https' }); for (const x of c.variants ?? []) if (x.status && x.status < 400 && new URL(x.ends).origin !== c.origin) bad.push({ url: x.asked, note: `stays at ${new URL(x.ends).origin}` }); return { v: !c.https ? 0 : bad.length ? 0.5 : 1, bad, found: bad.length ? 'More than one address answers' : 'Every variant that answers leads to one https address' }; },
     fix: 'Redirect every variant to one https address with a permanent (301 or 308) redirect.' },
   { id: 'lost', area: 'reach', w: [2, 0, 0], basis: 'official', src: 'essentials', label: 'A missing page says it is missing', why: 'If unknown addresses answer 200, search engines index empty pages.', site: true,
-    run: (c) => ({ v: [404, 410].includes(c.lost) ? 1 : 0, bad: [404, 410].includes(c.lost) ? [] : [{ url: `${c.origin}/(made-up address)`, note: `answers ${c.lost}` }], found: `A made-up address answers ${c.lost}` }),
+    run: (c) => ({ v: [404, 410].includes(c.lost) ? 1 : [0, 401, 403, 429].includes(c.lost) ? null : 0, bad: [404, 410].includes(c.lost) ? [] : [{ url: `${c.origin}/(made-up address)`, note: `answers ${c.lost}` }], found: `A made-up address answers ${c.lost}` }),
     fix: 'Return status 404 for pages that do not exist, with a helpful page.' },
   { id: 'links-work', area: 'reach', w: [4, 1, 1], basis: 'official', src: 'essentials', label: 'Links inside the site work', why: 'Broken links waste visitors and crawlers.', live: true,
     run: (c) => { const dead = Object.entries(c.known).filter(([, s]) => s === 0 || s >= 400); const from = (u) => c.pages.find((p) => p.links.some((l) => l.href.split('#')[0] === u))?.url; const n = Object.keys(c.known).length; return { v: dead.length ? Math.max(0, 1 - (dead.length / n) * 5) : 1, bad: dead.map(([u, s]) => ({ url: u, note: `answer ${s || 'none'}${from(u) ? `, linked from ${from(u)}` : ''}` })), found: dead.length ? `${count(dead.length, 'broken link')} among ${n} addresses` : `All ${n} addresses work` }; },
@@ -134,10 +136,10 @@ export const CHECKS = [
     run: (c) => { const imgs = c.pages.flatMap((p) => p.images.filter((x) => !x.decorative).map((x) => ({ url: p.url, x }))); const bad = imgs.filter((i) => i.x.alt === undefined); return { v: imgs.length ? 1 - bad.length / imgs.length : null, bad: bad.map((b) => ({ url: b.url, note: cut(b.x.src.split('/').pop() || 'image', 60) })), found: imgs.length ? `${imgs.length - bad.length} of ${imgs.length} images have alt text` : 'No images' }; },
     fix: 'Describe what each picture shows in a few words. Use alt="" for pure decoration.' },
   { id: 'link-words', area: 'content', w: [2, 1, 0], basis: 'official', src: 'essentials', label: 'Links say where they go', why: '“Click here” tells neither people nor search engines what is behind it.', live: true,
-    run: (c) => { const all = c.pages.flatMap((p) => p.links.filter((l) => l.inMain).map((l) => ({ url: p.url, l }))); const bad = all.filter(({ l }) => !l.text || /^(click here|here|read more|learn more|more|this|link|details|view)[\s.>→…]*$/i.test(l.text)); return { v: all.length ? Math.max(0, 1 - bad.length / all.length) : null, bad: bad.map((b) => ({ url: b.url, note: `“${b.l.text || 'no text'}” to ${cut(b.l.href, 60)}` })), found: all.length ? `${all.length - bad.length} of ${all.length} links are clear` : 'No links in the text' }; },
+    run: (c) => { const all = c.pages.flatMap((p) => p.links.filter((l) => l.inMain && (l.text || l.href.split('#')[0] !== p.url)).map((l) => ({ url: p.url, l }))); const bad = all.filter(({ l }) => !l.text || /^(click here|here|read more|learn more|more|this|link|details|view)[\s.>→…]*$/i.test(l.text)); return { v: all.length ? Math.max(0, 1 - bad.length / all.length) : null, bad: bad.map((b) => ({ url: b.url, note: `“${b.l.text || 'no text'}” to ${cut(b.l.href, 60)}` })), found: all.length ? `${all.length - bad.length} of ${all.length} links are clear` : 'No links in the text' }; },
     fix: 'Use the name of the page behind the link as its text.' },
   { id: 'found-by-links', area: 'content', w: [2, 0, 1], basis: 'official', src: 'essentials', label: 'Every page is linked', why: 'Search engines find pages through links. A page only in the sitemap looks unimportant.', live: true,
-    run: (c) => { if (c.pages.length < 2) return { v: null, bad: [], found: 'One page only' }; const linked = new Set(c.pages.flatMap((p) => p.links.filter((l) => l.href.split('#')[0] !== p.url).map((l) => l.href.split('#')[0]))); const r = share(c.pages.filter((p) => p.url !== c.first && p.url !== `${c.origin}/`), (p) => linked.has(p.url) || linked.has(p.asked), () => 'no read page links here'); return { ...r, found: of(r, 'are linked from another page') }; },
+    run: (c) => { if (c.pages.length < 2) return { v: null, bad: [], found: 'One page only' }; if (c.more) return { v: null, bad: [], found: `Only ${c.pages.length} pages of a larger site were read, so a missing link proves nothing` }; const linked = new Set(c.pages.flatMap((p) => p.links.filter((l) => l.href.split('#')[0] !== p.url).map((l) => l.href.split('#')[0]))); const r = share(c.pages.filter((p) => p.url !== c.first && p.url !== `${c.origin}/`), (p) => linked.has(p.url) || linked.has(p.asked), () => 'no read page links here'); return { ...r, found: of(r, 'are linked from another page') }; },
     fix: 'Link to it from a related page or the menu.' },
 
   // ── Answers ──
@@ -148,10 +150,10 @@ export const CHECKS = [
     run: (c, t) => { const q = t.flatMap((p) => answers(p).map((a) => ({ ...a, url: p.url }))); const bad = q.filter((a) => !a.answer || (a.answer.kind === 'p' && (a.answer.words > 70 || a.answer.words < 10))); return { v: q.length ? 1 - bad.length / q.length : 0, bad: bad.map((a) => ({ url: a.url, note: `“${cut(a.question, 70)}”: ${a.answer ? `first paragraph has ${a.answer.words} words` : 'no text right below'}` })), found: q.length ? `${q.length - bad.length} of ${q.length} questions are answered straight away` : 'No question is asked and answered on the pages read' }; },
     fix: 'Start each answer with one short paragraph that would make sense if it were read out alone.' },
   { id: 'says-what-it-is', area: 'answers', w: [1, 5, 5], basis: 'practice', src: 'bing', label: 'The start says what this is', why: 'An assistant needs one plain sentence such as “X is a … for …” to describe you correctly.', site: 'home', english: true,
-    run: (c) => { const h = home(c); const start = h.blocks.filter((b) => b.kind !== 'h').slice(0, 6).map((b) => b.text).concat(h.description); const s = start.find((x) => /\b(is|are)\s+(an?|the|one of|your)\s+\w+/i.test(x) || /\b(we|\p{Lu}[\w&.-]+)\s+(help|helps|build|builds|make|makes|offer|offers|provide|provides|sell|sells|design|designs|develop|develops)\b/u.test(x)); return { v: s ? 1 : 0, bad: s ? [] : [{ url: h.url, note: 'no sentence near the top says what this is and who it is for' }], found: s ? `“${cut(s, 140)}”` : 'Not found near the top of the first page' }; },
+    run: (c) => { const h = home(c); const start = h.blocks.filter((b) => b.kind !== 'h').slice(0, 6).map((b) => b.text).concat(h.description); const s = start.find((x) => /^(an?|the)\s+(\p{L}[\p{L}-]*\s+){1,6}(for|that|which|to)\b/iu.test(x) || /^(\S+\s+){1,7}(is|are)\s+(an?|the|one of|your)\s+\w+/i.test(x) || /^(\S+\s+){0,6}(we|\p{Lu}[\w&.-]+)\s+(help|helps|build|builds|make|makes|offer|offers|provide|provides|sell|sells|design|designs|develop|develops)\b/u.test(x)); return { v: s ? 1 : 0, bad: s ? [] : [{ url: h.url, note: 'no sentence near the top says what this is and who it is for' }], found: s ? `“${cut(s, 140)}”` : 'Not found near the top of the first page' }; },
     fix: 'Put one sentence near the top: “<Name> is a <kind of thing> that <does what> for <whom>.”' },
   { id: 'lists-tables', area: 'answers', w: [0, 4, 2], basis: 'practice', src: 'bing', label: 'Lists and tables where they help', why: 'Steps, prices and comparisons are easier to lift from a list or a table than from a paragraph.', texts: true,
-    run: (c, t) => { const r = share(t.filter((p) => p.words >= 300), (p) => p.blocks.some((b) => b.kind === 'table') || p.blocks.filter((b) => b.kind === 'li').length >= 3, () => 'long text with no list or table'); return { ...r, found: r.n ? of(r, 'of 300 words or more use one') : 'No long pages' }; },
+    run: (c, t) => { const r = share(t.filter((p) => p.words >= 300), (p) => p.blocks.some((b) => b.kind === 'table') || p.blocks.filter((b) => b.kind === 'li').length >= 3 || answers(p).length >= 3, () => 'long text with no list or table'); return { ...r, found: r.n ? of(r, 'of 300 words or more use one') : 'No long pages' }; },
     fix: 'Turn steps into a numbered list and comparisons or prices into a table.' },
   { id: 'short-paragraphs', area: 'answers', w: [1, 3, 1], basis: 'practice', src: 'bing', label: 'Short paragraphs', why: 'One idea per paragraph is easier to read and to quote. Over 100 words usually hides several.', texts: true,
     run: (c, t) => { const all = t.flatMap((p) => p.blocks.filter((b) => b.kind === 'p').map((b) => ({ url: p.url, b }))); const bad = all.filter((x) => x.b.words > 100); return { v: all.length ? Math.max(0, 1 - (bad.length / all.length) * 3) : null, bad: bad.map((x) => ({ url: x.url, note: `${x.b.words} words: “${cut(x.b.text, 60)}”` })), found: `${all.length - bad.length} of ${all.length} paragraphs are 100 words or less` }; },
@@ -171,7 +173,7 @@ export const CHECKS = [
     run: (c, t) => { const has = (p) => p.blocks.some((b) => b.kind === 'blockquote') || /[“"][^”"]{40,}[”"]/.test(p.text); const n = t.filter(has).length; return { v: t.length ? Math.min(1, n / Math.max(1, t.length * 0.2)) : null, bad: n ? [] : [{ url: site(c), note: 'no quotation on the pages read' }], found: `${count(n, 'page')} with a quotation` }; },
     fix: 'Add a real sentence from a customer or expert, with their name and role and their permission.' },
   { id: 'dates', area: 'cite', w: [1, 3, 4], basis: 'practice', src: 'bing', label: 'Pages show their date', why: 'A visible date lets people and assistants judge whether the text is still true.', texts: true,
-    run: (c, t) => { const r = share(t, (p) => p.dated, () => 'no date'); return { ...r, v: r.v === null ? null : Math.min(1, r.v / 0.6), found: of(r, 'show when they were written or updated') }; },
+    run: (c, t) => { const h = home(c); const list = t.length > 1 ? t.filter((p) => p !== h) : t; const r = share(list, (p) => p.dated, () => 'no date'); return { ...r, v: r.v === null ? null : Math.min(1, r.v / 0.6), found: of(r, 'show when they were written or updated') }; },
     fix: 'Show “Updated <date>” on articles, guides, prices and policies, and change it only when the text really changes.' },
 
   // ── Entity ──
@@ -182,7 +184,7 @@ export const CHECKS = [
     run: (c) => { const o = org(c); const miss = o ? ['name', 'url', 'logo', 'sameAs'].filter((k) => !o[k] || (Array.isArray(o[k]) && !o[k].length)) : []; return { v: o ? 1 - miss.length / 4 : 0, bad: o && !miss.length ? [] : [{ url: site(c), note: o ? `missing ${miss.join(', ')}` : 'no Organization, LocalBusiness or Person block' }], found: o ? `${o.name}${miss.length ? `, but ${miss.join(', ').replace('sameAs', 'links to your profiles (sameAs)')} missing` : ', complete'}` : 'Not found' }; },
     fix: 'Add an Organization (or LocalBusiness) block on the home page with name, url, logo and sameAs links to profiles you own.' },
   { id: 'authors', area: 'entity', w: [1, 3, 4], basis: 'practice', src: 'essentials', label: 'Articles name their author', why: 'Google asks “who created this?”. A named person with a reason to know is easier to trust.', texts: true,
-    run: (c, t) => { const list = t.filter((p) => p.draft || /\/(blog|news|articles?|guides?|posts?|insights|learn|resources)\/[^/]+/.test(p.url) || p.schema.some((s) => types(s).some((x) => /Article|BlogPosting/.test(x)))); const r = share(list, (p) => p.authored, () => 'no author'); return { ...r, found: r.n ? of(r, 'name an author') : 'No articles among the pages read' }; },
+    run: (c, t) => { const list = t.filter((p) => p.draft || /\/(blog|news|articles?|guides?|posts?|insights|learn|resources)\/[^/]+/.test(p.url) || p.schema.filter((s) => types(s).some((x) => /Article|BlogPosting/.test(x))).length === 1); const r = share(list, (p) => p.authored, () => 'no author'); return { ...r, found: r.n ? of(r, 'name an author') : 'No articles among the pages read' }; },
     fix: 'Show the author’s name and why they know the subject, and add it to the Article block.' },
   { id: 'about-contact', area: 'entity', w: [1, 3, 4], basis: 'practice', src: 'essentials', label: 'It is clear who is behind it', why: 'An about page and a way to reach you show that a real organisation stands behind the text.', site: true,
     run: (c) => { const all = c.pages.flatMap((p) => p.links.map((l) => `${l.href} ${l.text}`)).concat(c.pages.map((p) => p.url)).join('\n'); const about = /about|company|who-we-are|\bteam\b|our-story/i.test(all); const contact = /contact|support|get-in-touch/i.test(all) || c.pages.some((p) => /[\w.+-]+@[\w-]+\.\w{2,}|\+\d[\d\s-]{8,}/.test(p.text)); return { v: (about + contact) / 2, bad: [!about && 'no about page linked', !contact && 'no contact page, e-mail or phone found'].filter(Boolean).map((note) => ({ url: site(c), note })), found: [about ? 'about page' : 'no about page', contact ? 'contact' : 'no contact'].join(', ') }; },
@@ -202,15 +204,23 @@ export const CHECKS = [
     fix: 'Open the PageSpeed Insights report and start with the largest item it names.' },
 ];
 
-const org = (c) => c.pages.flatMap((p) => p.schema).filter((s) => types(s).some((t) => /Organization|LocalBusiness|Corporation|Store|Restaurant|Person|Business$/.test(t)) && s.name).sort((a, b) => Object.keys(b).length - Object.keys(a).length)[0];
+const org = (c) => c.pages.flatMap((p) => p.schema).filter((s) => types(s).some((t) => /Organization|LocalBusiness|Corporation|Store|Restaurant|Person|Business$/.test(t)) && s.name).sort((a, b) => types(a).includes('Person') - types(b).includes('Person') || Object.keys(b).length - Object.keys(a).length)[0];
 const home = (c) => c.pages.find((p) => p.url === `${c.origin}/`) ?? c.pages[0];
-export const brandOf = (c) => { const h = home(c); return org(c)?.name ?? h.meta['og:site_name'] ?? (h.title.split(/\s[|–—·:-]\s/).pop() || c.host); };
+export const brandOf = (c) => {
+  const h = home(c); const o = org(c); if (o) return o.name; if (h.meta['og:site_name']) return h.meta['og:site_name'];
+  // Of "RubyGems.org | your community gem host", the part that is also in the address is the name.
+  const parts = h.title.split(/\s+[|–—·-]\s+|:\s+/).map((x) => x.trim()).filter(Boolean); const flat = (x) => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const label = c.files ? '' : flat(c.host.split(':')[0].replace(/^www\./, '').split('.')[0]);
+  const own = parts.find((x) => label.length > 2 && x.split(/\s+/).length <= 5 && (flat(x).includes(label) || (flat(x).length > 2 && label.includes(flat(x)))));
+  const last = parts.at(-1) ?? ''; return own ?? (last && last.split(/\s+/).length <= 4 ? last : c.host);
+};
 
 // The names an answer may use for the site: "Acme Technologies Pvt Ltd" is also "Acme Technologies", and "Acme" when the address is acme.com.
 export const namesOf = (d) => {
   const short = d.brand.replace(/[,.]?\s+(inc|llc|ltd|limited|pvt|private|gmbh|corp|corporation|co|plc)\.?(?=\s|$)/gi, '').trim();
   const label = d.audit.files ? '' : d.audit.host.split(':')[0].replace(/^www\./, '').split('.').slice(-3, -1).find((x) => x.length > 3 && d.brand.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').includes(x.replace(/-/g, ''))) ?? '';
-  return [...new Set([d.brand, short, label, ...d.also])].filter((n) => n.length > 2);
+  const called = d.audit.files || !d.audit.pages?.length ? '' : home(d.audit)?.meta?.['og:site_name'] ?? '';
+  return [...new Set([d.brand, short, label, called, ...d.also])].filter((n) => n.length > 2);
 };
 
 export const KINDS = { seo: 'SEO', aeo: 'AEO', geo: 'GEO' };
@@ -233,22 +243,26 @@ export function measure(kind, c) {
     return { id: k.id, area: k.area, label: k.label, why: k.why, basis: k.basis, src: k.src, weight: w, v, status: status(v), found: r.found, bad: r.bad ?? [], fix: k.fix, next: r.next };
   });
 }
-export function score(checks) {
+// Most AI crawlers do not run JavaScript. Where they get an empty page, good headings help nobody, so the rating is held down.
+export function score(checks, kind) {
   const t = checks.filter((k) => k.v !== null); const total = t.reduce((a, k) => a + k.weight, 0);
   const n = total ? (t.reduce((a, k) => a + k.weight * k.v, 0) / total) * 100 : 0;
   const areas = Object.entries(AREAS).map(([id, label]) => { const l = t.filter((k) => k.area === id); const w = l.reduce((a, k) => a + k.weight, 0); return l.length ? { id, label, score: Math.round((l.reduce((a, k) => a + k.weight * k.v, 0) / w) * 100), weight: Math.round((w / total) * 100) } : null; }).filter(Boolean);
   for (const k of checks) k.gain = k.v === null ? 0 : +(((k.weight * (1 - k.v)) / total) * 100).toFixed(1);
-  return { score: Math.round(n), areas, tested: t.length, all: checks.length };
+  const js = checks.find((k) => k.id === 'no-js'); const cap = kind === 'geo' && js && js.v !== null && js.v < 0.5 && n > 40 ? { max: 40, why: 'most pages are empty without JavaScript, and most AI crawlers do not run it' } : undefined;
+  if (cap) js.gain = +Math.max(js.gain, n + js.gain - cap.max).toFixed(1);
+  return { score: cap ? cap.max : Math.round(n), cap, areas, tested: t.length, all: checks.length };
 }
 
 // What each assistant can reach, from robots.txt and the pages themselves.
 export function access(c) {
   const r = robots(c.robots?.text ?? '');
-  const readable = c.pages.filter((p) => p.words && inHtml(p) && !noindex(p)).length;
+  // Google also reads what appears after JavaScript ran; the others mostly do not.
+  const readable = (id) => c.pages.filter((p) => p.words && (inHtml(p) || (p.html && ['google', 'gemini'].includes(id))) && !noindex(p)).length;
   return Object.entries(ASSISTANTS).map(([id, a]) => ({
     id, name: a.name, src: a.src,
     bots: a.must.map((b) => ({ bot: b, ok: c.files ? null : r.allows(b, `${c.origin}/`) })), training: a.training.map((b) => ({ bot: b, ok: c.files ? null : r.allows(b, `${c.origin}/`) })),
-    readable, pages: c.pages.length, quotable: c.pages.filter((p) => !(id === 'copilot' ? /nocache|noarchive|nosnippet/.test(directives(p)) : ['google', 'gemini'].includes(id) && muted(p))).length,
+    readable: readable(id), pages: c.pages.length, quotable: c.pages.filter((p) => !(id === 'copilot' ? /nocache|noarchive|nosnippet/.test(directives(p)) : ['google', 'gemini'].includes(id) && muted(p))).length,
   }));
 }
 
