@@ -1,6 +1,6 @@
 ---
 name: arcvance-fix
-description: Find and fix a bug for good. Makes it happen on command, proves the cause, fixes it and leaves a test. Use when something is broken, crashes, is slow or gives a wrong result, or for /arcvance-fix.
+description: "Find and fix a bug for good. Makes it happen on command, proves the cause, fixes it and leaves a test. Use when something is broken, crashes, is slow or gives a wrong result, or for /arcvance-fix."
 argument-hint: "What goes wrong, and what did you expect?"
 ---
 
@@ -13,8 +13,8 @@ The bug: $ARGUMENTS
 ## Run
 
 1. **Get the symptom**: what happens, what should happen, how to get there. Take it from the message, logs and code. Ask (AskUserQuestion) only what you need to see it happen and cannot find.
-2. **Plain or hidden?** Plain means the error names the line and one look shows why. Fix it here with steps 1, 4 and 5 of the method. Anything else goes to the `arcvance-skills:fix` agent: give it the symptom, the folder, the skills folder `${CLAUDE_SKILL_DIR}/..` and what was tried already. The search stays out of this chat. If it comes back unproven, start it once more with its notes and `model: opus`.
-3. **An Arcvance project** (`.arcvance/` exists): run `node "${CLAUDE_SKILL_DIR}/../arcvance/scripts/arc.mjs" why <file>:<line>` for the requirement behind the code. The fix must agree with it. If the rule itself is wrong, that is the owner's decision: ask.
+2. **Plain or hidden?** Plain means the error names the line and one look shows why. Fix it here with steps 1, 4 and 5 of the method. Anything else goes to the `arcvance-fix` agent: give it the symptom, the folder, the skills folder `${CLAUDE_SKILL_DIR}/files` and what was tried already. The search stays out of this chat. If it comes back unproven, start it once more with its notes and `model: opus`.
+3. **An Arcvance project** (`.arcvance/` exists): run `node "${CLAUDE_SKILL_DIR}/files/arcvance/scripts/arc.mjs" why <file>:<line>` for the requirement behind the code. The fix must agree with it. If the rule itself is wrong, that is the owner's decision: ask.
 4. **Report** in at most eight lines: the cause in plain words; the command that failed before and passes now; files changed; other bugs found nearby; what you could not check.
 5. **Not reproduced?** Say so plainly, list what was tried, and ask for the one thing that would show it (an exact input, a log, a recording). Do not offer a maybe-fix as a fix.
 
@@ -31,3 +31,11 @@ Commit only if they allowed it. Never push or deploy. Ask before anything that t
 After three failed ideas, stop and look again at step 1: the check may be showing another bug. Then say what you know and what you need.
 
 Leave passwords, keys and personal data out of commands, logs and the report: write `<hidden>`.
+
+## Agents in this skill
+
+The agents named here (`arcvance-fix`) are files in this skill, not installed agents. To start `arcvance-<name>`: use the Agent tool with `subagent_type` `general-purpose`, the `model` this skill names for it, or else the `model` at the top of its file, and a prompt that begins with exactly this, then what the step says to pass on:
+
+> Read `${CLAUDE_SKILL_DIR}/files/agents/arcvance-<name>.md` first: it is who you are and how you work. Use only the tools it lists. The skills folder is `${CLAUDE_SKILL_DIR}/files`.
+
+Send it later messages with SendMessage, as with any agent.

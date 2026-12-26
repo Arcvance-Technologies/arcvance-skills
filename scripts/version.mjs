@@ -2,7 +2,7 @@
 // One version in every file that has one. "npm run bump" goes 0.1.0 → 0.1.1; "npm run bump -- major" goes to 1.0.0.
 import fs from 'node:fs';
 
-const FILES = ['package.json', '.claude-plugin/plugin.json'];
+const FILES = ['package.json', 'src/.claude-plugin/plugin.json'];
 const root = new URL('../', import.meta.url);
 const read = (f) => fs.readFileSync(new URL(f, root), 'utf8');
 
@@ -18,5 +18,5 @@ export function next(version, step) {
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url))) {
   const version = next(JSON.parse(read('package.json')).version, process.argv[2] ?? 'patch');
   for (const f of FILES) fs.writeFileSync(new URL(f, root), read(f).replace(/("version":\s*")[^"]+(")/, `$1${version}$2`));
-  console.log(`version ${version}. Commit and push; people get it with "npx ... update".`);
+  console.log(`version ${version}. Run npm run build, commit and push; people get it with "npx skills update".`);
 }

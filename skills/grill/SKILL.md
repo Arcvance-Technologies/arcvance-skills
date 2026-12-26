@@ -1,6 +1,6 @@
 ---
 name: grill
-description: Interview me about any plan, idea or decision until we share one understanding. Quick by default; "deep" looks up facts first. Use /arcvance-skills:grill to stress-test your thinking outside the phases.
+description: "Interview me about any plan, idea or decision until we share one understanding. Quick by default; \"deep\" looks up facts first. Use /grill to stress-test your thinking outside the phases."
 argument-hint: "What plan or decision should I grill you on? Start with deep for research"
 disable-model-invocation: true
 ---
@@ -30,9 +30,17 @@ Right here in the chat: no agent, no web search, no other guide to read. The fir
 
 ## Deep
 
-`deep` is slower and costs more: an agent looks up facts (competitors, prices, laws) before it asks. Start the `arcvance-skills:grill` agent with the topic, this folder, the skills folder `${CLAUDE_SKILL_DIR}/..` and the answers so far, with the `modelThink` of `.arcvance/me.json` as its `model` when that is set. It returns question cards (`${CLAUDE_SKILL_DIR}/../arcvance/references/grilling.md`), one round at a time. Ask them as in step 3, send the answers back to the same agent with SendMessage, and repeat until it returns `frontier empty`.
+`deep` is slower and costs more: an agent looks up facts (competitors, prices, laws) before it asks. Start the `arcvance-grill` agent with the topic, this folder, the skills folder `${CLAUDE_SKILL_DIR}/files` and the answers so far, with the `modelThink` of `.arcvance/me.json` as its `model` when that is set. It returns question cards (`${CLAUDE_SKILL_DIR}/files/arcvance/references/grilling.md`), one round at a time. Ask them as in step 3, send the answers back to the same agent with SendMessage, and repeat until it returns `frontier empty`.
 
 ## End
 
-- Restate the shared understanding in six lines or fewer, what was not checked included. Sort what is still open into **before building** and **before launch**. Then ask: **That is right** (recommended), **Something is missing**. If a fact nobody checked could change the plan, name it and offer `/arcvance-skills:grill deep`.
-- Build, plan and write nothing until they confirm. With `.arcvance/`, settled terms go to `05-glossary.md` and hard-to-reverse decisions to `adr/`. A question they cannot answer alone: offer `/arcvance-skills:questionnaire`.
+- Restate the shared understanding in six lines or fewer, what was not checked included. Sort what is still open into **before building** and **before launch**. Then ask: **That is right** (recommended), **Something is missing**. If a fact nobody checked could change the plan, name it and offer `/grill deep`.
+- Build, plan and write nothing until they confirm. With `.arcvance/`, settled terms go to `05-glossary.md` and hard-to-reverse decisions to `adr/`. A question they cannot answer alone: offer `/questionnaire`.
+
+## Agents in this skill
+
+The agents named here (`arcvance-grill`) are files in this skill, not installed agents. To start `arcvance-<name>`: use the Agent tool with `subagent_type` `general-purpose`, the `model` this skill names for it, or else the `model` at the top of its file, and a prompt that begins with exactly this, then what the step says to pass on:
+
+> Read `${CLAUDE_SKILL_DIR}/files/agents/arcvance-<name>.md` first: it is who you are and how you work. Use only the tools it lists. The skills folder is `${CLAUDE_SKILL_DIR}/files`.
+
+Send it later messages with SendMessage, as with any agent.

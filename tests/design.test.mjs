@@ -6,13 +6,13 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { changedSince, checkDirections, checkOptions, checkPage, checkPlan, checkScreens, markShown, phaseProblems, planProblems, prints, ticketProblems, turnProblems } from '../skills/arcvance/scripts/design/check.mjs';
-import { differences, mapSize, spread, swatches } from '../skills/arcvance/scripts/design.mjs';
-import { contrast, makeTheme, productFiles, THEMES, tokensCss } from '../skills/arcvance/scripts/design/themes.mjs';
-import { hasBrowser } from '../skills/arcvance/scripts/check/browser.mjs';
+import { changedSince, checkDirections, checkOptions, checkPage, checkPlan, checkScreens, markShown, phaseProblems, planProblems, prints, ticketProblems, turnProblems } from '../src/skills/arcvance/scripts/design/check.mjs';
+import { differences, mapSize, spread, swatches } from '../src/skills/arcvance/scripts/design.mjs';
+import { contrast, makeTheme, productFiles, THEMES, tokensCss } from '../src/skills/arcvance/scripts/design/themes.mjs';
+import { hasBrowser } from '../src/skills/arcvance/scripts/check/browser.mjs';
 
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); const tool = path.join(repo, 'skills/arcvance/scripts/design.mjs');
-const TOKENS = tokensCss(makeTheme('hearth')); const kitFile = (f) => fs.readFileSync(path.join(repo, 'skills/arcvance/scripts/design', f), 'utf8');
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); const tool = path.join(repo, 'src/skills/arcvance/scripts/design.mjs');
+const TOKENS = tokensCss(makeTheme('hearth')); const kitFile = (f) => fs.readFileSync(path.join(repo, 'src/skills/arcvance/scripts/design', f), 'utf8');
 const draw = (body, css = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>x</title><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="kit.css"><style>${css}</style></head><body><main class="container section stack">${body}</main><script src="kit.js"></script></body></html>`;
 const HOME = '<h1>Pick a time</h1><p data-sample>Tomorrow 10:00</p><a class="btn" data-main href="S2.html">Book this time</a>';
 const DONE = '<h1>You are booked</h1><p>Number <b data-sample>4182</b></p><a class="btn" data-main href="S1.html">Back to start</a>';
@@ -113,7 +113,7 @@ test('pictures and PDFs, and a built screen beside the approved one', { skip: !h
 });
 
 test('through the real commands: no yes, no design; no comparison, no closed ticket', () => {
-  const script = path.join(repo, 'skills/arcvance/scripts/arc.mjs'); const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'arc-dcli-')); const env = { ...process.env, ARCVANCE_NO_OPEN: '1', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'user.email', GIT_CONFIG_VALUE_0: 'asha@example.com' };
+  const script = path.join(repo, 'src/skills/arcvance/scripts/arc.mjs'); const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'arc-dcli-')); const env = { ...process.env, ARCVANCE_NO_OPEN: '1', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'user.email', GIT_CONFIG_VALUE_0: 'asha@example.com' };
   const arc = (...a) => spawnSync(process.execPath, [script, ...a], { cwd, encoding: 'utf8', env }); const ok = (...a) => { const r = arc(...a); assert.equal(r.status, 0, r.stderr); return r.stdout; }; const no = (re, ...a) => { const r = arc(...a); assert.equal(r.status, 1, r.stdout); assert.match(r.stderr, re); };
   ok('config', 'tracker', 'local'); ok('new', 'groomly', 'book a groomer'); const folder = path.join(cwd, '.arcvance/groomly'); const made = idea(); fs.cpSync(made.dir, path.join(folder, 'design'), { recursive: true }); const dir = path.join(folder, 'design'); fs.writeFileSync(path.join(folder, '08-design.md'), '# Design\nShort.');
   for (const p of ['discover', 'reverse', 'market', 'ideas', 'brd', 'stack', 'system']) ok('skip', p, 'test'); ok('start', 'design'); no(/has not seen the looks/, 'done', 'design', '08-design.md', 'x');

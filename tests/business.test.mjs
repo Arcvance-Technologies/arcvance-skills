@@ -6,10 +6,10 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkQuote, checkSettings, count, needs, nice } from '../skills/arcvance/scripts/quote.mjs';
-import { checkDraft, numbers } from '../skills/arcvance/scripts/content.mjs';
+import { checkQuote, checkSettings, count, needs, nice } from '../src/skills/arcvance/scripts/quote.mjs';
+import { checkDraft, numbers } from '../src/skills/arcvance/scripts/content.mjs';
 
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); const S = (n) => path.join(repo, 'skills/arcvance/scripts', n);
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); const S = (n) => path.join(repo, 'src/skills/arcvance/scripts', n);
 const put = (d, f, t) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), typeof t === 'string' ? t : JSON.stringify(t)); }; const fresh = () => { const d = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'arc-biz-'))); spawnSync('git', ['init', '-q'], { cwd: d }); return d; }; const run = (d, n, ...a) => spawnSync(process.execPath, [S(n), ...a], { cwd: d, encoding: 'utf8' });
 const SET = { company: 'Rain Studio', contact: 'hi@rain.example', currency: 'INR', dayRate: 10000, people: 2, overhead: 20, tax: { name: 'GST', percent: 18 }, validDays: 30, terms: [] };
 const quote = () => ({ client: 'Paws', project: 'Booking site', date: '2026-01-31', price: 'fixed', goal: 'Customers book a wash by themselves, day and night.', requirements: [{ id: 'F1', text: 'Book a slot' }, { id: 'F2', text: 'Pay online' }], parts: [{ name: 'Booking', what: 'Customers pick a free time', done: 'A test booking shows up', covers: ['F1'], days: [2, 4, 9], why: 'two people at the same time' }, { name: 'Reminder', what: 'A message one day before', done: 'A test message arrives', covers: [], days: [1, 2, 3], why: 'the message service', optional: true }], excluded: [{ what: 'Online payment', why: 'Wanted later', covers: ['F2'] }, { what: 'Texts', why: 'Come from the client' }, { what: 'App', why: 'The site works on phones' }], assumptions: ['One shop, one time zone', 'Answers come within two days'], needsFromClient: ['Opening hours, before the start'], running: [], payments: [{ when: 'At the start', percent: 40 }, { when: 'When it is online', percent: 60 }] });

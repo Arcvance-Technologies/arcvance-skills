@@ -1,8 +1,25 @@
 ---
 name: arcvance
-description: Arc Pilot, the Arcvance lead skill. Takes a product idea end to end without stopping: checks if it exists worldwide, studies the top-rated product, sizes the market, invents what nobody offers, interviews for the product, the tech stack and the design, writes tickets and builds them. Use for /arcvance, or to start, continue or check an Arcvance idea.
+description: "Arc Pilot, the Arcvance lead skill. Takes a product idea end to end without stopping: checks if it exists worldwide, studies the top-rated product, sizes the market, invents what nobody offers, interviews for the product, the tech stack and the design, writes tickets and builds them. Use for /arcvance, or to start, continue or check an idea."
 effort: medium
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/scripts/arc.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/files/arcvance/scripts/arc.mjs" *)
+hooks:
+  PostToolUse:
+    - matcher: "AskUserQuestion"
+      hooks:
+        - type: command
+          command: "node \"${CLAUDE_PROJECT_DIR}/.claude/skills/arcvance/files/arcvance/scripts/arc.mjs\" hook"
+          timeout: 10
+  Stop:
+    - hooks:
+        - type: command
+          command: "node \"${CLAUDE_PROJECT_DIR}/.claude/skills/arcvance/files/arcvance/scripts/arc.mjs\" hook"
+          timeout: 20
+  SubagentStop:
+    - hooks:
+        - type: command
+          command: "node \"${CLAUDE_PROJECT_DIR}/.claude/skills/arcvance/files/arcvance/scripts/arc.mjs\" hook"
+          timeout: 20
 ---
 
 # Arc Pilot
@@ -11,9 +28,9 @@ Run phase after phase by yourself and keep going until the owner says stop. Paus
 
 The user's message: $ARGUMENTS
 
-- State tool, written `ARC` below: `node "${CLAUDE_SKILL_DIR}/scripts/arc.mjs"`. Type it in full, one command per call, no shell variable
+- State tool, written `ARC` below: `node "${CLAUDE_SKILL_DIR}/files/arcvance/scripts/arc.mjs"`. Type it in full, one command per call, no shell variable
 - **Many calls, one message.** Each message re-reads the whole chat, so send calls that don't need each other's result together, such as `ARC start` with its agent
-- Phase skills: `${CLAUDE_SKILL_DIR}/../arc-<phase>/SKILL.md`. Fixed questions: `${CLAUDE_SKILL_DIR}/references/standard-questions.md`
+- Phase skills: `${CLAUDE_SKILL_DIR}/files/arc-<phase>/SKILL.md`. Fixed questions: `${CLAUDE_SKILL_DIR}/files/arcvance/references/standard-questions.md`
 - Agents read their own skill. Open only `arc-setup` and `arc-implement` yourself.
 
 ## Start
@@ -47,7 +64,7 @@ Run `ARC next`: it works out the step from what is saved and prints one `NEXT` l
 
 **Models.** Every `NEXT` line ends with `[model <name>]`: pass exactly that as the Agent tool's `model`; `spec`, `accept` and `security` get the one a refusal names. Building picks per ticket. A model refused as unavailable: tell the user once, `ARC config modelThink sonnet` (or that tier), retry.
 
-**Agents.** Each phase has its own, `arcvance-skills:<phase>`, so reading and writing happen there. Its prompt: the job (`questions`, `write`, `change`), the skills folder `${CLAUDE_SKILL_DIR}/..`, the idea's folder, the request, the full `ARC` command, new answers. `discover` and `market` may run side by side. `tickets`: publishing to a tracker happens here after approval, per `arc-tickets/references/trackers.md`. `implement`: read `arc-implement/SKILL.md` and follow it here. One that died: start it again from its note.
+**Agents.** Each phase has its own, `arcvance-<phase>`, so reading and writing happen there. Its prompt: the job (`questions`, `write`, `change`), the skills folder `${CLAUDE_SKILL_DIR}/files`, the idea's folder, the request, the full `ARC` command, new answers. `discover` and `market` may run side by side. `tickets`: publishing to a tracker happens here after approval, per `arc-tickets/references/trackers.md`. `implement`: read `arc-implement/SKILL.md` and follow it here. One that died: start it again from its note.
 
 ## Questions
 
@@ -85,3 +102,13 @@ Send the answers, assumed ones too, to the same agent with SendMessage. It retur
 - Odd failures: `ARC doctor`. Settings: `ARC config <key> "<value>"` (`modelThink`, ...).
 
 When the owner stops: all is saved; `/clear`, then `/arcvance`, continues.
+
+## Agents in this skill
+
+The agents named here (`arcvance-accept`, `arcvance-brd`, `arcvance-design`, `arcvance-discover`, `arcvance-ideas`, `arcvance-implement`, `arcvance-market`, `arcvance-reverse`, `arcvance-review`, `arcvance-security`, `arcvance-setup`, `arcvance-spec`, `arcvance-stack`, `arcvance-system`, `arcvance-tickets`) are files in this skill, not installed agents. To start `arcvance-<name>`: use the Agent tool with `subagent_type` `general-purpose`, the `model` this skill names for it, or else the `model` at the top of its file, and a prompt that begins with exactly this, then what the step says to pass on:
+
+> Read `${CLAUDE_SKILL_DIR}/files/agents/arcvance-<name>.md` first: it is who you are and how you work. Use only the tools it lists. The skills folder is `${CLAUDE_SKILL_DIR}/files`.
+
+Send it later messages with SendMessage, as with any agent.
+
+Separate skills, perhaps not installed: `/retro`, `/arcvance-launch`. When one is not in your list of skills, name it only with how to add it: `npx skills@latest add arcvance/skills --skill <name>`.

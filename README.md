@@ -1,6 +1,6 @@
 # Arcvance Skills
 
-[![CI](https://github.com/Arcvance-Technologies/arcvance-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/Arcvance-Technologies/arcvance-skills/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/@arcvance-technologies/skills)](https://www.npmjs.com/package/@arcvance-technologies/skills) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![CI](https://github.com/Arcvance/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/Arcvance/skills/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 A set of Claude Code skills that takes a product idea from one sentence to working, tested code.
 
@@ -25,72 +25,48 @@ It runs from one step to the next on its own and keeps going until you say stop.
 You need [Claude Code](https://code.claude.com/docs) and [Node.js](https://nodejs.org) 18 or newer.
 
 ```bash
-npx @arcvance-technologies/skills@latest
+npx skills@latest add arcvance/skills
 ```
 
-Run it in your project folder (or anywhere inside its git repository). It asks which skills you want: everything, or only the ones you mark.
+Run it in your project folder. It shows every skill in four groups; mark the ones you want with Space, then press Enter. When it asks for the agent, choose **Claude Code**.
 
 ```
-Mark the skills you want:
-  [ ] arcvance       Build a product from an idea, start to finish
-  [x] seo            Be found in Google and Bing
-> [x] geo            Be named by ChatGPT, Claude, Gemini and Perplexity
-  [ ] secure         Find leaked keys in every commit, and open doors
+Select skills to install
+  Build A Product
+    [ ] arcvance            Arc Pilot: from an idea to tested code
+    [ ] retro
+  Check And Launch
+    [ ] arcvance-access  [ ] arcvance-audit  [ ] arcvance-care  [ ] arcvance-launch  [ ] arcvance-secure
+  Everyday Tools
+    [ ] arcvance-fix  [ ] arcvance-quote  [ ] explain  [ ] grill  [ ] questionnaire
+  Get Found
+    [ ] arcvance-content
+    [x] arcvance-seo        Be found in Google and Bing
+    [x] arcvance-aeo        Be the direct answer
+    [x] arcvance-geo        Be named by ChatGPT, Claude, Gemini and Perplexity
 ```
 
-Know what you want already? Name it:
+Want only SEO, AEO and GEO? Mark those three, or name them:
 
 ```bash
-npx @arcvance-technologies/skills@latest add seo aeo geo
+npx skills@latest add arcvance/skills --skill arcvance-seo arcvance-aeo arcvance-geo
 ```
 
-| Name | What it is for |
+Each skill brings everything it needs, so any of them works alone. `arcvance` holds the whole flow, its 14 steps included. Update with `npx skills@latest update`, take one out with `npx skills@latest remove arcvance-seo`. Then restart Claude Code in the project folder and run `/arcvance your idea`, or the skill you chose.
+
+> The skills are written for Claude Code. The `skills` command can copy them to other coding agents too, but they are not tested there.
+
+| Skill | What it is for |
 |---|---|
-| `arcvance` | Build a product from an idea, start to finish: Arc Pilot, its 14 steps, retro, explain and questionnaire |
-| `seo` `aeo` `geo` | Be found in search, be the direct answer, be named by AI assistants |
-| `secure` `audit` `launch` `care` `access` | Check a project, put it online, look after it |
-| `content` `quote` | Write website pages, write a quotation |
-| `fix` `grill` `explain` `questionnaire` | Fix a bug, test a plan, explain simply, ask somebody else |
+| `arcvance` | Build a product from an idea, start to finish: Arc Pilot, with its 14 steps |
+| `arcvance-seo` `arcvance-aeo` `arcvance-geo` | Be found in search, be the direct answer, be named by AI assistants |
+| `arcvance-secure` `arcvance-audit` `arcvance-launch` `arcvance-care` `arcvance-access` | Check a project, put it online, look after it |
+| `arcvance-content` `arcvance-quote` | Write website pages, write a quotation |
+| `arcvance-fix` `grill` `explain` `questionnaire` | Fix a bug, test a plan, explain simply, ask somebody else |
 
-The files go into the project itself, so you can see, edit and commit every one. With everything installed:
+Commit the installed files, and everyone who opens the project gets the same skills. Open Claude Code in the project folder itself, not a folder below it, so that Arc Pilot's hooks are found.
 
-```
-your-project/
-  .claude/
-    skills/arcvance/SKILL.md      Arc Pilot, plus its scripts and references
-    skills/arc-brd/SKILL.md       one folder per skill, 30 in all
-    agents/arcvance-brd.md        one agent per skill, 30 in all
-    settings.json                 the hooks that keep a run going (your own settings are kept)
-    arcvance-skills.json          the list of files it added, for update and uninstall
-    arcvance-backup/              your edited files, if an update ever replaced any
-```
-
-Nothing is installed for your whole computer. Commit `.claude/` and everyone who opens the project gets the same skills. Restart Claude Code in the project folder itself (not a folder below it: Claude Code loads the hooks only from the folder it is opened in), then run `/arcvance your idea`.
-
-| To | Run |
-|---|---|
-| Choose and install | `npx @arcvance-technologies/skills@latest` |
-| Install everything, no question | `npx @arcvance-technologies/skills@latest --all` |
-| Add skills later | `npx @arcvance-technologies/skills@latest add secure fix` |
-| Take skills out | `npx @arcvance-technologies/skills@latest remove fix` |
-| See all skills and which you have | `npx @arcvance-technologies/skills@latest list` |
-| Update the ones you have | `npx @arcvance-technologies/skills@latest update` |
-| Remove all from this project | `npx @arcvance-technologies/skills@latest uninstall` |
-| Install into another folder | `npx @arcvance-technologies/skills@latest --dir path/to/project` |
-| See the installed version | `npx @arcvance-technologies/skills --version` |
-| See every option | `npx @arcvance-technologies/skills --help` |
-
-Update replaces only the files it added. If you had edited one, it says so and keeps your version in `.claude/arcvance-backup/`. A skill or agent of the same name that did not come from here is never overwritten (`--force` replaces it). Uninstalling removes only the files it added and its hooks, and never touches your `.arcvance` folder.
-
-Without a terminal (a script or CI) nothing is asked: a new project gets everything, an existing one keeps its choice.
-
-> Use this command, not `npx skills add`: the skills work with their own agents and shared scripts, which only this installer puts in place.
-
-> Up to 0.1.1 this was installed as a plugin for the whole computer. Running 0.1.2 or later removes that plugin, so the commands are not listed twice.
-
-> **Use `npx`, not `npm install`.** This package is an installer for Claude Code skills, not a library to import into your code. `npm install @arcvance-technologies/skills` only adds it to `node_modules`; it does not set up the skills.
-
-> The package was called `arcvance` before. That name is deprecated: if you used `npx arcvance`, run the command above once and it switches over.
+> **Coming from 0.1.x** (`npx @arcvance-technologies/skills`)? That package is gone. In your project, delete `.claude/skills/arc-*`, `.claude/skills/arcvance*`, the folders `explain`, `grill`, `questionnaire` and `retro` beside them, `.claude/agents/arcvance-*.md` and `.claude/arcvance-skills.json`. In `.claude/settings.json`, delete the hooks that run `arc.mjs`. Then install as above. Your `.arcvance` folder, with all your ideas and answers, stays as it is.
 
 | Optional | Needed for |
 |---|---|
@@ -176,7 +152,7 @@ Discover, reverse and market don't depend on each other, so they can run in any 
 
 ### How the questions work
 
-Arcvance interviews you instead of reading out a fixed list. For the requirements, stack and design phases the specialist builds a tree of decisions, looks up every fact it can find itself, and asks only the decisions that are yours, a few at a time, each with a recommended answer and the evidence behind it. Your answers open the next round. The questions depend on the product: a children's tutoring marketplace gets safeguarding, consent, vetting and commission questions, not a seat-booking script. Every question, the options, the recommendation and your answer are kept in the BRD. See `skills/arcvance/references/grilling.md` and `probes.md`.
+Arcvance interviews you instead of reading out a fixed list. For the requirements, stack and design phases the specialist builds a tree of decisions, looks up every fact it can find itself, and asks only the decisions that are yours, a few at a time, each with a recommended answer and the evidence behind it. Your answers open the next round. The questions depend on the product: a children's tutoring marketplace gets safeguarding, consent, vetting and commission questions, not a seat-booking script. Every question, the options, the recommendation and your answer are kept in the BRD. See `src/skills/arcvance/references/grilling.md` and `probes.md`.
 
 - **Drafted first, never asked twice.** Before the first question it drafts every decision from what is already written, and asks only what no earlier file or answer settles.
 - **Big decisions come with the full picture.** For money, taste, rules and anything hard to undo, each option says what it leads to later, when it fits best, and what backs it (a source, a real product, or "my judgement"). Small ones get a one-line reason.
@@ -411,7 +387,7 @@ flowchart LR
 | AEO | `arcvance-aeo` | `aeo`, an editor who writes answers |
 | GEO | `arcvance-geo` | `geo`, studies why assistants name one company and not another |
 
-Every skill has its own agent, `.claude/agents/arcvance-<name>.md`, named `arcvance-<name>` in Claude Code.
+Every skill has its own agent. It travels inside the skill, in `files/agents/`.
 
 The research agents (discover, reverse, market), the developer, the reviewer of routine tickets, setup, questionnaire, explain, fix, SEO, AEO and GEO use Sonnet to save cost. The deciding agents (ideas, brd, stack, system, design, tickets, the reviewer of risky tickets, grill, retro) and the checks (spec, accept, security) use Opus.
 
@@ -520,30 +496,33 @@ The skills were shaped by reviewing widely used skill collections: Matt Pocock's
 ## Development
 
 ```bash
+npm run build              # make skills/ from src/, after every change
 npm run check              # tests, no dependencies to install
 claude plugin validate .
-node bin/arcvance.mjs --dir ../some-project   # install this copy into a project
+cd ../some-project && npx skills@latest add ../skills   # install this copy into a project
 ```
 
 ```
-.claude-plugin/   plugin details, used by the checks
-bin/              the npx installer, which copies into a project's .claude/
-scripts/          the version bump
-agents/           one agent for each skill, plus the reviewer
-hooks/            token counting and the resume reminder
-skills/           Arc Pilot and the phase skills
+src/skills/       Arc Pilot, the phase skills and the others: edit these
+src/agents/       one agent for each skill, plus the reviewer
+src/hooks/        token counting and the resume reminder
+skills/           made from src/ by npm run build, for npx skills add: never edit
+.claude-plugin/   the groups people see when they choose, also made by the build
+scripts/          the build, the checks and the version bump
 tests/            automatic checks
 ```
 
-To change how a phase works, edit its `SKILL.md`. To change what is enforced, edit `skills/arcvance/scripts/` and the tests.
+To change how a phase works, edit its `SKILL.md` in `src/skills/`. To change what is enforced, edit `src/skills/arcvance/scripts/` and the tests.
 
 ### Versions
 
-Every release raises the version, so installed copies update. `npm run bump` takes 0.1.0 to 0.1.1 for fixes and small changes; `npm run bump -- major` makes 1.0.0, the big launch. It writes both `package.json` and `.claude-plugin/plugin.json`.
+Every release raises the version, so installed copies update. `npm run bump` takes 1.0.0 to 1.0.1 for fixes and small changes, `npm run bump -- minor` to 1.1.0 for new skills. It writes both `package.json` and `src/.claude-plugin/plugin.json`.
 
-### Publishing to npm
+`npx skills add` reads the `main` branch on GitHub, so a push to `main` is what publishes the skills there.
 
-Push the release to `main` first and wait for CI: when every check passes, it tags the commit `v<version>` and makes the GitHub release from the changelog. Then `npm login` with an account in the `arcvance-technologies` npm organization, and `npm publish` from this folder. The tests run first, and `publishConfig` makes the scoped package public. The package holds the skills themselves (`.claude-plugin`, `agents`, `hooks`, `skills`, `bin`, this README and the LICENSE), so **everything in it is public**. `npm pack --dry-run` lists it. Raise the version before each publish; npm refuses one it already has.
+### Releasing
+
+Push the release to `main`. When every check passes, CI tags the commit `v<version>` and makes the GitHub release from the changelog. Nothing is published to npm.
 
 ## Contributing
 

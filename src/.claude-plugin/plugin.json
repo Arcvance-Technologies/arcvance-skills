@@ -1,0 +1,13 @@
+{
+  "name": "arcvance-skills",
+  "version": "1.0.0",
+  "description": "Takes a product idea from one sentence to research, an honest verdict, BRD, system design, tickets and code. Led by Arc Pilot, with saved progress and measured tokens.",
+  "author": {
+    "name": "Arcvance Technologies",
+    "email": "contact@arcvance.in",
+    "url": "https://arcvance.in"
+  },
+  "homepage": "https://skills.arcvance.in",
+  "repository": "https://github.com/Arcvance/skills",
+  "license": "MIT"
+}

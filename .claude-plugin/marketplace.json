@@ -7,9 +7,52 @@
   },
   "plugins": [
     {
-      "name": "arcvance-skills",
+      "name": "build-a-product",
       "source": "./",
-      "description": "Idea to research, honest verdict, BRD, system design, tickets and code, run by Arc Pilot."
+      "strict": false,
+      "description": "From one sentence to tested code, run by Arc Pilot, and a look back afterwards.",
+      "skills": [
+        "./skills/arcvance",
+        "./skills/retro"
+      ]
+    },
+    {
+      "name": "check-and-launch",
+      "source": "./",
+      "strict": false,
+      "description": "Leaked keys, code audit, launch, monthly care and accessibility.",
+      "skills": [
+        "./skills/arcvance-secure",
+        "./skills/arcvance-audit",
+        "./skills/arcvance-launch",
+        "./skills/arcvance-care",
+        "./skills/arcvance-access"
+      ]
+    },
+    {
+      "name": "everyday-tools",
+      "source": "./",
+      "strict": false,
+      "description": "Fix a bug, test a plan, explain simply, ask somebody else, write a quotation.",
+      "skills": [
+        "./skills/arcvance-fix",
+        "./skills/grill",
+        "./skills/explain",
+        "./skills/questionnaire",
+        "./skills/arcvance-quote"
+      ]
+    },
+    {
+      "name": "get-found",
+      "source": "./",
+      "strict": false,
+      "description": "SEO, AEO and GEO: be found in search, be the answer, be named by AI assistants, and write the missing pages.",
+      "skills": [
+        "./skills/arcvance-seo",
+        "./skills/arcvance-aeo",
+        "./skills/arcvance-geo",
+        "./skills/arcvance-content"
+      ]
     }
   ]
 }

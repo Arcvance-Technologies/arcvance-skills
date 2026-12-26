@@ -7,12 +7,12 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { scanLine, mask, secretFile, isEnvFile } from '../skills/arcvance/scripts/secure/secrets.mjs';
-import { score, CHECKS, findSpots } from '../skills/arcvance/scripts/secure/checks.mjs';
-import { cleanUrl, githubName } from '../skills/arcvance/scripts/secure/history.mjs';
+import { scanLine, mask, secretFile, isEnvFile } from '../src/skills/arcvance/scripts/secure/secrets.mjs';
+import { score, CHECKS, findSpots } from '../src/skills/arcvance/scripts/secure/checks.mjs';
+import { cleanUrl, githubName } from '../src/skills/arcvance/scripts/secure/history.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SEC = path.join(repo, 'skills/arcvance/scripts/secure.mjs');
+const SEC = path.join(repo, 'src/skills/arcvance/scripts/secure.mjs');
 // Made up here, piece by piece, so that this file itself holds nothing that looks like a key.
 const chars = 'Zk7Qw2Rt9Yb4Nm6Vc3Xs8Lp5Hj1Gf0DqTzWuEiAoSdPkBvMnCx';
 const some = (n, from = 0) => Array.from({ length: n }, (_, i) => chars[(from * 7 + i * 3 + ((i / 17) | 0)) % chars.length]).join('');

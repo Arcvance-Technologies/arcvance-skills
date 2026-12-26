@@ -1,6 +1,7 @@
 {
-  "name": "@arcvance-technologies/skills",
-  "version": "0.1.5",
+  "name": "arcvance-skills",
+  "version": "1.0.0",
+  "private": true,
   "description": "Arcvance for Claude Code: takes a product idea from one sentence to research, requirements, design, tickets and tested code. Also finds leaked keys in every commit, audits code, checks launch, care and accessibility, and rates websites for SEO, AEO and GEO.",
   "author": {
     "name": "Arcvance Technologies",
@@ -11,10 +12,10 @@
   "homepage": "https://skills.arcvance.in",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Arcvance-Technologies/arcvance-skills.git"
+    "url": "git+https://github.com/Arcvance/skills.git"
   },
   "bugs": {
-    "url": "https://github.com/Arcvance-Technologies/arcvance-skills/issues",
+    "url": "https://github.com/Arcvance/skills/issues",
     "email": "contact@arcvance.in"
   },
   "keywords": [
@@ -37,26 +38,13 @@
     "ai-agents"
   ],
   "type": "module",
-  "bin": {
-    "arcvance-skills": "bin/arcvance.mjs"
-  },
-  "files": [
-    ".claude-plugin",
-    "agents",
-    "bin",
-    "hooks",
-    "skills"
-  ],
   "engines": {
     "node": ">=18"
   },
-  "publishConfig": {
-    "access": "public"
-  },
   "scripts": {
+    "build": "node scripts/build.mjs",
     "validate": "node scripts/validate.mjs",
     "check": "node --test \"tests/*.test.mjs\"",
-    "prepublishOnly": "npm run validate",
     "bump": "node scripts/version.mjs"
   }
 }

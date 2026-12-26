@@ -5,11 +5,11 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { checkTickets, PHASES, ticketModel, existingCode, checkFinish, alreadyThere, mustIds, resultWord, ticketIdsIn, usedArcPilot } from '../skills/arcvance/scripts/arc.mjs';
-import { REQUIRED, check, render } from '../skills/arcvance/scripts/report.mjs';
+import { checkTickets, PHASES, ticketModel, existingCode, checkFinish, alreadyThere, mustIds, resultWord, ticketIdsIn, usedArcPilot } from '../src/skills/arcvance/scripts/arc.mjs';
+import { REQUIRED, check, render } from '../src/skills/arcvance/scripts/report.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const script = path.join(repo, 'skills/arcvance/scripts/arc.mjs');
+const script = path.join(repo, 'src/skills/arcvance/scripts/arc.mjs');
 const project = () => fs.mkdtempSync(path.join(os.tmpdir(), 'arc-'));
 // Who is signed in comes from git; each test says who it is, whatever this machine's own settings are.
 const as = (email) => ({ ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', ...(email ? { GIT_CONFIG_COUNT: '2', GIT_CONFIG_KEY_0: 'user.email', GIT_CONFIG_VALUE_0: email, GIT_CONFIG_KEY_1: 'user.name', GIT_CONFIG_VALUE_1: email.split('@')[0] } : { GIT_CONFIG_COUNT: '0' }) });
@@ -171,30 +171,30 @@ test('hooks are silent outside Arcvance projects and on bad input', () => {
 
 const MORE = ['secure', 'audit', 'care', 'access', 'launch', 'quote', 'content'];
 test('every phase has a skill, and only Arc Pilot costs tokens when idle', () => {
-  const dirs = fs.readdirSync(path.join(repo, 'skills')).sort();
+  const dirs = fs.readdirSync(path.join(repo, 'src/skills')).sort();
   // Phase skills, Arc Pilot, and four standalone skills the user calls by name (hidden from the model, so no idle cost).
   // The arcvance-* skills stay visible, so "it crashes" or "are my keys safe" starts them; their descriptions are kept short.
   const seen = ['arcvance', 'arcvance-fix', 'arcvance-seo', 'arcvance-aeo', 'arcvance-geo', ...MORE.map((n) => `arcvance-${n}`)];
   assert.deepEqual(dirs, [...seen, 'explain', 'grill', 'questionnaire', 'retro', ...[...PHASES, 'setup', 'spec', 'accept', 'security'].map((p) => `arc-${p}`)].sort());
   for (const n of dirs) {
-    const text = fs.readFileSync(path.join(repo, 'skills', n, 'SKILL.md'), 'utf8');
+    const text = fs.readFileSync(path.join(repo, 'src/skills', n, 'SKILL.md'), 'utf8');
     const [, fm] = text.split('---\n');
     assert.match(fm, new RegExp(`^name: ${n}$`, 'm'));
     assert.equal(/disable-model-invocation: true/.test(fm), !seen.includes(n), n);
     if (seen.includes(n)) assert.ok(fm.replace(/^allowed-tools:.*\n/m, '').length < 400, `${n}: description is too long`);
     const limit = n === 'arcvance' ? 8000 : 6000;
     assert.ok(text.length < limit, `${n} is ${text.length} characters`);
-    for (const [, link] of text.matchAll(/\]\((references\/[^)]+)\)/g)) assert.ok(fs.existsSync(path.join(repo, 'skills', n, link)), link);
+    for (const [, link] of text.matchAll(/\]\((references\/[^)]+)\)/g)) assert.ok(fs.existsSync(path.join(repo, 'src/skills', n, link)), link);
   }
 });
 
 test('every skill has its own agent, with a short description', () => {
-  const dir = path.join(repo, 'agents');
+  const dir = path.join(repo, 'src/agents');
   assert.deepEqual(fs.readdirSync(dir).sort(), [...PHASES, 'review', 'setup', 'grill', 'questionnaire', 'retro', 'explain', 'spec', 'accept', 'security', 'fix', 'seo', 'aeo', 'geo', ...MORE].map((p) => `${p}.md`).sort());
   for (const f of fs.readdirSync(dir)) {
     const text = fs.readFileSync(path.join(dir, f), 'utf8');
     assert.ok(text.match(/^description: (.*)$/m)[1].length < 70, f);
-    for (const [, file] of text.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/([^`]+)/g)) assert.ok(fs.existsSync(path.join(repo, file)), file);
+    for (const [, file] of text.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/([^`]+)/g)) assert.ok(fs.existsSync(path.join(repo, 'src', file)), file);
   }
   assert.doesNotMatch(fs.readFileSync(path.join(dir, 'review.md'), 'utf8'), /^tools:.*(Write|Edit)/m);
 });
@@ -367,15 +367,15 @@ test('the stack file must show the expected usage and carry a verification table
 });
 
 test('the questioning guides exist and every asking phase points to them', () => {
-  const ref = (f) => fs.readFileSync(path.join(repo, 'skills/arcvance/references', f), 'utf8');
+  const ref = (f) => fs.readFileSync(path.join(repo, 'src/skills/arcvance/references', f), 'utf8');
   assert.match(ref('grilling.md'), /frontier/); assert.match(ref('grilling.md'), /recommend/i);
   assert.match(ref('probes.md'), /Two-sided marketplace/); assert.match(ref('probes.md'), /Children or young people/);
-  for (const p of ['brd', 'stack', 'design', 'ideas']) assert.match(fs.readFileSync(path.join(repo, `skills/arc-${p}/SKILL.md`), 'utf8'), /grilling\.md/, `${p} must point to grilling.md`);
-  assert.match(fs.readFileSync(path.join(repo, 'skills/arc-brd/SKILL.md'), 'utf8'), /probes\.md/);
+  for (const p of ['brd', 'stack', 'design', 'ideas']) assert.match(fs.readFileSync(path.join(repo, `src/skills/arc-${p}/SKILL.md`), 'utf8'), /grilling\.md/, `${p} must point to grilling.md`);
+  assert.match(fs.readFileSync(path.join(repo, 'src/skills/arc-brd/SKILL.md'), 'utf8'), /probes\.md/);
 });
 
 test('people must have a reason to change and a real commitment before anything is built', () => {
-  const read = (f) => fs.readFileSync(path.join(repo, 'skills', f), 'utf8');
+  const read = (f) => fs.readFileSync(path.join(repo, 'src/skills', f), 'utf8');
   assert.match(read('grill/SKILL.md'), /\*\*Why change\*\*[^\n]*WhatsApp[^\n]*the end customer too/);
   assert.match(read('grill/SKILL.md'), /After round one, judge it/);
   assert.match(read('grill/SKILL.md'), /\*\*before building\*\* and \*\*before launch\*\*/);
@@ -388,16 +388,16 @@ test('people must have a reason to change and a real commitment before anything 
 
 test('every question is multiple choice with a typed way out, and the run never stops to ask whether to go on', () => {
   const read = (f) => fs.readFileSync(path.join(repo, f), 'utf8');
-  assert.match(read('skills/arcvance/references/grilling.md'), /Every question is multiple choice/);
-  assert.match(read('skills/arcvance/references/grilling.md'), /Other/);
-  assert.match(read('skills/arcvance/SKILL.md'), /Every question is multiple choice, in AskUserQuestion/);
-  for (const f of ['skills/arcvance/SKILL.md', 'skills/arcvance/references/grilling.md']) assert.match(read(f), /Not sure, ask the client[\s\S]*@unsure[\s\S]*@skip/, f);
-  assert.match(read('skills/arcvance/SKILL.md'), /\*\*Approve\*\* \(recommended\)/);
-  assert.match(read('skills/arcvance/SKILL.md'), /Never ask "shall I go on\?"/);
-  assert.match(read('skills/arc-setup/SKILL.md'), /\*\*Other\*\*/);
-  assert.match(read('skills/arc-tickets/SKILL.md'), /goes straight on to building, ticket after ticket, without asking/);
-  assert.match(read('skills/arc-implement/SKILL.md'), /Work through the ready tickets without a gate before, between or after them/);
-  assert.match(read('skills/arc-implement/SKILL.md'), /Never pass such a case/);
+  assert.match(read('src/skills/arcvance/references/grilling.md'), /Every question is multiple choice/);
+  assert.match(read('src/skills/arcvance/references/grilling.md'), /Other/);
+  assert.match(read('src/skills/arcvance/SKILL.md'), /Every question is multiple choice, in AskUserQuestion/);
+  for (const f of ['src/skills/arcvance/SKILL.md', 'src/skills/arcvance/references/grilling.md']) assert.match(read(f), /Not sure, ask the client[\s\S]*@unsure[\s\S]*@skip/, f);
+  assert.match(read('src/skills/arcvance/SKILL.md'), /\*\*Approve\*\* \(recommended\)/);
+  assert.match(read('src/skills/arcvance/SKILL.md'), /Never ask "shall I go on\?"/);
+  assert.match(read('src/skills/arc-setup/SKILL.md'), /\*\*Other\*\*/);
+  assert.match(read('src/skills/arc-tickets/SKILL.md'), /goes straight on to building, ticket after ticket, without asking/);
+  assert.match(read('src/skills/arc-implement/SKILL.md'), /Work through the ready tickets without a gate before, between or after them/);
+  assert.match(read('src/skills/arc-implement/SKILL.md'), /Never pass such a case/);
 });
 
 test('a QA result is written to its own table row, not to a look-alike line elsewhere', () => {
@@ -414,34 +414,34 @@ test('a QA result is written to its own table row, not to a look-alike line else
 
 test('the engineering and UI rules exist and the agents and phases use them', () => {
   const read = (f) => fs.readFileSync(path.join(repo, f), 'utf8');
-  assert.match(read('skills/arcvance/references/engineering-rules.md'), /No completion claim without fresh evidence/i);
-  assert.match(read('skills/arcvance/references/ui-rules.md'), /Pre-delivery checklist/);
-  for (const a of ['implement', 'review']) assert.match(read(`agents/${a}.md`), /engineering-rules\.md/);
-  assert.match(read('agents/review.md'), /Pass 1, spec/);
-  assert.match(read('skills/arc-design/SKILL.md'), /ui-rules\.md/);
-  assert.match(read('skills/arc-implement/SKILL.md'), /Evidence gate/);
-  assert.match(read('skills/arc-implement/SKILL.md'), /Without stopping/);
-  assert.match(read('skills/arc-tickets/references/template.md'), /verify: it fails/);
-  assert.match(read('skills/arcvance/references/grilling.md'), /Lay out the approaches/);
+  assert.match(read('src/skills/arcvance/references/engineering-rules.md'), /No completion claim without fresh evidence/i);
+  assert.match(read('src/skills/arcvance/references/ui-rules.md'), /Pre-delivery checklist/);
+  for (const a of ['implement', 'review']) assert.match(read(`src/agents/${a}.md`), /engineering-rules\.md/);
+  assert.match(read('src/agents/review.md'), /Pass 1, spec/);
+  assert.match(read('src/skills/arc-design/SKILL.md'), /ui-rules\.md/);
+  assert.match(read('src/skills/arc-implement/SKILL.md'), /Evidence gate/);
+  assert.match(read('src/skills/arc-implement/SKILL.md'), /Without stopping/);
+  assert.match(read('src/skills/arc-tickets/references/template.md'), /verify: it fails/);
+  assert.match(read('src/skills/arcvance/references/grilling.md'), /Lay out the approaches/);
   assert.ok(fs.existsSync(path.join(repo, 'docs/knowledge.md')));
 });
 
 test('standalone skills exist, are user-invoked and short, and every skill stays small', () => {
   for (const s of ['grill', 'questionnaire', 'explain', 'retro']) {
-    const text = fs.readFileSync(path.join(repo, `skills/${s}/SKILL.md`), 'utf8');
+    const text = fs.readFileSync(path.join(repo, `src/skills/${s}/SKILL.md`), 'utf8');
     assert.match(text, new RegExp(`^---\\nname: ${s}\\n`), `${s} needs frontmatter`);
     assert.match(text, /disable-model-invocation: true/);
     assert.ok(text.split('\n').length < 40, `${s} is too long`);
   }
-  assert.match(fs.readFileSync(path.join(repo, 'skills/grill/SKILL.md'), 'utf8'), /grilling\.md/);
+  assert.match(fs.readFileSync(path.join(repo, 'src/skills/grill/SKILL.md'), 'utf8'), /grilling\.md/);
   // Sprawl guard: a skill file that grows past this should push reference material into references/.
-  for (const dir of fs.readdirSync(path.join(repo, 'skills'))) {
-    const f = path.join(repo, 'skills', dir, 'SKILL.md');
+  for (const dir of fs.readdirSync(path.join(repo, 'src/skills'))) {
+    const f = path.join(repo, 'src/skills', dir, 'SKILL.md');
     if (fs.existsSync(f)) assert.ok(fs.readFileSync(f, 'utf8').split('\n').length <= 120, `${dir}/SKILL.md is over 120 lines: move reference material to references/`);
     const d = fs.readFileSync(f, 'utf8').match(/^description:\s*(.+)$/m)?.[1] ?? '';
     assert.ok(d.length <= 420, `${dir} description is too long: it costs context every turn`);
   }
-  assert.match(fs.readFileSync(path.join(repo, 'skills/arcvance/references/engineering-rules.md'), 'utf8'), /Tautological/);
+  assert.match(fs.readFileSync(path.join(repo, 'src/skills/arcvance/references/engineering-rules.md'), 'utf8'), /Tautological/);
 });
 
 test('only the signed-in owner answers the questionnaire; others can read', () => {
@@ -554,8 +554,8 @@ test('the review comes after exactly 15 answers with rounds of four, and shows q
 });
 
 test('the stack phase asks the owner to choose each layer, not what the team knows', () => {
-  const stack = fs.readFileSync(path.join(repo, 'skills/arc-stack/SKILL.md'), 'utf8');
-  const layers = fs.readFileSync(path.join(repo, 'skills/arc-stack/references/layers.md'), 'utf8');
+  const stack = fs.readFileSync(path.join(repo, 'src/skills/arc-stack/SKILL.md'), 'utf8');
+  const layers = fs.readFileSync(path.join(repo, 'src/skills/arc-stack/references/layers.md'), 'utf8');
   for (const q of ['Where should it run?', 'Which database should it use?', 'Which backend language and framework?', 'Which frontend framework?', 'How should people sign in?'])
     assert.ok(layers.includes(q), q);
   assert.match(stack, /references\/layers\.md/);
@@ -564,14 +564,14 @@ test('the stack phase asks the owner to choose each layer, not what the team kno
 });
 
 test('interviews draft first, give big decisions the full picture, and sweep the future', () => {
-  const g = fs.readFileSync(path.join(repo, 'skills/arcvance/references/grilling.md'), 'utf8');
+  const g = fs.readFileSync(path.join(repo, 'src/skills/arcvance/references/grilling.md'), 'utf8');
   for (const w of ['Draft first, then ask', 'Never ask twice', '**Leads to**', '**Best for**', '**Evidence**', 'Where the owner is', 'Think ahead: the future sweep', 'Push back once']) assert.ok(g.includes(w), w);
-  assert.match(fs.readFileSync(path.join(repo, 'skills/arc-brd/SKILL.md'), 'utf8'), /## 15\. Future/);
-  assert.doesNotMatch(fs.readFileSync(path.join(repo, 'skills/arc-system/SKILL.md'), 'utf8'), /^1\. Users expected/m);
+  assert.match(fs.readFileSync(path.join(repo, 'src/skills/arc-brd/SKILL.md'), 'utf8'), /## 15\. Future/);
+  assert.doesNotMatch(fs.readFileSync(path.join(repo, 'src/skills/arc-system/SKILL.md'), 'utf8'), /^1\. Users expected/m);
 });
 
 test('a card\'s place and weight are read apart from its other fields', async () => {
-  const { readCard } = await import(path.join(repo, 'skills/arcvance/scripts/documents.mjs'));
+  const { readCard } = await import(path.join(repo, 'src/skills/arcvance/scripts/documents.mjs'));
   const c = readCard('id: Q-stack-2\nwhere: Stack · Database (2 of about 9)\nweight: big\nquestion: Which database should it use?\noptions:\n- PostgreSQL 17 (Recommended): free\n- MySQL 8.4: free\nneeds: none');
   assert.equal(c.question, 'Which database should it use?');
   assert.deepEqual(c.options, ['PostgreSQL 17: free', 'MySQL 8.4: free']);
@@ -770,8 +770,8 @@ test('thinking work goes to the strong model, routine building to the cheaper on
   assert.match(ok(d, 'next'), /NEXT run discover \[model haiku\]/);
   assert.match(ok(d, 'status'), /models: research haiku, thinking sonnet, building sonnet/);
   assert.match(fs.readFileSync(path.join(d, '.arcvance/me.json'), 'utf8'), /modelThink/, 'model choices follow the person, not the project');
-  for (const f of ['brd', 'stack', 'system', 'design', 'ideas', 'tickets', 'review', 'spec', 'accept', 'security']) assert.match(fs.readFileSync(path.join(repo, `agents/${f}.md`), 'utf8'), /^model: opus$/m, f);
-  for (const f of ['discover', 'reverse', 'market', 'implement']) assert.match(fs.readFileSync(path.join(repo, `agents/${f}.md`), 'utf8'), /^model: sonnet$/m, f);
+  for (const f of ['brd', 'stack', 'system', 'design', 'ideas', 'tickets', 'review', 'spec', 'accept', 'security']) assert.match(fs.readFileSync(path.join(repo, `src/agents/${f}.md`), 'utf8'), /^model: opus$/m, f);
+  for (const f of ['discover', 'reverse', 'market', 'implement']) assert.match(fs.readFileSync(path.join(repo, `src/agents/${f}.md`), 'utf8'), /^model: sonnet$/m, f);
 });
 
 test('a feature in an existing codebase skips the market and ideas; doctor suggests the track', () => {
@@ -918,17 +918,17 @@ test('building on an unconfirmed assumption is said out loud, not blocked', () =
 
 test('every skill starts its own agent; Arc Pilot runs them all', () => {
   const read = (f) => fs.readFileSync(path.join(repo, f), 'utf8');
-  for (const n of ['grill', 'questionnaire', 'retro', 'explain']) assert.match(read(`skills/${n}/SKILL.md`), new RegExp(`arcvance-skills:${n}\` agent`), n);
-  for (const n of [...MORE, 'fix', 'seo', 'aeo', 'geo']) assert.match(read(`skills/arcvance-${n}/SKILL.md`), new RegExp(`arcvance-skills:${n}\` agent`), n);
-  assert.match(read('skills/arc-setup/SKILL.md'), /`arcvance-skills:setup` agent/);
-  assert.match(read('skills/arcvance/SKILL.md'), /`arcvance-skills:<phase>`/);
-  for (const p of PHASES) assert.ok(fs.existsSync(path.join(repo, 'agents', `${p}.md`)), p);
+  for (const n of ['grill', 'questionnaire', 'retro', 'explain']) assert.match(read(`src/skills/${n}/SKILL.md`), new RegExp(`arcvance-skills:${n}\` agent`), n);
+  for (const n of [...MORE, 'fix', 'seo', 'aeo', 'geo']) assert.match(read(`src/skills/arcvance-${n}/SKILL.md`), new RegExp(`arcvance-skills:${n}\` agent`), n);
+  assert.match(read('src/skills/arc-setup/SKILL.md'), /`arcvance-skills:setup` agent/);
+  assert.match(read('src/skills/arcvance/SKILL.md'), /`arcvance-skills:<phase>`/);
+  for (const p of PHASES) assert.ok(fs.existsSync(path.join(repo, 'src/agents', `${p}.md`)), p);
 });
 
 test('the run is English only: no language question in setup', () => {
   const read = (f) => fs.readFileSync(path.join(repo, f), 'utf8');
-  for (const f of ['skills/arc-setup/SKILL.md', 'skills/arcvance/scripts/documents.mjs', 'skills/arcvance/scripts/report.mjs', 'skills/arcvance/scripts/arc.mjs']) assert.doesNotMatch(read(f), /Hindi|Gujarati|Devanagari|[\u0900-\u097F\u0A80-\u0AFF]/, f);
-  assert.doesNotMatch(read('skills/arcvance/SKILL.md'), /NO_LANGUAGE/);
+  for (const f of ['src/skills/arc-setup/SKILL.md', 'src/skills/arcvance/scripts/documents.mjs', 'src/skills/arcvance/scripts/report.mjs', 'src/skills/arcvance/scripts/arc.mjs']) assert.doesNotMatch(read(f), /Hindi|Gujarati|Devanagari|[\u0900-\u097F\u0A80-\u0AFF]/, f);
+  assert.doesNotMatch(read('src/skills/arcvance/SKILL.md'), /NO_LANGUAGE/);
   assert.doesNotMatch(ok(idea(), 'status'), /NO_LANGUAGE/);
 });
 
@@ -1205,8 +1205,8 @@ test('a run is light: the next step comes by itself, a ticket is one read, and e
   for (const w of ['Hold a seat', '| F2 | hold a seat |', 'R1: a hold lasts 8 minutes', 'F9: not found', '1 [Seats] Ticket 1 (todo)', 'react 19.3.1']) assert.ok(out.includes(w), w);
   assert.doesNotMatch(out, /F20|first \|/);
   fails(d, /usage: brief <ticket number> \(1, 2\)/, 'brief', '7');
-  for (const f of fs.readdirSync(path.join(repo, 'agents'))) assert.match(fs.readFileSync(path.join(repo, 'agents', f), 'utf8'), /^effort: (low|medium)$/m, f);
-  assert.match(fs.readFileSync(path.join(repo, 'skills/arcvance/references/rules.md'), 'utf8'), /Fast and light/);
+  for (const f of fs.readdirSync(path.join(repo, 'src/agents'))) assert.match(fs.readFileSync(path.join(repo, 'src/agents', f), 'utf8'), /^effort: (low|medium)$/m, f);
+  assert.match(fs.readFileSync(path.join(repo, 'src/skills/arcvance/references/rules.md'), 'utf8'), /Fast and light/);
 });
 
 test('a round of questions is saved from the agent\'s file, whole, without typing it again', () => {
@@ -1255,5 +1255,5 @@ test('the model setting reaches every agent, the checks included', () => {
   assert.match(ok(d, 'next'), /NEXT finish implement[\s\S]*\[model sonnet\]/);
   fails(d, /security agent \(arc-security\) with model sonnet/, 'done', 'implement', '10-implement.md', 's');
   const read = (f) => fs.readFileSync(path.join(repo, f), 'utf8');
-  for (const n of ['grill', 'retro']) assert.match(read(`skills/${n}/SKILL.md`), /modelThink/, n);
+  for (const n of ['grill', 'retro']) assert.match(read(`src/skills/${n}/SKILL.md`), /modelThink/, n);
 });

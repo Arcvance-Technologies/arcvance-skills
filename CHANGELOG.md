@@ -1,8 +1,25 @@
 # Changelog
 
-All notable changes to `@arcvance-technologies/skills` are listed here. The project follows [Semantic Versioning](https://semver.org).
+All notable changes to Arcvance Skills are listed here. The project follows [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-26
+
+The first stable release, with a shorter way to install.
+
+### Added
+- **`npx skills@latest add arcvance/skills`.** Shows all 16 skills in four groups: Build A Product, Check And Launch, Everyday Tools and Get Found. Pick only SEO, AEO and GEO, or everything. Each skill now brings its own scripts, guides and agents, so it works alone; `arcvance` holds all its phases.
+
+### Changed
+- The source is in `src/`; `skills/` is made from it with `npm run build`.
+
+### Removed
+- The npm package `@arcvance-technologies/skills` and its installer. The README says how to change over; your `.arcvance` folder stays.
+
+### Fixed
+- `npx skills add` left out `/arcvance` and `/arcvance-aeo`, because their descriptions were not valid YAML.
+- In a project opened through a linked folder, an unanswered question was not noticed, so a decision could be saved without you.
 
 ## [0.1.5] - 2026-12-22
 

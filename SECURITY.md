@@ -2,10 +2,10 @@
 
 ## Supported versions
 
-Only the latest published version of `@arcvance-technologies/skills` receives security fixes. Update with:
+Only the latest version of Arcvance Skills, on the `main` branch, receives security fixes. Update with:
 
 ```bash
-npx @arcvance-technologies/skills@latest update
+npx skills@latest update
 ```
 
 ## Reporting a vulnerability

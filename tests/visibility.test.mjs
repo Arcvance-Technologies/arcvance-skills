@@ -7,14 +7,14 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { readPage, parse, find, fromMarkdown, words } from '../skills/arcvance/scripts/visibility/html.mjs';
-import { robots, crawl, wall } from '../skills/arcvance/scripts/visibility/crawl.mjs';
-import { CHECKS, SOURCES, AREAS, ASSISTANTS, measure, score, access, answers, brandOf, namesOf, prompt } from '../skills/arcvance/scripts/visibility/checks.mjs';
-import { ask, pasted, kit, tally, links } from '../skills/arcvance/scripts/visibility/engines.mjs';
-import { checkReview, RATINGS } from '../skills/arcvance/scripts/visibility/review.mjs';
+import { readPage, parse, find, fromMarkdown, words } from '../src/skills/arcvance/scripts/visibility/html.mjs';
+import { robots, crawl, wall } from '../src/skills/arcvance/scripts/visibility/crawl.mjs';
+import { CHECKS, SOURCES, AREAS, ASSISTANTS, measure, score, access, answers, brandOf, namesOf, prompt } from '../src/skills/arcvance/scripts/visibility/checks.mjs';
+import { ask, pasted, kit, tally, links } from '../src/skills/arcvance/scripts/visibility/engines.mjs';
+import { checkReview, RATINGS } from '../src/skills/arcvance/scripts/visibility/review.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const script = path.join(repo, 'skills/arcvance/scripts/visibility.mjs');
+const script = path.join(repo, 'src/skills/arcvance/scripts/visibility.mjs');
 const temp = () => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'arc-vis-')));
 async function serve(routes) {
   const s = http.createServer((q, r) => { const x = routes[q.url.split('?')[0]]; const [status, body, headers = {}] = typeof x === 'function' ? x(q) : Array.isArray(x) ? x : x === undefined ? [404, 'no'] : [200, x]; r.writeHead(status, { 'content-type': q.url.endsWith('.txt') ? 'text/plain' : q.url.endsWith('.xml') ? 'application/xml' : 'text/html', ...headers }); r.end(body); });
@@ -145,8 +145,8 @@ test('a pasted reply is split by question, and a reply that cannot be split is r
 });
 
 test('no API key is used or asked for, and Claude is asked through Claude Code', { skip: process.platform === 'win32' }, async () => {
-  const dirs = ['skills/arcvance/scripts/visibility', 'skills/arcvance-seo', 'skills/arcvance-aeo', 'skills/arcvance-geo'];
-  const files = ['skills/arcvance/scripts/visibility.mjs', ...dirs.flatMap((x) => fs.readdirSync(path.join(repo, x)).filter((f) => /\.(mjs|md)$/.test(f)).map((f) => `${x}/${f}`))];
+  const dirs = ['src/skills/arcvance/scripts/visibility', 'src/skills/arcvance-seo', 'src/skills/arcvance-aeo', 'src/skills/arcvance-geo'];
+  const files = ['src/skills/arcvance/scripts/visibility.mjs', ...dirs.flatMap((x) => fs.readdirSync(path.join(repo, x)).filter((f) => /\.(mjs|md)$/.test(f)).map((f) => `${x}/${f}`))];
   for (const f of files) assert.doesNotMatch(fs.readFileSync(path.join(repo, f), 'utf8'), /[A-Z]_API_KEY|api\.openai\.com|generativelanguage|api\.perplexity|api\.anthropic/, f);
   const site = await serve({ '/': `<title>Acme Lifts</title><p>${para.repeat(3)}</p>` }); const d = temp(); const exe = path.join(d, 'claude');
   const lines = [{ type: 'user', message: { content: [{ type: 'tool_result', content: 'Acme Lifts, Pune' }] } }, { type: 'result', result: `Acme Lifts ${site.url}/` }];
@@ -200,11 +200,11 @@ test('errors are said plainly', async () => {
 });
 
 test('the three skills start their agent, share one guide and promise nothing', () => {
-  const read = (f) => fs.readFileSync(path.join(repo, f), 'utf8'); const guide = read('skills/arcvance/references/visibility.md');
+  const read = (f) => fs.readFileSync(path.join(repo, f), 'utf8'); const guide = read('src/skills/arcvance/references/visibility.md');
   for (const k of ['seo', 'aeo', 'geo']) {
-    const s = read(`skills/arcvance-${k}/SKILL.md`); assert.ok(s.includes(`\`arcvance-skills:${k}\` agent`)); assert.match(s, /references\/visibility\.md/); assert.match(s, /Never push or publish without a yes/); assert.match(s, /No promise of rankings/);
+    const s = read(`src/skills/arcvance-${k}/SKILL.md`); assert.ok(s.includes(`\`arcvance-skills:${k}\` agent`)); assert.match(s, /references\/visibility\.md/); assert.match(s, /Never push or publish without a yes/); assert.match(s, /No promise of rankings/);
     for (const id of Object.keys(RATINGS[k])) assert.ok(s.includes(`\`${id}\``), `${k} must explain the rating ${id}`);
-    assert.match(read(`agents/${k}.md`), new RegExp(`V audit ${k} `));
+    assert.match(read(`src/agents/${k}.md`), new RegExp(`V audit ${k} `));
   }
   assert.match(guide, /Never invent/); assert.match(guide, /No llms\.txt/); assert.deepEqual(Object.keys(ASSISTANTS), ['chatgpt', 'claude', 'gemini', 'perplexity', 'copilot', 'google']);
 });
@@ -258,7 +258,7 @@ test('the name of a site comes from the part of the title that is also in its ad
 });
 
 test('a site that is empty without JavaScript: read in a browser for SEO, held at 40 for GEO', async (t) => {
-  const { browser } = await import('../skills/arcvance/scripts/visibility/crawl.mjs'); if (!browser()) return t.skip('no browser on this computer');
+  const { browser } = await import('../src/skills/arcvance/scripts/visibility/crawl.mjs'); if (!browser()) return t.skip('no browser on this computer');
   const app = (title, body) => page(title, `<div id="r"></div><script>document.getElementById('r').innerHTML=${JSON.stringify(body)}</script>`);
   const s = await serve({ '/': app('Acme', `<main><h1>Acme Lifts</h1>${long}<a href="/a">Lift repair</a></main>`), '/a': app('Lift repair', `<main><h1>Lift repair</h1>${long}</main>`) });
   try {

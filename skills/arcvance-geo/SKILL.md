@@ -1,6 +1,6 @@
 ---
 name: arcvance-geo
-description: Check whether ChatGPT, Claude, Gemini, Perplexity and Copilot can read, name and link a website (GEO). Asks them, shows who is named instead, and gives a rating, a PDF report and prompts that fix it.
+description: "Check whether ChatGPT, Claude, Gemini, Perplexity and Copilot can read, name and link a website (GEO). Asks them, shows who is named instead, and gives a rating, a PDF report and prompts that fix it."
 argument-hint: "website address, localhost address, folder or draft file"
 ---
 
@@ -10,12 +10,12 @@ Rates how ready the site is to be named and linked by AI assistants, then asks t
 
 Target: $ARGUMENTS
 
-`V` is `node "${CLAUDE_SKILL_DIR}/../arcvance/scripts/visibility.mjs"`. How it all works: `${CLAUDE_SKILL_DIR}/../arcvance/references/visibility.md`.
+`V` is `node "${CLAUDE_SKILL_DIR}/files/arcvance/scripts/visibility.mjs"`. How it all works: `${CLAUDE_SKILL_DIR}/files/arcvance/references/visibility.md`.
 
 ## Steps
 
 1. **Target.** Take it from the message. None given: look for the project's own site (its homepage in `package.json`, a README link) and ask with AskUserQuestion, offering what you found. Source code without a running site: ask to start it, then use the localhost address. Someone else's site is fine: only public pages are read, politely.
-2. **Audit.** Start the `arcvance-skills:geo` agent with the target, the skills folder `${CLAUDE_SKILL_DIR}/..` and anything the owner said about the brand. It rates the site, reads the pages, writes the review and the first report, and returns the folder `<dir>`.
+2. **Audit.** Start the `arcvance-geo` agent with the target, the skills folder `${CLAUDE_SKILL_DIR}/files` and anything the owner said about the brand. It rates the site, reads the pages, writes the review and the first report, and returns the folder `<dir>`.
 3. **Show it now**, in at most eight lines: the rating with its word, the change since last time, the three biggest fixes, and the path of the PDF. If the PDF could not be made, say why and give the HTML.
 4. **Ask the assistants.** Ask with AskUserQuestion:
    - **Ask Claude now, I paste the rest (Recommended)**: `V ask <dir>` (it uses their own Claude plan), then show `ask-the-assistants.md` for ChatGPT, Gemini, Perplexity and Copilot
@@ -39,3 +39,11 @@ Ratings to give: `facts`, `proof`, `identity`, `original`.
 ## Say it straight
 
 Good news and bad news in the same plain voice. No promise of rankings, traffic or a place in an answer: nobody can sell that. Not tested is not the same as fine: name what was not tested.
+
+## Agents in this skill
+
+The agents named here (`arcvance-geo`) are files in this skill, not installed agents. To start `arcvance-<name>`: use the Agent tool with `subagent_type` `general-purpose`, the `model` this skill names for it, or else the `model` at the top of its file, and a prompt that begins with exactly this, then what the step says to pass on:
+
+> Read `${CLAUDE_SKILL_DIR}/files/agents/arcvance-<name>.md` first: it is who you are and how you work. Use only the tools it lists. The skills folder is `${CLAUDE_SKILL_DIR}/files`.
+
+Send it later messages with SendMessage, as with any agent.
