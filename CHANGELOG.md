@@ -4,6 +4,14 @@ All notable changes to Arcvance Skills are listed here. The project follows [Sem
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-26
+
+### Added
+- **`deep` for SEO, AEO and GEO.** `/arcvance-seo https://example.com deep` lets Opus judge the content instead of Sonnet, for client reports and important pages. The fixed tests, 70% of the rating, do not change.
+
+### Fixed
+- SEO, AEO and GEO reports could say that an example or a source was missing when it was on the page: the agent did not get the text under pictures, picture descriptions or links. Now it does.
+
 ## [1.0.0] - 2026-12-26
 
 The first stable release, with a shorter way to install.

@@ -31,6 +31,8 @@ What the assistants said is shown beside the rating and never mixed into it: one
 
 ## review.json
 
+Each file in `<dir>/pages/` holds the text of a page, then its links and picture descriptions. Before you write that something is missing (an example, a source, a price), search all of them for it, and say “on the pages read”: the site may have more.
+
 Read the pages in `<dir>/pages/` (the first one, then the most important; all of them when there are ten or fewer), then write `<dir>/review.json`:
 
 ```json

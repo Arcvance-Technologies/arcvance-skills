@@ -43,6 +43,17 @@ test('the page reader sees what a crawler without JavaScript sees', () => {
   assert.ok(words('東京は日本の首都です') >= 4, 'scripts without spaces are counted');
 });
 
+test('the agent gets captions, links and picture descriptions, apart from the text', async () => {
+  const s = await serve({ '/': good('/', 'Acme Lifts in Pune').replace('</main>', '<figure><a href="/sample.pdf"><img src="/s.webp" alt="First page of a sample report"></a><figcaption>A real report. <a href="/sample.pdf">Open the PDF</a></figcaption></figure></main>') });
+  const cwd = temp();
+  try {
+    const r = await run(cwd, ['audit', 'geo', s.url, '--pages', '1']); assert.equal(r.status, 0, r.err);
+    const dir = path.join(cwd, r.out.match(/^dir: (.+)$/m)[1]); const [text, rest] = fs.readFileSync(path.join(dir, 'pages/01.md'), 'utf8').split('\n---\n');
+    assert.match(text, /A real report\. Open the PDF/); assert.doesNotMatch(text, /First page of a sample/);
+    assert.match(rest, /- Open the PDF: http\S+\/sample\.pdf/); assert.match(rest, /- First page of a sample report/); assert.doesNotMatch(rest, /About us/);
+  } finally { s.close(); fs.rmSync(cwd, { recursive: true, force: true }); }
+});
+
 test('a broken page of 2 MB does not hang the reader', () => {
   const t = Date.now(); readPage('https://a.example/', '<a href="'.repeat(200_000)); readPage('https://a.example/', '<div>'.repeat(3000)); assert.ok(Date.now() - t < 5000);
 });

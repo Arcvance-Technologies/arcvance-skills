@@ -1,7 +1,7 @@
 ---
 name: arcvance-geo
 description: Check whether ChatGPT, Claude, Gemini, Perplexity and Copilot can read, name and link a website (GEO). Asks them, shows who is named instead, and gives a rating, a PDF report and prompts that fix it.
-argument-hint: "website address, localhost address, folder or draft file"
+argument-hint: "website address, localhost address, folder or draft file; add deep for Opus"
 ---
 
 # GEO: be named by AI assistants
@@ -15,7 +15,7 @@ Target: $ARGUMENTS
 ## Steps
 
 1. **Target.** Take it from the message. None given: look for the project's own site (its homepage in `package.json`, a README link) and ask with AskUserQuestion, offering what you found. Source code without a running site: ask to start it, then use the localhost address. Someone else's site is fine: only public pages are read, politely.
-2. **Audit.** Start the `arcvance-skills:geo` agent with the target, the skills folder `${CLAUDE_SKILL_DIR}/..` and anything the owner said about the brand. It rates the site, reads the pages, writes the review and the first report, and returns the folder `<dir>`.
+2. **Audit.** `deep` in the request, as a word of its own: take it out of the target and start the agent with `model` `opus`, which judges the content more closely and uses more of their plan; no Opus on the plan: say so and go on without it. Otherwise name no model. Start the `arcvance-skills:geo` agent with the target, the skills folder `${CLAUDE_SKILL_DIR}/..` and anything the owner said about the brand. It rates the site, reads the pages, writes the review and the first report, and returns the folder `<dir>`.
 3. **Show it now**, in at most eight lines: the rating with its word, the change since last time, the three biggest fixes, and the path of the PDF. If the PDF could not be made, say why and give the HTML.
 4. **Ask the assistants.** Ask with AskUserQuestion:
    - **Ask Claude now, I paste the rest (Recommended)**: `V ask <dir>` (it uses their own Claude plan), then show `ask-the-assistants.md` for ChatGPT, Gemini, Perplexity and Copilot

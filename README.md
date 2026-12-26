@@ -300,6 +300,8 @@ They build on each other. A page a search engine cannot read is not quoted by an
 /arcvance-geo https://example.com
 ```
 
+Add `deep` for a client report or an important page: `/arcvance-geo https://example.com deep`. Opus then judges the content instead of Sonnet. The fixed tests, 70% of the rating, are the same either way. In our one comparison, on our own site, the ratings were at most 3 points apart; Opus gave more specific advice and cost about twice as much.
+
 Each skill:
 
 1. **Reads the site** the way a crawler does, up to 20 pages, following `robots.txt`.
@@ -389,7 +391,7 @@ flowchart LR
 
 Every skill has its own agent. It travels inside the skill, in `files/agents/`.
 
-The research agents (discover, reverse, market), the developer, the reviewer of routine tickets, setup, questionnaire, explain, fix, SEO, AEO and GEO use Sonnet to save cost. The deciding agents (ideas, brd, stack, system, design, tickets, the reviewer of risky tickets, grill, retro) and the checks (spec, accept, security) use Opus.
+The research agents (discover, reverse, market), the developer, the reviewer of routine tickets, setup, questionnaire, explain, fix, SEO, AEO and GEO use Sonnet to save cost (SEO, AEO and GEO use Opus with `deep`). The deciding agents (ideas, brd, stack, system, design, tickets, the reviewer of risky tickets, grill, retro) and the checks (spec, accept, security) use Opus.
 
 ## Stop and resume
 

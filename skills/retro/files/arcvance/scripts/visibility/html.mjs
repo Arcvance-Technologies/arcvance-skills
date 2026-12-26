@@ -101,7 +101,7 @@ export function readPage(url, html) {
   const visit = (n) => {
     if (!n.tag || n.raw !== undefined || hidden(n) || FURNITURE(n)) return;
     const h = n.tag.match(/^h([1-6])$/);
-    if (h || ['p', 'li', 'blockquote', 'dt', 'dd', 'table', 'summary', 'pre'].includes(n.tag)) {
+    if (h || ['p', 'li', 'blockquote', 'dt', 'dd', 'table', 'summary', 'pre', 'figcaption'].includes(n.tag)) {
       const t = squash(textOf(n));
       if (t) blocks.push({ kind: h ? 'h' : n.tag, level: h ? Number(h[1]) : undefined, text: t, words: words(t) });
       return;

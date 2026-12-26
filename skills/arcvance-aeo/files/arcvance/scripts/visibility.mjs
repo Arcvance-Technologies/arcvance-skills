@@ -53,6 +53,15 @@ async function pagespeed(url) {
   return Object.keys(metrics).length ? { metrics } : { why: 'Google has too few visits to this site to report real speed' };
 }
 
+// What the text alone does not show: without it, an example or a source on the page is reported as missing.
+function beside(p) {
+  const links = [...new Map(p.links.filter((l) => l.inMain && !l.href.startsWith(`${p.url.split('#')[0]}#`)).map((l) => [l.href, `- ${l.text || '(no text)'}: ${l.href}`])).values()];
+  const pictures = p.images.filter((i) => i.alt?.trim() && !i.decorative).map((i) => `- ${i.alt.trim()}`);
+  const part = (name, all) => (all.length ? `\n${name}:\n${all.slice(0, 60).join('\n')}\n${all.length > 60 ? `- and ${all.length - 60} more\n` : ''}` : '');
+  const all = part('Links', links) + part('Pictures', pictures);
+  return all && `\n---\nNot page text, do not quote from here.\n${all}`;
+}
+
 async function audit(o) {
   const [kind, target] = o._;
   if (!KINDS[kind] || !target) stop(HELP);
@@ -71,7 +80,7 @@ async function audit(o) {
   fs.mkdirSync(path.join(dir, 'pages'), { recursive: true });
   // The report is for people; the raw text of a client's site does not belong in git.
   if (!fs.existsSync(path.join(BASE(), '.gitignore'))) write(path.join(BASE(), '.gitignore'), 'pages/\naudit.json\n');
-  c.pages.forEach((p, i) => { p.file = `pages/${String(i + 1).padStart(2, '0')}.md`; write(path.join(dir, p.file), `Page: ${p.url}\nTitle: ${p.title}\nDescription: ${p.description}\n${p.html ? `Without JavaScript this page has ${p.html.words} words. Below is what a browser shows.\n` : ''}\n${p.blocks.map((b) => (b.kind === 'h' ? `${'#'.repeat(b.level)} ${b.text}` : b.kind === 'li' ? `- ${b.text}` : b.text)).join('\n\n') || p.text}\n`); });
+  c.pages.forEach((p, i) => { p.file = `pages/${String(i + 1).padStart(2, '0')}.md`; write(path.join(dir, p.file), `Page: ${p.url}\nTitle: ${p.title}\nDescription: ${p.description}\n${p.html ? `Without JavaScript this page has ${p.html.words} words. Below is what a browser shows.\n` : ''}\n${p.blocks.map((b) => (b.kind === 'h' ? `${'#'.repeat(b.level)} ${b.text}` : b.kind === 'li' ? `- ${b.text}` : b.text)).join('\n\n') || p.text}\n${beside(p)}`); });
   const old = before && readJson(path.join(before, 'audit.json'));
   const d = { kind, date, limit, brand: o.brand ?? brandOf(c), also: o.also ? o.also.split(',').map((s) => s.trim()) : [], audit: c, checks, result, access: access(c), before: old ? { dir: before, date: old.date, score: old.final ?? old.result.score, failed: old.checks.filter((k) => k.gain > 0).map((k) => k.id) } : null };
   write(path.join(dir, 'audit.json'), d);
