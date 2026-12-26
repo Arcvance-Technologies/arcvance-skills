@@ -12,10 +12,10 @@
   "homepage": "https://skills.arcvance.in",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Arcvance/skills.git"
+    "url": "git+https://github.com/Arcvance-Technologies/skills.git"
   },
   "bugs": {
-    "url": "https://github.com/Arcvance/skills/issues",
+    "url": "https://github.com/Arcvance-Technologies/skills/issues",
     "email": "contact@arcvance.in"
   },
   "keywords": [

@@ -1,6 +1,6 @@
 # Arcvance Skills
 
-[![CI](https://github.com/Arcvance/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/Arcvance/skills/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![CI](https://github.com/Arcvance-Technologies/skills/actions/workflows/ci.yml/badge.svg)](https://github.com/Arcvance-Technologies/skills/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 A set of Claude Code skills that takes a product idea from one sentence to working, tested code.
 

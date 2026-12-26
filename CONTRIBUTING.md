@@ -7,7 +7,7 @@ Thanks for helping improve Arcvance skills, maintained by [Arcvance Technologies
 You need Node.js 18 or newer and [Claude Code](https://code.claude.com/docs). There are no dependencies to install.
 
 ```bash
-git clone https://github.com/Arcvance/skills.git
+git clone https://github.com/Arcvance-Technologies/skills.git
 cd skills
 npm run validate           # run every check that CI runs
 cd ../some-project && npx skills@latest add ../skills   # install your copy into a project to try it
